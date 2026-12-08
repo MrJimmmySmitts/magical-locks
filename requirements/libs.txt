@@ -1,0 +1,7 @@
+# The libraries from alloworld-kits (github.com/MrJimmmySmitts/alloworld-kits), pinned by
+# tag (the same as pyproject.toml's dependencies). To change a library and the game
+# together, `task setup:kits` installs them editable from a copy beside this repository.
+arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit
+sketchkit[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit
+arcadeshell[qt,flet] @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell
+savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=savekit

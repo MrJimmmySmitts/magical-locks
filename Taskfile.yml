@@ -1,0 +1,121 @@
+# Magical Locks's tasks (https://taskfile.dev): `task --list` shows them all.
+#
+# The everyday loop: `task fix`, then `task check` before every commit. CI runs the same
+# tasks. Arguments after `--` go to the tool: `task test -- -k seal`.
+version: "3"
+
+vars:
+  PYTHON: '{{.PYTHON | default "python"}}'
+
+env:
+  PYTHONUTF8: "1"
+  QT_QPA_PLATFORM: offscreen  # the Qt tests open no windows
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  setup:
+    desc: Install the game editable, the libraries at their pinned tag, and the tools
+    cmds:
+      - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+
+  setup:kits:
+    desc: Install the libraries editable from alloworld-kits beside this repository, to change both
+    vars:
+      KITS: '{{.KITS | default "../../AlloWorldKits/alloworld-kits"}}'
+    cmds:
+      - >-
+        {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
+        -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit
+
+  fix:
+    desc: Fix what ruff can, and format
+    cmds:
+      - "{{.PYTHON}} -m ruff check --fix ."
+      - "{{.PYTHON}} -m ruff format ."
+
+  lint:
+    desc: Ruff, the formatting, and a reason on every suppression
+    cmds:
+      - "{{.PYTHON}} -m ruff check ."
+      - "{{.PYTHON}} -m ruff format --check ."
+      - "{{.PYTHON}} tools/noqa_reasons.py"
+
+  types:
+    desc: Type checks (mypy), the tests included
+    cmds:
+      - "{{.PYTHON}} -m mypy"
+
+  dead:
+    desc: Code nothing uses (vulture), less its checked allow-list
+    cmds:
+      - "{{.PYTHON}} -m vulture src tools/vulture_allowlist.py --min-confidence 60"
+
+  deps:
+    desc: The imports match the declared packages (deptry)
+    cmds:
+      - "{{.PYTHON}} -m deptry src"
+
+  bandit:
+    desc: Unsafe code patterns of medium risk or more (bandit)
+    cmds:
+      - >-
+        {{.PYTHON}} -m bandit -c pyproject.toml -r src tools MagicalLocks.pyw -q
+        --severity-level medium --confidence-level medium
+
+  cves:
+    desc: Known vulnerabilities (CVEs) in the pinned packages (pip-audit; online)
+    cmds:
+      - "{{.PYTHON}} -m pip_audit --progress-spinner off -r requirements/app.txt"
+
+  test:
+    desc: Every test
+    cmds:
+      - "{{.PYTHON}} -m pytest -q -p no:cacheprovider tests {{.CLI_ARGS}}"
+
+  cov:
+    desc: The tests, with branch coverage (fails below pyproject.toml's minimum)
+    cmds:
+      - "{{.PYTHON}} -m coverage run -m pytest -q -p no:cacheprovider tests"
+      - "{{.PYTHON}} -m coverage report"
+
+  check:
+    desc: Before every commit - lint, types, dead code, dependencies, bandit, then the tests
+    cmds:
+      - task: lint
+      - task: types
+      - task: dead
+      - task: deps
+      - task: bandit
+      - task: cov
+
+  preview:
+    desc: Play Magical Locks on the desktop with a throwaway save (in .preview/)
+    env:
+      MAGICALLOCKS_HOME: .preview
+      QT_QPA_PLATFORM: ""
+    cmds:
+      - "{{.PYTHON}} -m magicallocks {{.CLI_ARGS}}"
+
+  phone:
+    desc: Play the phone's screen in a desktop window (Flet), with a throwaway save
+    env:
+      MAGICALLOCKS_HOME: .preview
+      QT_QPA_PLATFORM: ""
+    cmds:
+      - "{{.PYTHON}} tools/build_android.py --copy-only"
+      - "{{.PYTHON}} -m flet run mobile/src/main.py"
+
+  build:desktop:
+    desc: The desktop download for this machine (PyInstaller), in dist/
+    cmds:
+      - "{{.PYTHON}} tools/build_desktop.py"
+
+  build:android:
+    desc: The Android APK (flet build; on Windows, an administrator's PowerShell)
+    cmds:
+      - "{{.PYTHON}} tools/build_android.py {{.CLI_ARGS}}"

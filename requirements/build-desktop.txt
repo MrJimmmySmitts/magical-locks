@@ -1,0 +1,5 @@
+# The desktop build (tools/build_desktop.py): the app and PyInstaller.
+-r libs.txt
+PySide6-Essentials>=6.8
+-e .
+pyinstaller==6.22.3

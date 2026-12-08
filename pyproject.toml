@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "magicallocks"
+version = "0.1.0"
+description = "Magical Locks: dissipate a lock's arcane energies without setting off its traps, on the desktop and Android."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=sketchkit",
+    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=arcadeshell",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.4.0#subdirectory=savekit",
+]
+
+[project.optional-dependencies]
+desktop = ["PySide6-Essentials>=6.8"]  # the window (Qt)
+phone = ["flet==1.1.4"]  # the phone's screen (mobile/ builds the APK)
+
+[project.gui-scripts]
+magicallocks = "magicallocks.desktop.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+# Style: PEP 8 at 99 columns for code, docstrings and comments; PEP 257 docstrings
+# (Google style). The same rules as alloworld-kits and Number Go Up.
+[tool.ruff]
+line-length = 99
+target-version = "py311"
+extend-include = ["*.pyw"]
+extend-exclude = ["mobile/build", "mobile/src/magicallocks", "mobile/src/arcadekit",
+                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "D", "B", "UP", "S", "SIM", "C4", "RET", "PIE", "PL", "RUF",
+    "ARG", "DTZ", "BLE", "TRY", "ERA", "T20",
+]
+ignore = [
+    "PLR0913", "PLR0915", "PLR2004", "PLR0912", "PLR0911", "S101",
+    "RUF001", "RUF003", "TRY003", "PLW2901", "DTZ005", "DTZ011", "E731",
+]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 99
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Test names say what they test, so test methods and classes need no docstrings.
+"tests/*" = ["S", "PL", "ARG", "N", "DTZ", "E731", "SLF001", "D1", "T20"]
+"tools/*" = ["ALL"]
+"packaging/*" = ["ALL"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["magicallocks"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests", "mobile/src/main.py"]  # the tests are typed too
+mypy_path = ["src"]
+explicit_package_bases = true
+ignore_missing_imports = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["magicallocks"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+# The unsafe-pattern scan (task bandit): medium severity and confidence or more fails.
+# An exception is marked `# nosec Bxxx` with its reason.
+[tool.bandit]
+exclude_dirs = ["tests", "build", "dist", ".venv", "mobile/build"]
+
+# The dependency check (deptry): the imports against the declared packages.
+[tool.deptry]
+known_first_party = ["magicallocks"]
+extend_exclude = ["tools", "packaging", "mobile", "tests"]
+
+[tool.deptry.package_module_name_map]
+PySide6-Essentials = "PySide6"

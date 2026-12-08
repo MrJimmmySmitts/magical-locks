@@ -1,0 +1,18 @@
+# The Android app (flet build apk), built by tools/build_android.py, which copies the
+# game and its libraries into src/ first.
+[project]
+name = "magicallocks"
+version = "0.1.0"
+description = "Magical Locks: dissipate the arcane energies of a lock without setting off its traps."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["flet==1.1.4"]
+
+[tool.flet]
+org = "com.alloworld"
+product = "Magical Locks"
+company = "AlloWorld Inc"
+copyright = "Copyright (C) 2026 AlloWorld Inc"
+
+[tool.flet.app]
+path = "src"

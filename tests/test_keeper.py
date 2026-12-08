@@ -1,0 +1,131 @@
+"""Tests for the keeper: a finished lock noted, the words, and what the screens are given."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from arcadekit.core import STEP as TICK
+
+from magicallocks.keeper import Keeper
+from magicallocks.ledger import note
+from magicallocks.lock import Lock, Size
+from magicallocks.palette import DARK
+from magicallocks.progress import STEP, TOP, XP, Progress, xp_for
+from magicallocks.save import NAME, Save, read
+from magicallocks.spec import SPEC
+from magicallocks.words import arcanist_text, finished_text, record_lines
+
+PADLOCK, CHEST = Size.PADLOCK.key, Size.CHEST.key
+
+
+def finished(seconds: float, *, won: bool = True, size: Size = Size.PADLOCK) -> Lock:
+    """Return a lock of ``size`` played for ``seconds``, opened (or sprung)."""
+    game = Lock(1, size)
+    game.start()
+    game.ticks = round(seconds / TICK)
+    game.won = won
+    game.end()
+    return game
+
+
+class LedgerTests(unittest.TestCase):
+    def test_an_opened_lock_notes_its_time_and_experience(self) -> None:
+        save = Save()
+        done = note(save, PADLOCK, finished(41.25))
+        self.assertTrue(done.new_best, "a first opening")
+        self.assertEqual((done.xp, save.xp), (XP[Size.PADLOCK], XP[Size.PADLOCK]))
+        self.assertEqual(save.fastest, {PADLOCK: 41_250})
+        self.assertEqual((save.played, save.opened), ({PADLOCK: 1}, {PADLOCK: 1}))
+        slower = note(save, PADLOCK, finished(50))
+        self.assertFalse(slower.new_best)
+        self.assertEqual(slower.fastest_before, 41.25)
+        self.assertEqual(save.fastest, {PADLOCK: 41_250}, "the fastest is kept")
+        faster = note(save, PADLOCK, finished(30))
+        self.assertTrue(faster.new_best)
+        self.assertEqual(save.fastest, {PADLOCK: 30_000})
+
+    def test_a_sprung_trap_teaches_nothing(self) -> None:
+        save = Save()
+        done = note(save, CHEST, finished(5, won=False, size=Size.CHEST))
+        self.assertEqual((done.opened, done.xp, done.new_best, save.xp), (False, 0, False, 0))
+        self.assertEqual((save.played, save.opened, save.fastest), ({CHEST: 1}, {}, {}))
+
+
+class WordsTests(unittest.TestCase):
+    def test_what_a_finished_lock_says(self) -> None:
+        save = Save(xp=STEP - 1)
+        first = finished_text(note(save, PADLOCK, finished(65)))
+        opened = "The padlock opens in 1:05, your fastest yet! +1 XP."
+        self.assertEqual(first, f"{opened} The arcanist reached level 2!")
+        later = finished_text(note(save, PADLOCK, finished(70)))
+        self.assertEqual(later, "The padlock opens in 1:10. Your fastest is 1:05. +1 XP.")
+        sprung = finished_text(note(save, PADLOCK, finished(3, won=False)))
+        self.assertEqual(sprung, "A trap went off: the lock stays shut.")
+
+    def test_reaching_a_level_that_opens_a_size_says_so(self) -> None:
+        save = Save(xp=xp_for(3) - 1)
+        said = finished_text(note(save, PADLOCK, finished(20)))
+        self.assertIn("level 3! The chest can be opened now.", said)
+
+    def test_the_arcanist_and_the_records(self) -> None:
+        self.assertEqual(arcanist_text(Progress(STEP + 1)), f"Arcanist 2 · 1/{2 * STEP} XP")
+        self.assertIn("every lock", arcanist_text(Progress(xp_for(TOP))))
+        lines = record_lines(Save(fastest={PADLOCK: 61_000}, opened={PADLOCK: 4}), level=3)
+        self.assertEqual(lines[0], "Padlock: 4 opened, fastest 1:01")
+        self.assertEqual(lines[1], "Chest: none opened yet")
+        self.assertEqual(lines[2], "Door: opens at arcanist level 6")
+        self.assertEqual(lines[-1], "Locks opened in all: 4")
+
+
+class KeeperTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.path = Path(self._dir.name) / NAME
+        self.told: list[str] = []
+        self.changes = 0
+
+        def changed() -> None:
+            self.changes += 1
+
+        self.keeper = Keeper(self.path, DARK, self.told.append, changed)
+
+    def test_it_gives_the_screens_the_arcanist_the_size_and_the_fastest(self) -> None:
+        arcanist = self.keeper.player(SPEC)
+        self.assertEqual((arcanist.level, arcanist.opened), (1, frozenset()))
+        self.assertEqual(self.keeper.variant(SPEC), PADLOCK)
+        records = self.keeper.records(SPEC, PADLOCK)
+        self.assertIsNone(records.fastest)
+        self.assertEqual(records.text(timed=True, score=0), "–")
+        self.assertIs(self.keeper.colours, DARK)
+        self.assertIsNone(self.keeper.prize_earned(SPEC), "no prizes on its own")
+
+    def test_a_size_picked_is_remembered_and_a_strange_one_is_not(self) -> None:
+        self.keeper.remember_variant(SPEC, CHEST)
+        self.assertEqual(read(self.path).size, CHEST)
+        self.keeper.remember_variant(SPEC, "tetris")
+        self.assertEqual(read(self.path).size, CHEST)
+
+    def test_a_finished_lock_is_written_at_once_and_said(self) -> None:
+        self.keeper.save.xp = STEP - 1
+        said = self.keeper.finished(SPEC, finished(12), PADLOCK)
+        self.assertIn("your fastest yet!", said)
+        self.assertIn("level 2", said)
+        self.assertEqual(self.changes, 1)
+        self.assertEqual(read(self.path).fastest, {PADLOCK: 12_000})
+        arcanist = self.keeper.player(SPEC)
+        self.assertEqual((arcanist.level, arcanist.opened), (2, frozenset({PADLOCK})))
+        self.assertEqual(self.keeper.records(SPEC, PADLOCK).fastest, 12.0)
+        self.keeper.say("hello")
+        self.assertEqual(self.told, ["hello"])
+
+    def test_a_damaged_save_is_said_and_set_aside(self) -> None:
+        self.path.write_text("{oops", encoding="utf-8")
+        Keeper(self.path, DARK, self.told.append)
+        self.assertIn("damaged", self.told[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()

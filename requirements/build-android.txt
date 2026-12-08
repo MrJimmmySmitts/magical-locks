@@ -1,0 +1,4 @@
+# The Android build (tools/build_android.py): Flet's builder and the libraries to copy.
+-r libs.txt
+-e .
+flet[all]==1.1.4

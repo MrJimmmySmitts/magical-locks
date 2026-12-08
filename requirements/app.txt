@@ -1,0 +1,4 @@
+# What the game needs to run on the desktop and in the phone's screen.
+-r libs.txt
+PySide6-Essentials>=6.8
+flet==1.1.4
