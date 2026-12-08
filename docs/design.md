@@ -58,9 +58,9 @@ for the arcanist's, a size the player has won before stays open).
 
 Placeholder shapes, until there's art. Stones still charged glow faintly violet; a
 dissipated stone is flat, its number in its own colour (as in the original: 1 in the
-theme's main colour, 2 green, 3 red, ...; each differs in both themes). A seal is an amber star (✦);
-a trap is a violet dot, and the one that went off a red stone with a flare round it. The
-themes are violet: light and dark, the dark first.
+theme's main colour, 2 green, 3 red, ...; each differs in both themes). A seal is an
+amber star (✦); a trap is a violet dot, and the one that went off a red stone with a
+flare round it. The themes are violet: light and dark, the dark first.
 
 Big locks don't fit on a phone: drag to move round, pinch to zoom, and a map in the
 corner shows the whole lock, the part in view outlined (arcadeshell's zooming board).
