@@ -72,4 +72,4 @@ all the same.
 
 ## Licence
 
-MIT: see [LICENSE](LICENSE).
+Proprietary: © 2026 AlloWorld, all rights reserved. See [LICENSE](LICENSE) for the end-user licence.
