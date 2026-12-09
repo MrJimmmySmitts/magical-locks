@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "magicallocks"
-version = "0.2.0"
+version = "0.2.1"
 description = "Magical Locks: dissipate a lock's arcane energies without setting off its traps, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,10 +12,10 @@ license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=sketchkit",
-    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=arcadeshell",
-    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.0#subdirectory=savekit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=sketchkit",
+    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=arcadeshell",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.5.1#subdirectory=savekit",
 ]
 
 [project.optional-dependencies]

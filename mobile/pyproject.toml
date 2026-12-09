@@ -2,7 +2,7 @@
 # game and its libraries into src/ first.
 [project]
 name = "magicallocks"
-version = "0.2.0"
+version = "0.2.1"
 description = "Magical Locks: dissipate the arcane energies of a lock without setting off its traps."
 requires-python = ">=3.12"
 license = "LicenseRef-Proprietary"
