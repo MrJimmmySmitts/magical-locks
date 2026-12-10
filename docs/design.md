@@ -5,6 +5,8 @@ Minesweeper, as a magical lock. The game began as Minesweeper in
 own on 2026-12-08; Number Go Up imports it. The rules are the original's; what changed
 is the look, the words, and the arcanist's levels.
 
+How it began, inside Number Go Up, is in [origins.md](origins.md).
+
 ## The lock
 
 A lock's face is a field of rune stones, each holding arcane energy, some hiding a
