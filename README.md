@@ -4,8 +4,10 @@ Dissipate a lock's arcane energies without setting off its traps. Each lock is a
 rune stones, some hiding a trap: touch a stone to dissipate its energy, and the number it
 shows is how many traps are round it. Seal the stones you're sure hide traps, and open
 the lock by dissipating every other stone, against the clock. Opening locks raises your
-arcanist's level, which opens bigger locks: the padlock, the chest, the door and the
-vault. The rules are Minesweeper's.
+arcanist's level, which opens bigger locks: the padlock, the chest, the door, the vault
+and the sanctum, which is solved a sector at a time. The rules are Minesweeper's, and
+no lock needs a guess: the first stone always opens a quiet patch, and the traps are
+dealt so that reasoning alone opens the rest.
 
 Free, offline and private: no accounts, servers or tracking. For Windows, Linux and
 Android. It's also a game in [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up),
@@ -22,8 +24,9 @@ which imports it. The design: [docs/design.md](docs/design.md).
   or files app when asked).
 
 Click a stone to dissipate it, right-click to seal it, and click a number to clear round
-it once it has as many seals; Space pauses; Esc quits. On the phone, tap a stone to seal
-it, press and hold to dissipate it, and drag and pinch to move round a big lock.
+it once it has as many seals; Space pauses; Esc quits. On the phone, the first tap
+dissipates; after that, tap a stone to seal it, press and hold to dissipate it, and drag
+and pinch to move round a big lock.
 
 Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android.
@@ -44,7 +47,9 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 
 | Module | What's in it |
 | --- | --- |
-| `lock` | A lock's rules (Minesweeper's) and its four sizes (no toolkit, like everything but the apps) |
+| `lock` | A lock's rules (Minesweeper's) and its five sizes (no toolkit, like everything but the apps) |
+| `setting`, `solver` | Dealing the traps round the first stone so no guess is needed, and the reasoner that checks it |
+| `sectors` | The sanctum's sectors, solved one at a time |
 | `arcanist`, `levels` | Who's at the lock (a level, the sizes opened), the level each size opens at, and `make_lock()` |
 | `progress` | Experience from locks opened, and levels |
 | `palette` | The light and dark themes |

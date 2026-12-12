@@ -18,13 +18,24 @@ trap. Touch a stone to **dissipate** it:
   whole quiet patch, to its numbered edge.
 
 **Seal** a stone you're sure hides a trap (the second button; a tap on the phone): a
-sealed stone can't be dissipated by mistake. Dissipate every stone that isn't a trap to
+sealed stone can't be dissipated by mistake. The first touch of a lock always
+dissipates, whichever button (or a tap): there's nothing to seal yet, and holding a
+finger down to start felt clumsy. Dissipate every stone that isn't a trap to
 **open** the lock, against the clock.
 
 As in the original:
 
-- **The first stone is never a trap.** The traps are set only after the first touch,
-  round it, and the clock starts then (sealing doesn't start it).
+- **The first stone is always quiet.** The traps are set only after the first touch,
+  none on it or round it, so it's a 0 and opens a patch; the clock starts then.
+- **No lock needs a guess.** The traps are dealt only where the lock can be opened by
+  reasoning alone from that first stone, as some old versions promised
+  (`setting`, `solver`). A reasoner plays the deal, looking only at the numbers a
+  player would see: one number at a time, two numbers sharing stones, and the traps
+  left. Where it gets stuck, a trap beside the stuck border is moved out of sight
+  and it tries again; a deal it can't mend is dealt afresh. It takes about 0.05 s for
+  a sanctum on a computer (0.2 s at worst), once, on the first touch. The reasoner is
+  careful rather than clever, so it sometimes passes over a lock a strong player
+  could open; it never deals one that needs a guess.
 - **Chording.** Touching a dissipated number with at least as many seals round it
   dissipates the rest of its neighbours at once; a wrong seal sets a trap off.
 - **The counter** shows the traps less the seals placed. Opening a lock seals every
@@ -32,7 +43,7 @@ As in the original:
   out the wrong seals.
 - **The record** is the fastest opening of each size.
 
-## Four sizes
+## Five sizes
 
 | Size | Key | Stones | Traps | Opens at arcanist level |
 | --- | --- | --- | --- | --- |
@@ -40,16 +51,32 @@ As in the original:
 | Chest | `intermediate` | 16 by 16 | 40 | 3 |
 | Door | `expert` | 30 by 16 | 99 | 6 |
 | Vault | `vault` | 30 by 24 | 150 | 8 |
+| Sanctum | `sanctum` | 48 by 32 | 320 | 10 |
 
 The first three are the original's difficulties, and keep their keys, so records kept
-under them carry on. The vault is new, about as thick with traps as the door.
+under them carry on. The vault and the sanctum are new, about as thick with traps as
+the door.
+
+While the game is being tried out, every size is open whatever the level
+(`levels.ALL_OPEN`); turning it off brings the levels back.
+
+## Sectors
+
+The sanctum is split into six **sectors** of 16 by 16 stones, each a chest's size, so
+each is a puzzle of its own (smaller ones would make it trivial), as in the endless
+versions of the game. Faint lines show where they meet. Once every stone in a sector
+that isn't a trap is dissipated, the sector is **solved**: it's ringed in green (on the
+map too), its traps are shown and sealed, and for three seconds a note over the stone
+that solved it says how many sectors are left. That tells the player nothing they
+couldn't have worked out, so it saves sealing by hand without making a guess of any
+lock.
 
 ## The arcanist
 
 Each lock opened earns experience by its size: 1 for a padlock, 3 for a chest, 8 for a
-door, 15 for a vault; a trap going off earns nothing. Level 2 takes 3 experience and each
-level 3 more than the last (3, 9, 18, 30, 45, 63, 84), up to level 8, at which every
-size is open.
+door, 15 for a vault, 30 for a sanctum; a trap going off earns nothing. Level 2 takes 3
+experience and each level 3 more than the last (3, 9, 18, 30, 45, 63, 84, 108, 135), up
+to level 10, at which every size is open.
 
 A lock the arcanist can't open yet is **closed**: it shows its face with the level it
 opens at, and touches do nothing. A size opened once stays open whatever the level, so

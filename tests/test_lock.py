@@ -6,7 +6,8 @@ import unittest
 
 from arcadekit.core import Phase, replay
 
-from magicallocks.lock import SIZES, Lock, Size
+from magicallocks.lock import NEWS_STEPS, SIZES, Lock, Size
+from magicallocks.solver import Reasoner
 
 # A padlock (9 x 9) with traps in the top-left corner and one in the middle-right:
 #   T T . . . . . . .
@@ -27,13 +28,14 @@ def padlock(traps: frozenset[tuple[int, int]] = CORNER) -> Lock:
 
 
 class SizeTests(unittest.TestCase):
-    def test_the_originals_three_sizes_and_the_vault(self) -> None:
+    def test_the_originals_three_sizes_the_vault_and_the_sanctum(self) -> None:
         self.assertEqual(
-            [(size.columns, size.rows, size.traps) for size in Size],
-            [(9, 9, 10), (16, 16, 40), (30, 16, 99), (30, 24, 150)],
+            [(size.columns, size.rows, size.traps, size.sector) for size in Size],
+            [(9, 9, 10, 0), (16, 16, 40, 0), (30, 16, 99, 0), (30, 24, 150, 0), (48, 32, 320, 16)],
         )
         self.assertEqual(
-            [key for key, _name in SIZES], ["beginner", "intermediate", "expert", "vault"]
+            [key for key, _name in SIZES],
+            ["beginner", "intermediate", "expert", "vault", "sanctum"],
         )
         self.assertIs(Size.from_key("expert"), Size.DOOR)
         self.assertIs(Size.from_key("nightmare"), Size.PADLOCK)
@@ -54,15 +56,31 @@ class LockTests(unittest.TestCase):
             self.assertIs(game.phase, Phase.PLAYING)
             self.assertIn((4, 4), game.dissipated)
 
-    def test_sealing_first_doesnt_set_traps_or_start_the_clock(self) -> None:
+    def test_the_first_touch_dissipates_even_with_the_second_button(self) -> None:
         game = Lock(3)
-        game.point(2.2, 7.9, alt=True)
-        self.assertEqual(game.seals, {(2, 7)})
-        self.assertEqual(game.traps_left, 9)
-        self.assertFalse(game.armed)
-        self.assertIs(game.phase, Phase.READY)
-        game.point(2.2, 7.9, alt=True)
-        self.assertEqual(game.seals, set(), "a second seal takes it off")
+        game.point(2.2, 7.9, alt=True)  # (a phone's tap)
+        self.assertEqual(game.seals, set())
+        self.assertTrue(game.armed)
+        self.assertIs(game.phase, Phase.PLAYING)
+        self.assertIn((2, 7), game.dissipated)
+        sealable = next(cell for cell in game.cells() if cell not in game.dissipated)
+        game.point(sealable[0] + 0.5, sealable[1] + 0.5, alt=True)
+        self.assertEqual(game.seals, {sealable}, "after that, the second button seals")
+
+    def test_the_first_stone_is_always_quiet_and_no_lock_needs_a_guess(self) -> None:
+        for size in Size:
+            for seed in range(6 if size is Size.SANCTUM else 15):
+                game = Lock(seed, size)
+                first = (seed * 7 % size.columns, seed * 5 % size.rows)  # corners and edges too
+                game.dissipate(first)
+                label = f"{size.label}, seed {seed}"
+                self.assertEqual(game.energy(first), 0, label)
+                self.assertEqual(len(game.traps), size.traps, label)
+                self.assertGreater(len(game.dissipated), 1, f"{label}: a patch opens")
+                start = first[0] + first[1] * size.columns
+                traps = [x + y * size.columns for x, y in game.traps]
+                reasoner = Reasoner(size.columns, size.rows, traps, start)
+                self.assertTrue(reasoner.solve(), label)
 
     def test_energies_and_spreading(self) -> None:
         game = padlock()
@@ -169,6 +187,73 @@ class LockTests(unittest.TestCase):
                 break
         again = replay(lambda seed: Lock(seed, Size.CHEST), 77, live.inputs, live.ticks)
         self.assertEqual((again.traps, again.dissipated), (live.traps, live.dissipated))
+
+
+def sanctum(traps: frozenset[tuple[int, int]]) -> Lock:
+    """Return a started sanctum with ``traps`` set by hand."""
+    game = Lock(1, Size.SANCTUM)
+    game.traps = traps
+    game.start()
+    return game
+
+
+# One trap in the top-left sector, one in the next sector along, and a wall of
+# traps down column 33 that keeps the third sector of the top row apart.
+WALLED = frozenset({(3, 3), (20, 3), *((33, row) for row in range(32))})
+
+
+class SectorTests(unittest.TestCase):
+    def test_only_the_sanctum_is_in_sectors(self) -> None:
+        self.assertIsNone(Lock(1, Size.VAULT).sectors)
+        sectors = Lock(1, Size.SANCTUM).sectors
+        assert sectors is not None
+        self.assertEqual((sectors.across, sectors.down, len(sectors)), (3, 2, 6))
+
+    def test_clearing_a_sector_solves_it_seals_its_traps_and_says_so(self) -> None:
+        game = sanctum(WALLED)
+        assert game.sectors is not None
+        game.dissipated = {  # (as if played up to the last stone)
+            cell for cell in game.sectors.cells((0, 0)) if cell not in WALLED | {(4, 4)}
+        }
+        game.dissipate((2, 3))  # already clear: nothing changes
+        self.assertEqual(game.solved, set(), "one stone still to clear")
+        self.assertIsNone(game.news)
+        game.dissipate((4, 4))  # a 1: it spreads no further
+        self.assertIn((0, 0), game.solved)
+        self.assertIn((3, 3), game.seals)
+        self.assertTrue(game.revealed((3, 3)))
+        self.assertFalse(game.revealed((20, 3)), "its sector isn't solved")
+        self.assertFalse(game.revealed((5, 5)), "not a trap")
+        self.assertEqual(game.news, ((4, 4), len(game.sectors or ()) - len(game.solved)))
+
+    def test_the_note_goes_after_a_few_seconds(self) -> None:
+        game = sanctum(WALLED)
+        game.dissipate((0, 31))  # a quiet patch: the whole left of the wall
+        self.assertIsNotNone(game.news)
+        for _ in range(NEWS_STEPS):
+            game.step()
+        self.assertIsNone(game.news)
+
+    def test_a_patch_across_sectors_solves_each_it_clears(self) -> None:
+        game = sanctum(WALLED)
+        game.dissipate((0, 31))
+        self.assertEqual(game.solved, {(0, 0), (1, 0), (0, 1), (1, 1)})
+        self.assertEqual(game.traps_left, len(WALLED) - 2, "two traps sealed for the player")
+        self.assertFalse(game.over)
+
+    def test_the_last_sector_opens_the_lock_with_no_note(self) -> None:
+        game = sanctum(WALLED)
+        game.dissipate((0, 31))
+        game.dissipate((47, 31))
+        self.assertTrue(game.won)
+        self.assertEqual(len(game.solved), 6)
+        self.assertIsNone(game.news, "the lock is open: nothing more to say")
+
+    def test_a_trap_going_off_says_nothing_of_sectors(self) -> None:
+        game = sanctum(WALLED)
+        game.dissipate((3, 3))
+        self.assertTrue(game.over)
+        self.assertEqual((game.solved, game.news), (set(), None))
 
 
 if __name__ == "__main__":

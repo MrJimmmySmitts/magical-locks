@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import unittest
 from itertools import pairwise
+from unittest import mock
 
+from magicallocks import levels
 from magicallocks.arcanist import Arcanist
 from magicallocks.levels import OPENS, can_open, make_lock
 from magicallocks.lock import Size
@@ -27,9 +29,18 @@ class ProgressTests(unittest.TestCase):
 
     def test_a_bigger_lock_teaches_more(self) -> None:
         self.assertEqual([XP[size] for size in Size], sorted(XP[size] for size in Size))
-        self.assertEqual(TOP, OPENS[Size.VAULT], "the top level opens the last size")
+        self.assertEqual(TOP, OPENS[Size.SANCTUM], "the top level opens the last size")
 
 
+class TryingOutTests(unittest.TestCase):
+    def test_every_size_is_open_while_the_game_is_tried_out(self) -> None:
+        self.assertTrue(levels.ALL_OPEN, "turned off once testing is done")
+        for size in Size:
+            self.assertTrue(can_open(size, Arcanist()), size.label)
+        self.assertIsNone(make_lock(1, "sanctum").closed_until)
+
+
+@mock.patch.object(levels, "ALL_OPEN", False)
 class OpeningTests(unittest.TestCase):
     def test_the_padlock_is_open_from_the_start_and_the_rest_with_levels(self) -> None:
         new = Arcanist()

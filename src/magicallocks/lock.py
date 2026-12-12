@@ -10,13 +10,20 @@ trap to open the lock, against the clock.
 
 As in the original:
 
-* **The first stone is never a trap.** The traps are set only after the first
-  touch, around it; the clock starts then too (sealing doesn't start it).
+* **The first touch always dissipates**, whichever button (or a tap on the
+  phone, where a tap otherwise seals): there's nothing to seal yet.
+* **The first stone is always quiet, and no guess is needed.** The traps are
+  set only after the first touch, none on it or round it, so it opens a patch,
+  and only where the lock can be opened by reasoning alone from there
+  (:mod:`magicallocks.setting`); the clock starts then too.
 * **Chording.** Touching a dissipated number with as many seals around it as
   its number dissipates the rest of its neighbours at once. If a seal was
   wrong, that sets a trap off.
-* **Four sizes** (:class:`Size`): the padlock, the chest and the door are the
-  original's three difficulties; the vault is bigger.
+* **Five sizes** (:class:`Size`): the padlock, the chest and the door are the
+  original's three difficulties; the vault and the sanctum are bigger.
+* **Sectors.** The sanctum is split into sectors (:mod:`magicallocks.sectors`):
+  one with every safe stone dissipated is solved, its traps shown and sealed,
+  and a note (:attr:`Lock.news`) says how many are left.
 * Opening a lock seals every trap; a trap going off shows them all, and marks
   wrong seals.
 
@@ -33,30 +40,39 @@ from collections import deque
 from collections.abc import Iterator
 from enum import Enum
 
-from arcadekit.core import ArcadeGame
+from arcadekit.core import STEPS_A_SECOND, ArcadeGame
+
+from magicallocks.sectors import Sector, Sectors
+from magicallocks.setting import set_traps
 
 Cell = tuple[int, int]
+NEWS_STEPS = 3 * STEPS_A_SECOND  # how long a solved sector's note shows
 
 
 class Size(Enum):
-    """A lock's size: (key, name, columns, rows, traps).
+    """A lock's size: (key, name, columns, rows, traps, sector side; 0: no sectors).
 
     The first three keep the original's difficulty keys, so records kept under
-    them (by an app that had the original) carry on.
+    them (by an app that had the original) carry on. The sanctum's sectors are
+    each a chest's size, so each is a puzzle of its own.
     """
 
-    PADLOCK = ("beginner", "Padlock", 9, 9, 10)
-    CHEST = ("intermediate", "Chest", 16, 16, 40)
-    DOOR = ("expert", "Door", 30, 16, 99)
-    VAULT = ("vault", "Vault", 30, 24, 150)
+    PADLOCK = ("beginner", "Padlock", 9, 9, 10, 0)
+    CHEST = ("intermediate", "Chest", 16, 16, 40, 0)
+    DOOR = ("expert", "Door", 30, 16, 99, 0)
+    VAULT = ("vault", "Vault", 30, 24, 150, 0)
+    SANCTUM = ("sanctum", "Sanctum", 48, 32, 320, 16)
 
-    def __init__(self, key: str, label: str, columns: int, rows: int, traps: int) -> None:
+    def __init__(  # noqa: PLR0917 - an enum member's value, unpacked
+        self, key: str, label: str, columns: int, rows: int, traps: int, sector: int
+    ) -> None:
         """Unpack the member's value into named attributes."""
         self.key = key
         self.label = label
         self.columns = columns
         self.rows = rows
         self.traps = traps
+        self.sector = sector
 
     @classmethod
     def from_key(cls, key: object) -> Size:
@@ -84,6 +100,9 @@ class Lock(ArcadeGame):
         self.dissipated: set[Cell] = set()
         self.seals: set[Cell] = set()
         self.sprung: Cell | None = None  # the trap that went off
+        self.sectors = Sectors(size.columns, size.rows, size.sector) if size.sector else None
+        self.solved: set[Sector] = set()
+        self._news: tuple[Cell, int] | None = None  # where and when a sector was last solved
         self._energies: tuple[frozenset[Cell], dict[Cell, int]] = (self.traps, {})
 
     # ----- what the UI reads -----
@@ -107,6 +126,27 @@ class Lock(ArcadeGame):
     def safe_cells(self) -> int:
         """Return how many stones aren't traps."""
         return self.size.columns * self.size.rows - self.trap_count
+
+    @property
+    def news(self) -> tuple[Cell, int] | None:
+        """Return, just after a sector is solved, the stone that solved it and the sectors left.
+
+        ``None`` otherwise: no sectors, none solved lately, or the lock is over.
+        """
+        if self._news is None or self.over or self.sectors is None:
+            return None
+        where, when = self._news
+        if self.ticks - when >= NEWS_STEPS:
+            return None
+        return where, len(self.sectors) - len(self.solved)
+
+    def revealed(self, cell: Cell) -> bool:
+        """Return whether ``cell`` is a trap shown because its sector is solved."""
+        return (
+            self.sectors is not None
+            and cell in self.traps
+            and self.sectors.of(cell) in self.solved
+        )
 
     def cells(self) -> Iterator[Cell]:
         """Yield every stone, row by row."""
@@ -136,7 +176,10 @@ class Lock(ArcadeGame):
     # ----- input -----
 
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
-        """Dissipate (first button) or seal (second) the stone touched; on a number, chord."""
+        """Dissipate (first button) or seal (second) the stone touched; on a number, chord.
+
+        Before the traps are set, either button dissipates: the first touch opens.
+        """
         cell = (int(x), int(y))
         if self.closed_until is not None:
             return
@@ -144,7 +187,7 @@ class Lock(ArcadeGame):
             return
         if cell in self.dissipated:
             self.chord(cell)
-        elif alt:
+        elif alt and self.armed:
             self.seal(cell)
         else:
             self.dissipate(cell)
@@ -187,8 +230,8 @@ class Lock(ArcadeGame):
                 return
 
     def _set_traps(self, first: Cell) -> None:
-        spaces = [cell for cell in self.cells() if cell != first]
-        self.traps = frozenset(self.random.sample(spaces, self.size.traps))
+        size = self.size
+        self.traps = set_traps(self.random, size.columns, size.rows, size.traps, first)
 
     def _spread(self, start: Cell) -> None:
         waiting = deque([start])
@@ -198,8 +241,22 @@ class Lock(ArcadeGame):
                 continue
             self.dissipated.add(cell)
             self.score += 1
+            self._cleared(cell)
             if self.energy(cell) == 0:
                 waiting.extend(n for n in self.neighbours(cell) if n not in self.dissipated)
+
+    def _cleared(self, cell: Cell) -> None:
+        """Solve ``cell``'s sector if it was the last stone there to clear: seal its traps."""
+        if self.sectors is None:
+            return
+        sector = self.sectors.of(cell)
+        if sector in self.solved:
+            return
+        stones = list(self.sectors.cells(sector))
+        if all(stone in self.dissipated or stone in self.traps for stone in stones):
+            self.solved.add(sector)
+            self.seals |= {stone for stone in stones if stone in self.traps}
+            self._news = (cell, self.ticks)
 
     def _spring(self, cell: Cell) -> None:
         self.sprung = cell

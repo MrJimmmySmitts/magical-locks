@@ -17,6 +17,7 @@ try:
 except ImportError:  # the desktop is optional
     QApplication = None  # type: ignore[assignment,misc]
 
+from magicallocks import levels
 from magicallocks.lock import Lock, Size
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.progress import xp_for
@@ -61,6 +62,7 @@ class WindowTests(unittest.TestCase):
         self.assertLess(read(self.path).fastest[PADLOCK], 75_000)
         self.assertEqual(self.window.arcanist.text(), "Arcanist 2 · 2/6 XP")
 
+    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_is_remembered_and_a_closed_one_says_so(self) -> None:
         self.page.pick(Size.DOOR.key)
         self.assertEqual(read(self.path).size, Size.DOOR.key)

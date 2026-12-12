@@ -3,7 +3,7 @@
 Each lock opened earns experience by its size (:data:`XP`), so a bigger lock
 teaches more; a trap going off earns nothing. Levels come from experience
 alone: level ``n`` takes :func:`xp_for` it, each level a little further than
-the last, up to the level that opens the vault (:data:`TOP`).
+the last, up to the level that opens the sanctum (:data:`TOP`).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from magicallocks.levels import OPENS
 from magicallocks.lock import Size
 
-XP = {Size.PADLOCK: 1, Size.CHEST: 3, Size.DOOR: 8, Size.VAULT: 15}
+XP = {Size.PADLOCK: 1, Size.CHEST: 3, Size.DOOR: 8, Size.VAULT: 15, Size.SANCTUM: 30}
 """The experience opening a lock of each size earns."""
 STEP = 3  # level 2 takes 3, level 3 6 more, level 4 9 more, ...
 TOP = max(OPENS.values())

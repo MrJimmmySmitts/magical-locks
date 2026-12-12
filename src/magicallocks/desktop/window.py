@@ -1,6 +1,6 @@
 """The game's window: arcadeshell's game page, the arcanist's level, the locks opened, the theme.
 
-The page (the score bar, the lock, pausing, the four sizes and the fastest
+The page (the score bar, the lock, pausing, the five sizes and the fastest
 time) is arcadeshell's :class:`~arcadeshell.qt.page.GamePage`; the save is kept
 by a :class:`~magicallocks.keeper.Keeper`. Beside the title: the arcanist's
 level and experience, **Locks** (what's been opened), and the theme. What the

@@ -5,6 +5,10 @@ the energy around them in each number's own colour, as in the original (1
 blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
 crossed out. A lock that isn't open yet says at which level it opens.
+
+A lock in sectors (the sanctum) shows where they meet; a solved one is ringed
+in green with its traps shown, and for a moment a note over the stone that
+solved it says how many are left (:func:`news_text`).
 """
 
 from __future__ import annotations
@@ -24,6 +28,9 @@ GLOW = 0.22  # how much violet goes into a charged stone
 TRAP = 0.22  # a trap's radius, in stones
 FLARE = 0.46  # the ring round the trap that went off
 CLOSED_TEXT = 0.6  # what a closed lock says, in stones
+NEWS_TEXT = 0.6  # a solved sector's note, in stones
+NEWS_WIDTH = 9.0  # its band, in stones
+SECTOR_LINE = 2.0  # where sectors meet, in pixels
 
 
 def energy_colour(energy: int, colours: Palette) -> str:
@@ -67,7 +74,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
             if energy:
                 colour = energy_colour(energy, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
-        elif sprung and cell in game.traps and cell not in game.seals:
+        elif (sprung and cell in game.traps and cell not in game.seals) or game.revealed(cell):
             _draw_trap(sketch, game, cell)
         else:
             _stone(sketch, cell, fill, line)
@@ -75,8 +82,45 @@ def draw(sketch: Sketch, game: Lock) -> None:
                 wrong = sprung and cell not in game.traps
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
+    _draw_sectors(sketch, game)
+    news = game.news
+    if news is not None:
+        _draw_news(sketch, game, *news)
     if game.closed_until is not None:
         _draw_closed(sketch, game, game.closed_until)
+
+
+def news_text(left: int) -> str:
+    """Return what's said as a sector is solved, with ``left`` still to solve."""
+    return f"Sector solved · {left} left"
+
+
+def _draw_sectors(sketch: Sketch, game: Lock) -> None:
+    """Draw where sectors meet, and ring each solved one (no sectors: nothing)."""
+    sectors = game.sectors
+    if sectors is None:
+        return
+    colours = sketch.colours
+    for column in range(sectors.side, game.size.columns, sectors.side):
+        sketch.line(Vec(column, 0), Vec(column, game.height), colour=colours.faint,
+                    width=SECTOR_LINE)  # fmt: skip
+    for row in range(sectors.side, game.size.rows, sectors.side):
+        sketch.line(Vec(0, row), Vec(game.width, row), colour=colours.faint, width=SECTOR_LINE)
+    for sector in game.solved:
+        left, top, width, height = sectors.box(sector)
+        sketch.box(left, top, width, height, line=colours.green)
+
+
+def _draw_news(sketch: Sketch, game: Lock, where: Cell, left: int) -> None:
+    """Write the solved sector's note on a band over ``where`` (kept on the lock)."""
+    colours = sketch.colours
+    width = min(NEWS_WIDTH, game.width)
+    height = 2 * NEWS_TEXT + 0.4
+    x = min(max(where[0] + 0.5 - width / 2, 0.0), game.width - width)
+    y = min(max(where[1] - height - 0.5, 0.0), game.height - height)
+    sketch.box(x, y, width, height, fill=colours.surface, line=colours.green, radius=0.3)
+    sketch.text(x + width / 2, y + height / 2, news_text(left), colour=colours.text,
+                points=sketch.points(NEWS_TEXT), bold=True)  # fmt: skip
 
 
 def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:
@@ -126,6 +170,9 @@ def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]
                     sketch.box(start + GAP, row + GAP, column - start - 2 * GAP, 1 - 2 * GAP,
                                fill=fill)  # fmt: skip
                 start, fill = column, here
+    if game.sectors is not None:
+        for sector in game.solved:
+            sketch.box(*game.sectors.box(sector), line=colours.green)
     left, top, width, height = seen
     sketch.box(left, top, width, height, line=colours.primary)
 

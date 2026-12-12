@@ -11,6 +11,7 @@ from magicallocks.drawing.lock import (
     charged,
     draw,
     energy_colour,
+    news_text,
     overview,
     traps_left,
 )
@@ -106,6 +107,48 @@ class DrawingTests(unittest.TestCase):
             shades = [energy_colour(energy, colours) for energy in range(1, 9)]
             self.assertEqual(len(set(shades)), 8, colours.name)
         self.assertEqual(energy_colour(9, LIGHT), LIGHT.text)
+
+
+# A wall of traps down column 33 of the sanctum, and one more in its first sector.
+WALLED = frozenset({(3, 3), *((33, row) for row in range(32))})
+
+
+def walled_sanctum() -> Lock:
+    game = Lock(1, Size.SANCTUM)
+    game.traps = WALLED
+    game.start()
+    game.dissipate((0, 31))  # the left of the wall: four sectors solved
+    return game
+
+
+class SectorDrawingTests(unittest.TestCase):
+    def test_sectors_meet_in_lines_and_solved_ones_are_ringed(self) -> None:
+        sketch = Recorder()
+        draw(sketch, Lock(1, Size.SANCTUM))  # type: ignore[arg-type]
+        self.assertEqual(len(sketch.named("line")), 2 + 1, "two lines down, one across")
+        sketch = Recorder()
+        draw(sketch, walled_sanctum())  # type: ignore[arg-type]
+        rings = [kwargs for kind, _, kwargs in sketch.marks if kwargs.get("line") == LIGHT.green]
+        self.assertEqual(len(rings), 4 + 1, "four solved sectors, and the note's band")
+
+    def test_a_solved_sectors_traps_show_and_a_note_says_whats_left(self) -> None:
+        sketch = Recorder()
+        draw(sketch, walled_sanctum())  # type: ignore[arg-type]
+        self.assertEqual(len(sketch.named("circle")), 1, "the trap in a solved sector")
+        self.assertIn(news_text(2), sketch.words())
+        self.assertEqual(news_text(2), "Sector solved · 2 left")
+
+    def test_a_lock_without_sectors_draws_none(self) -> None:
+        sketch = Recorder()
+        draw(sketch, Lock(1, Size.VAULT))  # type: ignore[arg-type]
+        self.assertEqual(sketch.named("line"), [])
+
+    def test_the_map_rings_solved_sectors(self) -> None:
+        sketch = Recorder()
+        overview(sketch, walled_sanctum(), (0.0, 0.0, 9.0, 14.0))  # type: ignore[arg-type]
+        rings = [args for kind, args, kwargs in sketch.marks if kwargs.get("line") == LIGHT.green]
+        self.assertEqual(len(rings), 4)
+        self.assertIn((0, 0, 16, 16), rings)
 
 
 class OverviewTests(unittest.TestCase):
