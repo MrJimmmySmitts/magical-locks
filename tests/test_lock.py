@@ -27,6 +27,23 @@ def padlock(traps: frozenset[tuple[int, int]] = CORNER) -> Lock:
     return game
 
 
+class LookTests(unittest.TestCase):
+    def test_the_look_changes_with_what_is_drawn_and_only_then(self) -> None:
+        game = padlock()
+        before = game.look()
+        for _ in range(300):  # (time alone draws nothing new)
+            game.step()
+        self.assertEqual(game.look(), before)
+        game.seal((0, 0))
+        sealed = game.look()
+        self.assertNotEqual(sealed, before)
+        game.seal((0, 0))
+        self.assertEqual(game.look(), before, "unsealed: as it was")
+        game.dissipate((4, 4))
+        self.assertNotEqual(game.look(), before)
+        self.assertEqual(hash(game.look()), hash(game.look()))
+
+
 class SizeTests(unittest.TestCase):
     def test_the_originals_three_sizes_the_vault_and_the_sanctum(self) -> None:
         self.assertEqual(

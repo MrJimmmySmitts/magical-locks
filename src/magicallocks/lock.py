@@ -37,7 +37,7 @@ opening of each size.
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Hashable, Iterator
 from enum import Enum
 
 from arcadekit.core import STEPS_A_SECOND, ArcadeGame
@@ -139,6 +139,17 @@ class Lock(ArcadeGame):
         if self.ticks - when >= NEWS_STEPS:
             return None
         return where, len(self.sectors) - len(self.solved)
+
+    def look(self) -> Hashable:
+        """Return all the drawing shows, to compare one frame with the next.
+
+        The phone redraws the lock only when this changes, so a lock left alone costs
+        nothing (stones are only ever dissipated, so their count says which).
+        """
+        return (
+            len(self.dissipated), frozenset(self.seals), self.traps, self.sprung,
+            self.over, self.won, len(self.solved), self.news, self.closed_until,
+        )  # fmt: skip
 
     def revealed(self, cell: Cell) -> bool:
         """Return whether ``cell`` is a trap shown because its sector is solved."""

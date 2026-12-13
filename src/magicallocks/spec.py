@@ -12,7 +12,7 @@ from arcadeshell.spec import GameSpec
 
 from magicallocks.drawing.lock import draw, overview, traps_left
 from magicallocks.levels import make_lock
-from magicallocks.lock import SIZES
+from magicallocks.lock import SIZES, Lock
 
 CONTROLS = (
     "First click opens  ·  click to seal a trap  ·  hold the click to dissipate  ·"
@@ -52,5 +52,6 @@ SPEC = GameSpec(
     tap_flags=True,
     zooms=True,
     overview=overview,
+    look=Lock.look,
 )
 """The locks, smallest first."""
