@@ -15,10 +15,10 @@ from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES
 
 CONTROLS = (
-    "Click a stone to dissipate it  ·  right-click to seal a trap  ·"
-    "  click a number to clear round it"
+    "First click opens  ·  click to seal a trap  ·  hold the click to dissipate  ·"
+    "  click a number to clear round it  ·  double-click to play again"
 )
-"""How to play, on the desktop."""
+"""How to play, on the desktop: the mouse works as a finger does on the phone."""
 TOUCH_HELP = (
     "Each stone of the lock holds arcane energy, and some hide traps. Dissipate every stone"
     " that isn't a trap to open the lock.",

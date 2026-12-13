@@ -62,6 +62,44 @@ class WindowTests(unittest.TestCase):
         self.assertLess(read(self.path).fastest[PADLOCK], 75_000)
         self.assertEqual(self.window.arcanist.text(), "Arcanist 2 · 2/6 XP")
 
+    def test_the_mouse_plays_as_a_finger_does(self) -> None:
+        from arcadeshell.qt.view import HOLD_MS
+        from PySide6.QtCore import QPoint
+
+        view = self.page.view
+        game = view.game
+        assert isinstance(game, Lock)
+
+        def at(cell: tuple[int, int]) -> QPoint:
+            x, y = view.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
+            return QPoint(round(x), round(y))
+
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=at((4, 4)))
+        self.assertTrue(game.armed, "the first click opens, as the first tap does")
+        self.assertIn((4, 4), game.dissipated)
+        charged = next(c for c in game.cells() if c not in game.dissipated)
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=at(charged))
+        self.assertIn(charged, game.seals, "after that, a click seals")
+        QTest.mouseClick(view, Qt.MouseButton.RightButton, pos=at(charged))
+        self.assertNotIn(charged, game.seals, "either button: the seal comes off")
+        safe = next(c for c in game.cells() if c not in game.dissipated | game.traps)
+        QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=at(safe))
+        QTest.qWait(HOLD_MS + 150)
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=at(safe))
+        self.assertIn(safe, game.dissipated, "a held click dissipates")
+        self.assertNotIn(safe, game.seals)
+
+    def test_a_double_click_on_a_finished_lock_plays_again(self) -> None:
+        view = self.page.view
+        game = view.game
+        assert isinstance(game, Lock)
+        game.point(4.5, 4.5, alt=False)
+        game.dissipate(next(iter(game.traps)))
+        self.assertTrue(game.over)
+        QTest.mouseDClick(view, Qt.MouseButton.LeftButton, pos=view.rect().center())
+        self.assertIsNot(view.game, game)
+        self.assertFalse(view.game.over)  # type: ignore[union-attr]
+
     @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_is_remembered_and_a_closed_one_says_so(self) -> None:
         self.page.pick(Size.DOOR.key)

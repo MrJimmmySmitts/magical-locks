@@ -23,10 +23,11 @@ which imports it. The design: [docs/design.md](docs/design.md).
 - **Android:** install the APK from the releases (allow installing from your browser
   or files app when asked).
 
-Click a stone to dissipate it, right-click to seal it, and click a number to clear round
-it once it has as many seals; Space pauses; Esc quits. On the phone, the first tap
-dissipates; after that, tap a stone to seal it, press and hold to dissipate it, and drag
-and pinch to move round a big lock.
+The computer and the phone play the same way. The first click (or tap) dissipates; after
+that, click a stone to seal it (either button) and hold the click (or press and hold) to
+dissipate it, and click a number to clear round it once it has as many seals. On the
+computer, double-click a finished lock (or press Enter) to play again; Space pauses; Esc
+quits. On the phone, drag and pinch to move round a big lock.
 
 Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android.
