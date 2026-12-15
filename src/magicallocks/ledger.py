@@ -1,7 +1,7 @@
 """Noting a finished lock in the save: opened or not, how fast, the experience it earns.
 
 Each is counted under its variant (a size and its mode), so each mode has its
-own fastest times.
+own records: a top 10 of the fastest openings (recordkit).
 
 :func:`note` changes the :class:`~magicallocks.save.Save` and returns what happened
 (:class:`Finished`), for the words that announce it (:mod:`magicallocks.words`).
@@ -10,16 +10,19 @@ own fastest times.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from arcadekit.core import ArcadeGame
 from arcadeshell.spec import join_variant
+from recordkit.entry import Entry, utc_now
+from recordkit.ranking import Ranking
 
 from magicallocks.lock import Size
 from magicallocks.modes import Mode, mode_of, size_key
 from magicallocks.progress import level_for, xp_earned
 from magicallocks.save import Save
 
-MS = 1000  # milliseconds in a second
+RANKING = Ranking.FASTEST  # a lock's records are its fastest openings
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,7 @@ class Finished:
     xp: int  # earned by opening it
     level_before: int
     level_after: int
+    place: int | None = None  # on the variant's top 10 (None: it didn't place)
 
     @property
     def new_best(self) -> bool:
@@ -46,27 +50,35 @@ class Finished:
         return self.level_after > self.level_before
 
 
+def board_key(variant: str) -> str:
+    """Return the key ``variant`` is counted under (unknown: the padlock, in Standard)."""
+    return join_variant(Size.from_key(size_key(variant)).key, mode_of(variant).key)
+
+
 def fastest(save: Save, variant: str) -> float | None:
     """Return the fastest opening of ``variant``, in seconds (``None``: never opened)."""
-    found = save.fastest.get(variant)
-    return None if found is None else found / MS
+    best = save.records.board(variant, RANKING).best
+    return None if best is None else best.seconds
 
 
-def note(save: Save, variant: str, game: ArcadeGame) -> Finished:
-    """Note ``game``, a lock of ``variant``, in ``save``: opened, its time, experience.
+def note(save: Save, variant: str, game: ArcadeGame, at: datetime | None = None) -> Finished:
+    """Note ``game``, a lock of ``variant`` finished ``at`` (now), in ``save``.
 
-    An unknown size is counted as the padlock's, and an unknown mode as Standard's.
+    Its opening (if it opened) goes on the variant's top 10, and the experience it
+    earns to the arcanist. An unknown size is counted as the padlock's, and an
+    unknown mode as Standard's.
     """
-    size, mode = Size.from_key(size_key(variant)), mode_of(variant)
-    key = join_variant(size.key, mode.key)
+    key = board_key(variant)
+    size, mode = Size.from_key(size_key(key)), mode_of(key)
     before = fastest(save, key)
     level_before = level_for(save.xp)
     xp = xp_earned(size, mode) if game.won else 0
     save.xp += xp
     save.played[key] = save.played.get(key, 0) + 1
+    place = None
     if game.won:
         save.opened[key] = save.opened.get(key, 0) + 1
-        time = round(game.seconds * MS)
-        save.fastest[key] = min(save.fastest.get(key, time), time)
+        entry = Entry(game.score, game.seconds, won=True, at=at or utc_now())
+        place = save.records.note(key, entry, RANKING)
     return Finished(size, mode, game.won, game.seconds, before, xp, level_before,
-                    level_for(save.xp))  # fmt: skip
+                    level_for(save.xp), place)  # fmt: skip

@@ -1,8 +1,11 @@
-"""The game's save: the arcanist's experience, the locks opened, the fastest times (no toolkit).
+"""The game's save: the arcanist's experience, the locks opened, the records (no toolkit).
 
 The locks are counted by variant: a size and its mode (``"vault.zen"``), Hardcore's
 the size's key alone (``"vault"``), as every lock was counted before there were
 modes (:mod:`magicallocks.modes`), so an old save reads as Hardcore's records.
+The records are a top 10 of the fastest openings at each variant (a recordkit
+``RecordBook``); a save from before them, with only the fastest time of each,
+reads as a board with that one opening on it.
 
 It's a small JSON file on the device, kept with savekit: written whole each
 time, and checked before it's used. A file too big, not JSON, of another shape
@@ -20,6 +23,9 @@ from pathlib import Path
 from typing import Any
 
 from arcadeshell.spec import join_variant
+from recordkit.book import RecordBook
+from recordkit.entry import Entry
+from recordkit.ranking import Ranking
 from savekit import check, jsonfile, place
 from savekit.check import DamagedError
 
@@ -37,13 +43,16 @@ FIRST = join_variant(Size.PADLOCK.key, Mode.STANDARD.key)
 """The variant a new arcanist starts at: the padlock, in Standard."""
 
 
+MS = 1000  # milliseconds in a second, as the fastest times were kept before the records
+
+
 @dataclass
 class Save:
-    """Everything the game keeps between locks; times are in milliseconds, by size."""
+    """Everything the game keeps between locks: counts and records by variant."""
 
     xp: int = 0
     size: str = FIRST  # the variant last picked: a size and its mode
-    fastest: dict[str, int] = field(default_factory=dict)  # the fastest opening
+    records: RecordBook = field(default_factory=RecordBook)  # the fastest openings
     played: dict[str, int] = field(default_factory=dict)
     opened: dict[str, int] = field(default_factory=dict)
 
@@ -53,7 +62,7 @@ class Save:
             "version": VERSION,
             "xp": self.xp,
             "size": self.size,
-            "fastest": dict(self.fastest),
+            "records": self.records.to_dict(),
             "played": dict(self.played),
             "opened": dict(self.opened),
         }
@@ -72,10 +81,23 @@ class Save:
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
             size=check.choice(data.get("size", FIRST), "size", VARIANTS),
-            fastest=_by_size(data, "fastest"),
+            records=_records(data),
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
         )
+
+
+def _records(data: Mapping[str, Any]) -> RecordBook:
+    """Return the records ``data`` holds, or the fastest times an older save kept instead."""
+    if "records" in data:
+        book = RecordBook.from_dict(data["records"])
+        for key in book.boards:
+            check.choice(key, "size", VARIANTS)
+        return book
+    book = RecordBook()
+    for key, ms in _by_size(data, "fastest").items():
+        book.note(key, Entry(0, ms / MS, won=True), Ranking.FASTEST)
+    return book
 
 
 def _by_size(data: Mapping[str, Any], name: str) -> dict[str, int]:

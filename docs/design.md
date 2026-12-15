@@ -47,7 +47,9 @@ As in the original:
 - **The counter** shows the traps less the seals placed. Opening a lock seals every
   trap; a trap going off shows them all, the one that went off flaring red, and crosses
   out the wrong seals.
-- **The record** is the fastest opening of each size, in each mode.
+- **The records** are the ten fastest openings of each size, in each mode (recordkit's
+  boards). Opening a lock pops them up, the new opening marked and any other size's or
+  mode's a pick away.
 
 ## Modes
 
@@ -70,7 +72,7 @@ yet, and chording waits too. A note over the stone where the trap went off says 
 many lives are left; the clock runs on. A lock of one sector (the five smaller sizes)
 starts again from nothing, as no sector of it is solved until the lock is open.
 
-The record is kept for each size in each mode. Hardcore keeps the keys every lock was
+The records are kept for each size in each mode. Hardcore keeps the keys every lock was
 counted under before there were modes (`beginner`), so records from before carry on
 as Hardcore's; Standard and Zen add theirs (`beginner.standard`, `beginner.zen`). A
 size opened in any mode stays open. Zen earns half the experience (at least 1).
@@ -102,7 +104,8 @@ The sanctum and the bigger locks are split into **sectors** of 16 by 16 stones (
 a sanctum, 48 in an archive), each a chest's size, so each is a puzzle of its own (smaller ones would make it trivial), as in the endless
 versions of the game. Faint lines show where they meet. Once every stone in a sector
 that isn't a trap is dissipated, the sector is **solved**: it's ringed in green (on the
-map too), its traps are shown and sealed, and for three seconds a note over the stone
+map too), its traps are sealed by the lock, each with a dimmer star than the player's
+own seals (so the two are told apart at a glance), and for three seconds a note over the stone
 that solved it says how many sectors are left. That tells the player nothing they
 couldn't have worked out, so it saves sealing by hand without making a guess of any
 lock. Solved sectors are what a reset keeps.
@@ -146,6 +149,9 @@ Lives left show beside the time: `3/5`, `∞` in Zen, `1/1` in Hardcore.
 ## The save
 
 `save.json`: the arcanist's experience, the size and mode last picked, and for each
-size in each mode the locks played and opened and the fastest opening (in
-milliseconds). An older save reads as Hardcore's. It's checked as it's
+size in each mode the locks played and opened and the records: its top 10 of the
+fastest openings, each with its time (to the millisecond) and the day (a recordkit
+`RecordBook` under `records`). An older save reads as Hardcore's, and one from before
+the records, which kept only the fastest opening of each, as a board with that opening
+on it (no date: "earlier"). It's checked as it's
 read; a damaged one is put aside as `save.json.damaged`, never deleted.

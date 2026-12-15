@@ -14,6 +14,7 @@ from magicallocks.drawing.lock import (
     lives_text,
     news_text,
     overview,
+    solved_seal,
     traps_left,
 )
 from magicallocks.lock import Lock, News, Size
@@ -139,6 +140,18 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(tiny.words(), [], "too small to read: not written")
         self.assertIn(LIGHT.amber, tiny.fills("box"), "the seal, amber")
 
+    def test_far_out_a_solved_sectors_traps_are_sealed_dimly(self) -> None:
+        game = Lock(1, Size.ARCHIVE)
+        game.traps, game.to_deal = frozenset({(0, 0)}), 0
+        game.start()
+        game.dissipate((50, 50))  # (one trap in a corner: the rest opens, every sector solved)
+        sketch = Recorder(seen=(0.0, 0.0, 128.0, 96.0))
+        draw(sketch, game)  # type: ignore[arg-type]
+        stars = [
+            kw["colour"] for kind, args, kw in sketch.marks if kind == "text" and args[2] == SEAL
+        ]
+        self.assertEqual(stars, [solved_seal(LIGHT)])
+
     def test_far_out_a_shut_lock_shows_its_traps_red(self) -> None:
         game = Lock(1, Size.ARCHIVE)
         game.dissipate((64, 48))
@@ -189,10 +202,17 @@ class SectorDrawingTests(unittest.TestCase):
         rings = [kwargs for kind, _, kwargs in sketch.marks if kwargs.get("line") == LIGHT.green]
         self.assertEqual(len(rings), 4 + 1, "four solved sectors, and the note's band")
 
-    def test_a_solved_sectors_traps_show_and_a_note_says_whats_left(self) -> None:
+    def test_a_solved_sectors_traps_are_sealed_dimly_and_a_note_says_whats_left(self) -> None:
         sketch = Recorder()
-        draw(sketch, walled_sanctum())  # type: ignore[arg-type]
-        self.assertEqual(len(sketch.named("circle")), 1, "the trap in a solved sector")
+        game = walled_sanctum()
+        draw(sketch, game)  # type: ignore[arg-type]
+        self.assertEqual(sketch.named("circle"), [], "no trap shows as a trap")
+        stars = [
+            kw["colour"] for kind, args, kw in sketch.marks if kind == "text" and args[2] == SEAL
+        ]
+        dim = solved_seal(sketch.colours)
+        self.assertEqual(stars, [dim], "the trap in a solved sector: the lock's own seal")
+        self.assertNotEqual(dim, sketch.colours.amber, "told apart from the player's seals")
         said = news_text(News((0, 31), False, 2, 1))
         self.assertIn(said, sketch.words())
         self.assertEqual(said, "Sector solved · 2 left")

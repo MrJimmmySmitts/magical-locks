@@ -2,7 +2,8 @@
 
 It's the ``GameHost`` both screens are given: the arcanist's level from their
 experience (and the sizes they've opened), the size and mode last picked, the
-fastest opening to beat in that mode, and each finished lock noted in the save
+records in that mode (a top 10 of the fastest openings), and each finished lock
+noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
 ``tell`` (the screen's status bar, or a message on the phone).
 """
@@ -13,10 +14,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from arcadeshell.records import Records
-
 from magicallocks.arcanist import Arcanist
-from magicallocks.ledger import fastest, note
+from magicallocks.ledger import RANKING, board_key, note
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
 from magicallocks.words import finished_text
@@ -24,6 +23,7 @@ from magicallocks.words import finished_text
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
+    from recordkit.board import Board
     from sketchkit.palette import Palette
 
 
@@ -54,7 +54,7 @@ class Keeper:
     def player(self, spec: GameSpec[Any]) -> Arcanist:
         """Return the arcanist: their level, and the sizes they've opened."""
         del spec
-        return Arcanist(self.progress.level, frozenset(self.save.fastest))
+        return Arcanist(self.progress.level, frozenset(self.save.records.boards))
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the size and mode last picked."""
@@ -67,10 +67,10 @@ class Keeper:
             self.save.size = variant
             store(self.path, self.save)
 
-    def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        """Return the fastest opening of ``variant``: the size, in its mode."""
+    def records(self, spec: GameSpec[Any], variant: str) -> Board:
+        """Return the fastest openings of ``variant`` (the size, in its mode): its top 10."""
         del spec
-        return Records(fastest=fastest(self.save, variant))
+        return self.save.records.board(board_key(variant), RANKING)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished lock and write the save; return what to say about it."""

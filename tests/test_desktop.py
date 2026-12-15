@@ -17,6 +17,8 @@ try:
 except ImportError:  # the desktop is optional
     QApplication = None  # type: ignore[assignment,misc]
 
+from records_help import book, times
+
 from magicallocks import levels
 from magicallocks.lock import Lock, Size
 from magicallocks.palette import DARK, LIGHT
@@ -35,7 +37,7 @@ class WindowTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
-        store(self.path, Save(xp=xp_for(2) + 1, fastest={PADLOCK: 75_000}))
+        store(self.path, Save(xp=xp_for(2) + 1, records=book({PADLOCK: 75_000})))
         self.window = LocksWindow(self.path, seed=1)
         self.addCleanup(self.window.close)
         self.window.show()
@@ -59,7 +61,7 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(game.won)
         self.page.view.tick(0.1)
         self.assertIn("your fastest in Standard yet!", self.window.statusBar().currentMessage())
-        self.assertLess(read(self.path).fastest[PADLOCK], 75_000)
+        self.assertLess(times(read(self.path))[PADLOCK], 75_000)
         self.assertEqual(self.window.arcanist.text(), "Arcanist 2 · 2/6 XP")
 
     def test_the_mouse_plays_as_a_finger_does(self) -> None:

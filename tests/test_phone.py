@@ -13,6 +13,8 @@ try:
 except ImportError:  # the phone's screen is optional on the desktop
     ft = None  # type: ignore[assignment]
 
+from records_help import book
+
 from magicallocks.lock import Lock, Size
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.save import NAME, Save, read, store
@@ -34,7 +36,7 @@ class PhoneTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
-        store(self.path, Save(xp=4, fastest={PADLOCK: 90_000}))
+        store(self.path, Save(xp=4, records=book({PADLOCK: 90_000})))
         self.page = stand_in()
         self.screen = build(self.page, self.path, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0
@@ -67,8 +69,10 @@ class PhoneTests(unittest.TestCase):
                 game.dissipate(cell)
         self.screen.frame(1 / 60)
         self.assertEqual(read(self.path).opened, {PADLOCK: 1})
-        snack = self.page.show_dialog.call_args.args[0]
-        self.assertIsInstance(snack, ft.SnackBar)
+        shown = [call.args[0] for call in self.page.show_dialog.call_args_list]
+        self.assertTrue(any(isinstance(said, ft.SnackBar) for said in shown), "said")
+        self.assertIsInstance(shown[-1], ft.AlertDialog, "then the records pop up")
+        self.assertIn("New record!", shown[-1].title.value)
 
     def test_it_pauses_in_the_background_and_carries_on_after(self) -> None:
         lifecycle = self.page.on_app_lifecycle_state_change

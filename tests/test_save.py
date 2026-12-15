@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from recordkit.ranking import Ranking
+from records_help import book
 from savekit.check import DamagedError
 
 from magicallocks.save import (
@@ -39,16 +41,32 @@ class SaveTests(SaveTestCase):
         self.assertEqual(load(self.path), (Save(), ""))
 
     def test_a_save_comes_back_as_it_was_kept(self) -> None:
-        save = Save(42, "expert", {"beginner": 41_250}, {"beginner": 5}, {"beginner": 3})
+        save = Save(42, "expert", book({"beginner": 41_250}), {"beginner": 5}, {"beginner": 3})
         store(self.path, save)
         self.assertEqual(read(self.path), save)
         self.assertFalse(self.path.with_name(NAME + ".partial").exists(), "written whole")
         kept = json.loads(self.path.read_text(encoding="utf-8"))
         self.assertEqual(kept["version"], VERSION)
-        self.assertEqual(kept["fastest"], {"beginner": 41_250})
+        self.assertEqual(
+            kept["records"],
+            {
+                "beginner": {
+                    "ranking": "fastest",
+                    "entries": [{"score": 0, "seconds": 41.25, "won": True}],
+                }
+            },
+        )
+        self.assertNotIn("fastest", kept)
+
+    def test_a_save_from_before_the_records_keeps_its_fastest_times(self) -> None:
+        self.write({"version": VERSION, "fastest": {"beginner": 41_250, "vault.zen": 600_000}})
+        records = read(self.path).records
+        board = records.board("vault.zen", Ranking.FASTEST)
+        self.assertEqual([(e.seconds, e.won, e.at) for e in board.entries], [(600.0, True, None)])
+        self.assertEqual(set(records.boards), {"beginner", "vault.zen"})
 
     def test_each_size_in_each_mode_is_kept(self) -> None:
-        save = Save(size="archive.zen", fastest={"archive.zen": 5, "beginner": 6},
+        save = Save(size="archive.zen", records=book({"archive.zen": 5, "beginner": 6}),
                     opened={"citadel.standard": 2})  # fmt: skip
         store(self.path, save)
         self.assertEqual(read(self.path), save)
@@ -73,6 +91,16 @@ class HostileSaveTests(SaveTestCase):
             "unknown size's time": {**good, "fastest": {"tetris": 1}},
             "a negative time": {**good, "fastest": {"beginner": -1}},
             "fastest not a table": {**good, "fastest": [1]},
+            "records not a table": {**good, "records": [1]},
+            "records of no such size": {**good, "records": {"tetris": {"ranking": "fastest"}}},
+            "a record's time a word": {
+                **good,
+                "records": {"beginner": {"ranking": "fastest", "entries": [{"seconds": "x"}]}},
+            },
+            "too many records": {
+                **good,
+                "records": {"beginner": {"ranking": "fastest", "entries": [{}] * 11}},
+            },
             "a long table": {**good, "played": {str(n): 1 for n in range(100)}},
             "no such mode": {**good, "size": "beginner.nightmare"},
             "a mode alone": {**good, "fastest": {".zen": 1}},

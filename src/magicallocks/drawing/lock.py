@@ -7,7 +7,8 @@ the one that went off flares red, and a seal on a stone that wasn't a trap is
 crossed out. A lock that isn't open yet says at which level it opens.
 
 A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
-is ringed in green with its traps shown, and for a moment a note over the stone
+is ringed in green with its traps sealed by the lock (a dimmer star than the
+player's own seals), and for a moment a note over the stone
 that solved it says how many are left (:func:`news_text`); so does a note over
 the stone where a trap went off and reset the lock. Until the traps of a reset
 are dealt, a number that counts some of them isn't shown.
@@ -31,6 +32,7 @@ from magicallocks.lock import Cell, Lock, News
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
+SOLVED_SEAL = 0.45  # how much a solved sector's traps' stars fade into their stones
 WRONG = "✕"
 TEXT = 0.6  # the numbers' height, in stones
 BORDER = 0.75  # round the map, in stones
@@ -41,6 +43,15 @@ CLOSED_TEXT = 0.6  # what a closed lock says, in stones
 NEWS_TEXT = 0.6  # a solved sector's note, in stones
 NEWS_WIDTH = 9.0  # its band, in stones
 SECTOR_LINE = 2.0  # where sectors meet, in pixels
+
+
+def solved_seal(colours: Palette) -> str:
+    """Return the colour of a solved sector's traps' stars: a dimmer amber than a seal's.
+
+    The lock seals them itself, so they're told apart from the player's own seals.
+    """
+    fill, _line = charged(colours)
+    return mix(colours.amber, fill, SOLVED_SEAL)
 
 
 def energy_colour(energy: int, colours: Palette) -> str:
@@ -100,7 +111,7 @@ def _draw_far(sketch: Sketch, game: Lock, across: range, down: range) -> None:
     def colour(cell: Cell) -> str:
         if sprung and cell in game.traps and cell not in game.seals:
             return colours.red
-        if readable and cell in game.seals:
+        if readable and cell in game.seals:  # (a solved sector's traps are sealed too)
             return fill  # (its star is written on it)
         return _map_colour(game, cell, colours, fill)
 
@@ -116,6 +127,9 @@ def _draw_far(sketch: Sketch, game: Lock, across: range, down: range) -> None:
         return
     for cell in ((x, y) for y in down for x in across):
         middle = (cell[0] + 0.5, cell[1] + 0.5)
+        if game.revealed(cell):
+            sketch.text(*middle, SEAL, colour=solved_seal(colours), points=size, bold=True)
+            continue
         if cell in game.seals:
             wrong = sprung and cell not in game.traps
             mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
@@ -173,11 +187,14 @@ def draw(sketch: Sketch, game: Lock) -> None:
             if energy and game.told(cell):
                 colour = energy_colour(energy, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
-        elif (sprung and cell in game.traps and cell not in game.seals) or game.revealed(cell):
+        elif sprung and cell in game.traps and cell not in game.seals:
             _draw_trap(sketch, game, cell)
         else:
             _stone(sketch, cell, fill, line)
-            if cell in game.seals:
+            if game.revealed(cell):  # (sealed by the lock when its sector was solved)
+                ink = solved_seal(colours)
+                sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
+            elif cell in game.seals:
                 wrong = sprung and cell not in game.traps
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
@@ -293,6 +310,8 @@ def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]
 
 def _map_colour(game: Lock, cell: Cell, colours: Palette, dark: str) -> str:
     """Return a stone's colour on the map, ``dark`` if it's still charged."""
+    if game.revealed(cell):
+        return solved_seal(colours)
     if cell in game.seals:
         return colours.amber
     if cell in game.dissipated:

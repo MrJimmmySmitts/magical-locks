@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "magicallocks"
-version = "0.4.0"
+version = "0.5.0"
 description = "Magical Locks: dissipate a lock's arcane energies without setting off its traps, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,10 +12,11 @@ license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits, by tag (as requirements/libs.txt).
-    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadekit",
-    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=sketchkit",
-    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=arcadeshell",
-    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.9.0#subdirectory=savekit",
+    "arcadekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=arcadekit",
+    "sketchkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=sketchkit",
+    "arcadeshell @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=arcadeshell",
+    "savekit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=savekit",
+    "recordkit @ git+https://github.com/MrJimmmySmitts/alloworld-kits@v0.10.0#subdirectory=recordkit",
 ]
 
 [project.optional-dependencies]
@@ -38,7 +39,7 @@ line-length = 99
 target-version = "py311"
 extend-include = ["*.pyw"]
 extend-exclude = ["mobile/build", "mobile/src/magicallocks", "mobile/src/arcadekit",
-                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit"]
+                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit", "mobile/src/recordkit"]
 
 [tool.ruff.lint]
 select = [

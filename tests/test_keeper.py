@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 
 from arcadekit.core import STEP as TICK
+from arcadeshell.records import record_text
+from records_help import book, times
 
 from magicallocks.keeper import Keeper
 from magicallocks.ledger import note
@@ -40,24 +42,24 @@ class LedgerTests(unittest.TestCase):
         done = note(save, PADLOCK, finished(41.25))
         self.assertTrue(done.new_best, "a first opening")
         self.assertEqual((done.xp, save.xp), (XP[Size.PADLOCK], XP[Size.PADLOCK]))
-        self.assertEqual(save.fastest, {PADLOCK: 41_250})
+        self.assertEqual(times(save), {PADLOCK: 41_250})
         self.assertEqual((save.played, save.opened), ({PADLOCK: 1}, {PADLOCK: 1}))
         slower = note(save, PADLOCK, finished(50))
         self.assertFalse(slower.new_best)
         self.assertEqual(slower.fastest_before, 41.25)
-        self.assertEqual(save.fastest, {PADLOCK: 41_250}, "the fastest is kept")
+        self.assertEqual(times(save), {PADLOCK: 41_250}, "the fastest is kept")
         faster = note(save, PADLOCK, finished(30))
         self.assertTrue(faster.new_best)
-        self.assertEqual(save.fastest, {PADLOCK: 30_000})
+        self.assertEqual(times(save), {PADLOCK: 30_000})
 
     def test_a_sprung_trap_teaches_nothing(self) -> None:
         save = Save()
         done = note(save, CHEST, finished(5, won=False, size=Size.CHEST))
         self.assertEqual((done.opened, done.xp, done.new_best, save.xp), (False, 0, False, 0))
-        self.assertEqual((save.played, save.opened, save.fastest), ({CHEST: 1}, {}, {}))
+        self.assertEqual((save.played, save.opened, times(save)), ({CHEST: 1}, {}, {}))
 
     def test_each_mode_keeps_its_own_fastest_and_zen_teaches_half(self) -> None:
-        save = Save(fastest={PADLOCK: 20_000})
+        save = Save(records=book({PADLOCK: 20_000}))
         zen = note(save, PADLOCK_ZEN, finished(30, mode=Mode.ZEN))
         self.assertTrue(zen.new_best, "Hardcore's time is Hardcore's")
         self.assertEqual(zen.xp, 1, "half the padlock's, at least 1")
@@ -65,8 +67,8 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(door.xp, XP[Size.DOOR] // 2)
         standard = note(save, PADLOCK_STANDARD, finished(25, mode=Mode.STANDARD))
         self.assertEqual(standard.xp, XP[Size.PADLOCK])
-        times = {PADLOCK: 20_000, PADLOCK_ZEN: 30_000, "expert.zen": 30_000}
-        self.assertEqual(save.fastest, {**times, PADLOCK_STANDARD: 25_000})
+        expected = {PADLOCK: 20_000, PADLOCK_ZEN: 30_000, "expert.zen": 30_000}
+        self.assertEqual(times(save), {**expected, PADLOCK_STANDARD: 25_000})
         odd = note(save, "beginner.nightmare", finished(10, mode=Mode.STANDARD))
         self.assertEqual(odd.mode, Mode.STANDARD, "an unknown mode is counted as Standard")
         self.assertNotIn("beginner.nightmare", save.played)
@@ -96,7 +98,7 @@ class WordsTests(unittest.TestCase):
     def test_the_arcanist_and_the_records(self) -> None:
         self.assertEqual(arcanist_text(Progress(STEP + 1)), f"Arcanist 2 · 1/{2 * STEP} XP")
         self.assertIn("every lock", arcanist_text(Progress(xp_for(TOP))))
-        save = Save(fastest={PADLOCK: 61_000, PADLOCK_ZEN: 50_000},
+        save = Save(records=book({PADLOCK: 61_000, PADLOCK_ZEN: 50_000}),
                     opened={PADLOCK: 4, PADLOCK_ZEN: 1})  # fmt: skip
         lines = record_lines(save, level=3)
         self.assertEqual(lines[0], "Padlock: 5 opened, fastest: Zen 0:50, Hardcore 1:01")
@@ -123,8 +125,8 @@ class KeeperTests(unittest.TestCase):
         self.assertEqual((arcanist.level, arcanist.opened), (1, frozenset()))
         self.assertEqual(self.keeper.variant(SPEC), PADLOCK_STANDARD, "Standard first")
         records = self.keeper.records(SPEC, PADLOCK)
-        self.assertIsNone(records.fastest)
-        self.assertEqual(records.text(timed=True, score=0), "–")
+        self.assertIsNone(records.best)
+        self.assertEqual(record_text(records, 0), "–")
         self.assertIs(self.keeper.colours, DARK)
         self.assertIsNone(self.keeper.prize_earned(SPEC), "no prizes on its own")
 
@@ -143,10 +145,12 @@ class KeeperTests(unittest.TestCase):
         self.assertIn("your fastest in Hardcore yet!", said)
         self.assertIn("level 2", said)
         self.assertEqual(self.changes, 1)
-        self.assertEqual(read(self.path).fastest, {PADLOCK: 12_000})
+        self.assertEqual(times(read(self.path)), {PADLOCK: 12_000})
         arcanist = self.keeper.player(SPEC)
         self.assertEqual((arcanist.level, arcanist.opened), (2, frozenset({PADLOCK})))
-        self.assertEqual(self.keeper.records(SPEC, PADLOCK).fastest, 12.0)
+        best = self.keeper.records(SPEC, PADLOCK).best
+        self.assertEqual(best.seconds if best is not None else None, 12.0)
+        self.assertEqual(note(self.keeper.save, PADLOCK, finished(20)).place, 2, "its 2nd fastest")
         self.keeper.say("hello")
         self.assertEqual(self.told, ["hello"])
 

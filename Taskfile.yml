@@ -30,7 +30,7 @@ tasks:
     cmds:
       - >-
         {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
-        -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit
+        -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit -e {{.KITS}}/recordkit
 
   fix:
     desc: Fix what ruff can, and format
