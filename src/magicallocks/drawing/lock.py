@@ -6,18 +6,28 @@ blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
 crossed out. A lock that isn't open yet says at which level it opens.
 
-A lock in sectors (the sanctum) shows where they meet; a solved one is ringed
-in green with its traps shown, and for a moment a note over the stone that
-solved it says how many are left (:func:`news_text`).
+A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
+is ringed in green with its traps shown, and for a moment a note over the stone
+that solved it says how many are left (:func:`news_text`); so does a note over
+the stone where a trap went off and reset the lock. Until the traps of a reset
+are dealt, a number that counts some of them isn't shown.
+
+Only the stones in sight are drawn (:meth:`~sketchkit.sketch.Sketch.seen`): an
+archive has twelve thousand, and a phone shows a few hundred. The map
+(:func:`overview`) draws a row of stones of one colour as a single box.
 """
 
 from __future__ import annotations
+
+import functools
+import math
+from collections.abc import Callable
 
 from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
-from magicallocks.lock import Cell, Lock
+from magicallocks.lock import Cell, Lock, News
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -35,7 +45,13 @@ SECTOR_LINE = 2.0  # where sectors meet, in pixels
 
 def energy_colour(energy: int, colours: Palette) -> str:
     """Return the colour of an energy's number, each its own (1 blue, 2 green, ...)."""
-    shades = {
+    return _energy_colours(colours).get(energy, colours.text)
+
+
+@functools.cache
+def _energy_colours(colours: Palette) -> dict[int, str]:
+    """Return each energy's colour in ``colours``, worked out once (a few thousand a paint)."""
+    return {
         1: colours.primary,
         2: colours.green,
         3: colours.red,
@@ -45,7 +61,6 @@ def energy_colour(energy: int, colours: Palette) -> str:
         7: colours.text,
         8: colours.muted,
     }
-    return shades.get(energy, colours.text)
 
 
 def charged(colours: Palette) -> tuple[str, str]:
@@ -53,9 +68,88 @@ def charged(colours: Palette) -> tuple[str, str]:
     return mix(colours.track, colours.purple, GLOW), mix(colours.border, colours.purple, 0.4)
 
 
+WHOLE_UP_TO = 1600
+"""The most stones in sight drawn one by one (a whole sanctum is 1,536). Further out,
+they're drawn as the map draws them (:func:`_draw_far`): an archive's view on the
+desktop opens with nearly three thousand, which one by one miss a frame (28 ms a
+paint), and a phone pinched out to the whole archive would send twelve thousand
+shapes at once."""
+READABLE = 6.0  # the smallest number worth drawing, in points
+FAR_LINE = 1.0  # the gaps between stones, far out, in pixels
+
+
 def _stone(sketch: Sketch, cell: Cell, fill: str, line: str | None = None) -> None:
     x, y = cell
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, line=line, radius=0.12)
+
+
+def _draw_far(sketch: Sketch, game: Lock, across: range, down: range) -> None:
+    """Draw the stones in sight as the map does, with the gaps between them as lines.
+
+    Each run of alike stones along a row is one box, and the gaps are a line along
+    each row and down each column: a few hundred shapes however many stones. Seals
+    are amber, and after a lock stays shut its traps red; the numbers are written
+    only while they can be read.
+    """
+    colours = sketch.colours
+    fill, _line = charged(colours)
+    sprung = game.over and not game.won
+    size = sketch.points(TEXT)
+    readable = size >= READABLE
+
+    def colour(cell: Cell) -> str:
+        if sprung and cell in game.traps and cell not in game.seals:
+            return colours.red
+        if readable and cell in game.seals:
+            return fill  # (its star is written on it)
+        return _map_colour(game, cell, colours, fill)
+
+    for row in down:
+        _draw_runs(sketch, row, across, colour)
+    left, right, top, bottom = across.start, across.stop, down.start, down.stop
+    for column in range(left + 1, right):
+        sketch.line(Vec(column, top), Vec(column, bottom), colour=colours.surface,
+                    width=FAR_LINE)  # fmt: skip
+    for row in range(top + 1, bottom):
+        sketch.line(Vec(left, row), Vec(right, row), colour=colours.surface, width=FAR_LINE)
+    if not readable:
+        return
+    for cell in ((x, y) for y in down for x in across):
+        middle = (cell[0] + 0.5, cell[1] + 0.5)
+        if cell in game.seals:
+            wrong = sprung and cell not in game.traps
+            mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
+            sketch.text(*middle, mark, colour=ink, points=size, bold=True)
+            continue
+        energy = game.energy(cell) if cell in game.dissipated else 0
+        if energy and game.told(cell):
+            colour_of = energy_colour(energy, colours)
+            sketch.text(*middle, str(energy), colour=colour_of, points=size, bold=True)
+
+
+def _draw_runs(sketch: Sketch, row: int, across: range, colour: Callable[[Cell], str]) -> None:
+    """Draw ``row``'s stones in ``across``, each run of one colour as a single box."""
+    start, fill = across.start, ""
+    for column in range(across.start, across.stop + 1):
+        here = colour((column, row)) if column < across.stop else ""
+        if here != fill:
+            if fill:
+                sketch.box(start + GAP, row + GAP, column - start - 2 * GAP, 1 - 2 * GAP,
+                           fill=fill)  # fmt: skip
+            start, fill = column, here
+
+
+def in_sight(sketch: Sketch, game: Lock) -> tuple[range, range]:
+    """Return the columns and rows of the stones in sight (all of them, if it can't say)."""
+    seen = sketch.seen()
+    columns, rows = game.size.columns, game.size.rows
+    if seen is None:
+        return range(columns), range(rows)
+    left, top, right, bottom = seen
+    return (
+        range(max(math.floor(left), 0), min(math.ceil(right), columns)),
+        range(max(math.floor(top), 0), min(math.ceil(bottom), rows)),
+    )
 
 
 def draw(sketch: Sketch, game: Lock) -> None:
@@ -65,13 +159,18 @@ def draw(sketch: Sketch, game: Lock) -> None:
     sketch.frame(0, 0, game.width, game.height)
     fill, line = charged(colours)
     sprung = game.over and not game.won
-    for cell in game.cells():
+    across, down = in_sight(sketch, game)
+    if len(across) * len(down) > WHOLE_UP_TO:
+        _draw_far(sketch, game, across, down)
+        _draw_overlays(sketch, game)
+        return
+    for cell in ((x, y) for y in down for x in across):
         x, y = cell
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
             _stone(sketch, cell, colours.surface)
             energy = game.energy(cell)
-            if energy:
+            if energy and game.told(cell):
                 colour = energy_colour(energy, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
         elif (sprung and cell in game.traps and cell not in game.seals) or game.revealed(cell):
@@ -82,23 +181,40 @@ def draw(sketch: Sketch, game: Lock) -> None:
                 wrong = sprung and cell not in game.traps
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
+    _draw_overlays(sketch, game)
+
+
+def _draw_overlays(sketch: Sketch, game: Lock) -> None:
+    """Draw what goes over the stones: the sectors, a note, and a closed lock's words."""
     _draw_sectors(sketch, game)
     news = game.news
     if news is not None:
-        _draw_news(sketch, game, *news)
+        _draw_news(sketch, game, news)
     if game.closed_until is not None:
         _draw_closed(sketch, game, game.closed_until)
 
 
-def news_text(left: int) -> str:
-    """Return what's said as a sector is solved, with ``left`` still to solve."""
-    return f"Sector solved · {left} left"
+def news_text(news: News) -> str:
+    """Return what's said as a sector is solved, or a trap resets the lock."""
+    if not news.trap:
+        return f"Sector solved · {news.sectors_left} left"
+    if news.lives is None:
+        return "A trap went off · the lock resets"
+    lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
+    return f"A trap went off · {lives} left"
+
+
+def lives_text(game: Lock) -> str:
+    """Return the lives left (the score bar's own figure): ``3/5``, or ``∞`` in Zen."""
+    if game.lives is None:
+        return "∞"
+    return f"{game.lives}/{game.mode.lives}"
 
 
 def _draw_sectors(sketch: Sketch, game: Lock) -> None:
-    """Draw where sectors meet, and ring each solved one (no sectors: nothing)."""
+    """Draw where sectors meet, and ring each solved one (a lock of one sector: nothing)."""
     sectors = game.sectors
-    if sectors is None:
+    if len(sectors) == 1:
         return
     colours = sketch.colours
     for column in range(sectors.side, game.size.columns, sectors.side):
@@ -111,15 +227,17 @@ def _draw_sectors(sketch: Sketch, game: Lock) -> None:
         sketch.box(left, top, width, height, line=colours.green)
 
 
-def _draw_news(sketch: Sketch, game: Lock, where: Cell, left: int) -> None:
-    """Write the solved sector's note on a band over ``where`` (kept on the lock)."""
+def _draw_news(sketch: Sketch, game: Lock, news: News) -> None:
+    """Write the note on a band over where it happened (kept on the lock)."""
     colours = sketch.colours
-    width = min(NEWS_WIDTH, game.width)
+    where = news.where
+    width = min(NEWS_WIDTH if not news.trap else NEWS_WIDTH + 2, game.width)
     height = 2 * NEWS_TEXT + 0.4
     x = min(max(where[0] + 0.5 - width / 2, 0.0), game.width - width)
     y = min(max(where[1] - height - 0.5, 0.0), game.height - height)
-    sketch.box(x, y, width, height, fill=colours.surface, line=colours.green, radius=0.3)
-    sketch.text(x + width / 2, y + height / 2, news_text(left), colour=colours.text,
+    ring = colours.red if news.trap else colours.green
+    sketch.box(x, y, width, height, fill=colours.surface, line=ring, radius=0.3)
+    sketch.text(x + width / 2, y + height / 2, news_text(news), colour=colours.text,
                 points=sketch.points(NEWS_TEXT), bold=True)  # fmt: skip
 
 
@@ -155,22 +273,18 @@ def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]
     Charged stones are dark, dissipated ones plain and seals amber; the sketch's
     units are stones, so it's drawn as small as the sketch is scaled. Stones side
     by side in a row with the same colour are drawn as one box (too small to see
-    the gaps between them anyway), so it's a few dozen boxes, not hundreds.
+    the gaps between them anyway), so it's a few hundred boxes, not thousands.
+    Solved sectors are ringed in green. It's the map screen's, drawn only while
+    that's open (:attr:`~arcadeshell.spec.GameSpec.overview`).
     """
     colours = sketch.colours
     sketch.box(-BORDER, -BORDER, game.width + 2 * BORDER, game.height + 2 * BORDER,
                line=colours.faint, fill=colours.border, radius=BORDER)  # fmt: skip
     dark = mix(colours.faint, colours.purple, GLOW)  # darker than on the face
+    columns = range(game.size.columns)
     for row in range(game.size.rows):
-        start, fill = 0, ""
-        for column in range(game.size.columns + 1):
-            here = _map_colour(game, (column, row), colours, dark)
-            if here != fill:
-                if fill:
-                    sketch.box(start + GAP, row + GAP, column - start - 2 * GAP, 1 - 2 * GAP,
-                               fill=fill)  # fmt: skip
-                start, fill = column, here
-    if game.sectors is not None:
+        _draw_runs(sketch, row, columns, lambda cell: _map_colour(game, cell, colours, dark))
+    if len(game.sectors) > 1:
         for sector in game.solved:
             sketch.box(*game.sectors.box(sector), line=colours.green)
     left, top, width, height = seen
@@ -178,9 +292,7 @@ def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]
 
 
 def _map_colour(game: Lock, cell: Cell, colours: Palette, dark: str) -> str:
-    """Return a stone's colour on the map ("" past the end of the row)."""
-    if cell[0] >= game.size.columns:
-        return ""
+    """Return a stone's colour on the map, ``dark`` if it's still charged."""
     if cell in game.seals:
         return colours.amber
     if cell in game.dissipated:

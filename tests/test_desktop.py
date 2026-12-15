@@ -23,7 +23,7 @@ from magicallocks.palette import DARK, LIGHT
 from magicallocks.progress import xp_for
 from magicallocks.save import NAME, Save, read, store
 
-PADLOCK = Size.PADLOCK.key
+PADLOCK = f"{Size.PADLOCK.key}.standard"  # where a new arcanist starts
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -58,7 +58,7 @@ class WindowTests(unittest.TestCase):
                 game.dissipate(cell)
         self.assertTrue(game.won)
         self.page.view.tick(0.1)
-        self.assertIn("your fastest yet!", self.window.statusBar().currentMessage())
+        self.assertIn("your fastest in Standard yet!", self.window.statusBar().currentMessage())
         self.assertLess(read(self.path).fastest[PADLOCK], 75_000)
         self.assertEqual(self.window.arcanist.text(), "Arcanist 2 · 2/6 XP")
 
@@ -94,7 +94,10 @@ class WindowTests(unittest.TestCase):
         game = view.game
         assert isinstance(game, Lock)
         game.point(4.5, 4.5, alt=False)
-        game.dissipate(next(iter(game.traps)))
+        while not game.over:  # every life spent
+            if not game.armed:
+                game.dissipate(next(c for c in game.cells() if c not in game.dissipated))
+            game.dissipate(min(game.traps - game.seals))
         self.assertTrue(game.over)
         QTest.mouseDClick(view, Qt.MouseButton.LeftButton, pos=view.rect().center())
         self.assertIsNot(view.game, game)
@@ -112,12 +115,36 @@ class WindowTests(unittest.TestCase):
     def test_locks_and_the_theme(self) -> None:
         with mock.patch.object(QMessageBox, "exec", return_value=0):
             box = self.window.show_locks()
-        self.assertIn("Padlock: 0 opened, fastest 1:15", box.text())
+        self.assertIn("Padlock: 0 opened, fastest: Standard 1:15", box.text())
         self.assertEqual(self.window.theme.text(), "Light")
         self.window.theme.click()
         self.assertIs(self.window.keeper.colours, LIGHT)
         self.assertEqual(self.window.theme.text(), "Dark")
         self.assertFalse(self.page.view.grab().isNull(), "it draws in the light theme")
+
+    def test_the_lives_left_and_the_modes(self) -> None:
+        bar = self.page.bar
+        self.assertEqual(bar.status.text(), "5/5")
+        game = self.page.view.game
+        assert isinstance(game, Lock)
+        game.point(4.5, 4.5, alt=False)
+        game.dissipate(min(game.traps))
+        self.page.view.tick(0.1)
+        self.assertEqual(bar.status.text(), "4/5")
+        self.page.pick(f"{Size.CHEST.key}.zen")
+        self.assertEqual(bar.status.text(), "∞")
+        self.assertEqual(read(self.path).size, f"{Size.CHEST.key}.zen")
+
+    def test_the_map_is_a_screen_of_its_own(self) -> None:
+        self.page.pick(f"{Size.ARCHIVE.key}.standard")
+        view = self.page.view
+        play = view.play
+        assert play is not None
+        QTest.keyClick(view, Qt.Key.Key_M)
+        self.assertTrue(play.mapping)
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        self.assertFalse(play.mapping)
+        self.assertTrue(self.window.isVisible(), "Esc closed the map, not the window")
 
     def test_esc_closes_it(self) -> None:
         QTest.keyPress(self.page, Qt.Key.Key_Escape)

@@ -11,11 +11,13 @@ from magicallocks.drawing.lock import (
     charged,
     draw,
     energy_colour,
+    lives_text,
     news_text,
     overview,
     traps_left,
 )
-from magicallocks.lock import Lock, Size
+from magicallocks.lock import Lock, News, Size
+from magicallocks.modes import Mode
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.spec import SPEC
 
@@ -25,9 +27,17 @@ CORNER = frozenset({(0, 0), (1, 0), (0, 1), (8, 4)})
 class Recorder:
     """A sketch that notes what it's asked to draw."""
 
-    def __init__(self, colours: Any = LIGHT) -> None:
+    def __init__(self, colours: Any = LIGHT, seen: Any = None, points: float = 10.0) -> None:
         self.colours = colours
+        self.in_sight = seen
+        self.size = points
         self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
+
+    def seen(self) -> Any:
+        return self.in_sight
+
+    def points(self, units: float) -> float:
+        return self.size
 
     def __getattr__(self, name: str) -> Any:
         def mark(*args: Any, **kwargs: Any) -> float:
@@ -46,9 +56,10 @@ class Recorder:
         return [args[2] for args in self.named("text")]
 
 
-def padlock() -> Lock:
-    game = Lock(1)
+def padlock(mode: Mode = Mode.HARDCORE) -> Lock:
+    game = Lock(1, mode=mode)
     game.traps = CORNER
+    game.to_deal = 0
     game.start()
     return game
 
@@ -102,6 +113,52 @@ class DrawingTests(unittest.TestCase):
         self.assertIn("The vault won't open yet", sketch.words())
         self.assertIn("It opens at arcanist level 8", sketch.words())
 
+    def test_only_the_stones_in_sight_are_drawn(self) -> None:
+        sketch = Recorder(seen=(2.5, 3.0, 5.0, 4.9))
+        draw(sketch, Lock(1, Size.ARCHIVE))  # type: ignore[arg-type]
+        self.assertEqual(len(sketch.named("box")), 3 * 2, "columns 2-4, rows 3-4")
+        sketch = Recorder(seen=(-40.0, -40.0, 1000.0, 1000.0))
+        draw(sketch, Lock(1))  # type: ignore[arg-type]
+        self.assertEqual(len(sketch.named("box")), 81, "kept on the lock")
+
+    def test_far_out_stones_alike_are_drawn_as_one_and_numbers_while_readable(self) -> None:
+        game = Lock(1, Size.ARCHIVE)
+        game.dissipate((64, 48))
+        sealed = next(c for c in game.cells() if c not in game.dissipated)
+        game.seal(sealed)
+        whole = (0.0, 0.0, 128.0, 96.0)
+        sketch = Recorder(seen=whole)
+        draw(sketch, game)  # type: ignore[arg-type]
+        self.assertLess(len(sketch.named("box")), 1000, "runs, not twelve thousand stones")
+        self.assertEqual(len(sketch.named("line")), 127 + 95 + 7 + 5, "gaps, and sectors")
+        numbers = sum(1 for c in game.dissipated if game.energy(c))
+        self.assertEqual(len(sketch.words()), numbers + 1, "every number, and the seal")
+        self.assertIn(SEAL, sketch.words())
+        tiny = Recorder(seen=whole, points=3.0)
+        draw(tiny, game)  # type: ignore[arg-type]
+        self.assertEqual(tiny.words(), [], "too small to read: not written")
+        self.assertIn(LIGHT.amber, tiny.fills("box"), "the seal, amber")
+
+    def test_far_out_a_shut_lock_shows_its_traps_red(self) -> None:
+        game = Lock(1, Size.ARCHIVE)
+        game.dissipate((64, 48))
+        game.dissipate(min(game.traps))  # (Hardcore: it stays shut)
+        sketch = Recorder(seen=(0.0, 0.0, 128.0, 96.0), points=3.0)
+        draw(sketch, game)  # type: ignore[arg-type]
+        self.assertIn(LIGHT.red, sketch.fills("box"))
+
+    def test_numbers_counting_traps_not_dealt_are_hidden(self) -> None:
+        game = padlock(Mode.STANDARD)
+        game.traps, game.to_deal = frozenset({(0, 0)}), 3  # (as after a reset)
+        game.dissipated = {(1, 1), (5, 5)}
+        sketch = Recorder()
+        draw(sketch, game)  # type: ignore[arg-type]
+        self.assertEqual(sketch.words(), [], "(1, 1) counts a trap waiting; (5, 5) none")
+        game.lives = 4
+        self.assertEqual(lives_text(game), "4/5")
+        self.assertEqual(lives_text(padlock(Mode.ZEN)), "∞")
+        self.assertEqual(lives_text(padlock()), "1/1")
+
     def test_each_energy_has_its_own_colour(self) -> None:
         for colours in (LIGHT, DARK):
             shades = [energy_colour(energy, colours) for energy in range(1, 9)]
@@ -116,6 +173,7 @@ WALLED = frozenset({(3, 3), *((33, row) for row in range(32))})
 def walled_sanctum() -> Lock:
     game = Lock(1, Size.SANCTUM)
     game.traps = WALLED
+    game.to_deal = 0
     game.start()
     game.dissipate((0, 31))  # the left of the wall: four sectors solved
     return game
@@ -135,8 +193,15 @@ class SectorDrawingTests(unittest.TestCase):
         sketch = Recorder()
         draw(sketch, walled_sanctum())  # type: ignore[arg-type]
         self.assertEqual(len(sketch.named("circle")), 1, "the trap in a solved sector")
-        self.assertIn(news_text(2), sketch.words())
-        self.assertEqual(news_text(2), "Sector solved · 2 left")
+        said = news_text(News((0, 31), False, 2, 1))
+        self.assertIn(said, sketch.words())
+        self.assertEqual(said, "Sector solved · 2 left")
+
+    def test_a_reset_says_the_lives_left(self) -> None:
+        self.assertEqual(news_text(News((0, 0), True, 6, 4)), "A trap went off · 4 lives left")
+        self.assertEqual(news_text(News((0, 0), True, 6, 1)), "A trap went off · 1 life left")
+        self.assertEqual(news_text(News((0, 0), True, 6, None)),
+                         "A trap went off · the lock resets")  # fmt: skip
 
     def test_a_lock_without_sectors_draws_none(self) -> None:
         sketch = Recorder()

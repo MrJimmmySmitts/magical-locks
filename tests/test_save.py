@@ -47,6 +47,12 @@ class SaveTests(SaveTestCase):
         self.assertEqual(kept["version"], VERSION)
         self.assertEqual(kept["fastest"], {"beginner": 41_250})
 
+    def test_each_size_in_each_mode_is_kept(self) -> None:
+        save = Save(size="archive.zen", fastest={"archive.zen": 5, "beginner": 6},
+                    opened={"citadel.standard": 2})  # fmt: skip
+        store(self.path, save)
+        self.assertEqual(read(self.path), save)
+
     def test_an_older_save_without_some_tables_still_reads(self) -> None:
         self.write({"version": VERSION, "xp": 5})
         self.assertEqual(read(self.path), Save(xp=5))
@@ -68,6 +74,10 @@ class HostileSaveTests(SaveTestCase):
             "a negative time": {**good, "fastest": {"beginner": -1}},
             "fastest not a table": {**good, "fastest": [1]},
             "a long table": {**good, "played": {str(n): 1 for n in range(100)}},
+            "no such mode": {**good, "size": "beginner.nightmare"},
+            "a mode alone": {**good, "fastest": {".zen": 1}},
+            "two modes": {**good, "opened": {"vault.zen.zen": 1}},
+            "Hardcore spelt out": {**good, "played": {"vault.": 1}},
         }
         for what, data in hostile.items():
             with self.subTest(what):

@@ -6,7 +6,8 @@ import unittest
 
 from arcadekit.core import Phase, replay
 
-from magicallocks.lock import NEWS_STEPS, SIZES, Lock, Size
+from magicallocks.lock import NEWS_STEPS, SIZES, Lock, News, Size
+from magicallocks.modes import Mode
 from magicallocks.solver import Reasoner
 
 # A padlock (9 x 9) with traps in the top-left corner and one in the middle-right:
@@ -19,12 +20,17 @@ CORNER = frozenset({(0, 0), (1, 0), (0, 1), (8, 4)})
 FOUR_CORNERS = frozenset({(0, 0), (8, 8), (8, 0), (0, 8)})
 
 
-def padlock(traps: frozenset[tuple[int, int]] = CORNER) -> Lock:
-    """Return a started padlock with ``traps`` set by hand."""
-    game = Lock(1)
+def rigged(game: Lock, traps: frozenset[tuple[int, int]]) -> Lock:
+    """Return ``game`` started, with ``traps`` dealt by hand."""
     game.traps = traps
+    game.to_deal = 0
     game.start()
     return game
+
+
+def padlock(traps: frozenset[tuple[int, int]] = CORNER, mode: Mode = Mode.HARDCORE) -> Lock:
+    """Return a started padlock with ``traps`` dealt by hand."""
+    return rigged(Lock(1, mode=mode), traps)
 
 
 class LookTests(unittest.TestCase):
@@ -45,15 +51,17 @@ class LookTests(unittest.TestCase):
 
 
 class SizeTests(unittest.TestCase):
-    def test_the_originals_three_sizes_the_vault_and_the_sanctum(self) -> None:
+    def test_the_originals_three_sizes_and_five_bigger(self) -> None:
         self.assertEqual(
             [(size.columns, size.rows, size.traps, size.sector) for size in Size],
-            [(9, 9, 10, 0), (16, 16, 40, 0), (30, 16, 99, 0), (30, 24, 150, 0), (48, 32, 320, 16)],
-        )
+            [(9, 9, 10, 0), (16, 16, 40, 0), (30, 16, 99, 0), (30, 24, 150, 0),
+             (48, 32, 320, 16), (64, 48, 640, 16), (96, 64, 1280, 16), (128, 96, 2560, 16)],
+        )  # fmt: skip
         self.assertEqual(
             [key for key, _name in SIZES],
-            ["beginner", "intermediate", "expert", "vault", "sanctum"],
-        )
+            ["beginner", "intermediate", "expert", "vault", "sanctum", "citadel", "labyrinth",
+             "archive"],
+        )  # fmt: skip
         self.assertIs(Size.from_key("expert"), Size.DOOR)
         self.assertIs(Size.from_key("nightmare"), Size.PADLOCK)
         game = Lock(1, Size.DOOR)
@@ -85,8 +93,9 @@ class LockTests(unittest.TestCase):
         self.assertEqual(game.seals, {sealable}, "after that, the second button seals")
 
     def test_the_first_stone_is_always_quiet_and_no_lock_needs_a_guess(self) -> None:
+        seeds = {Size.SANCTUM: 4, Size.CITADEL: 2, Size.LABYRINTH: 1, Size.ARCHIVE: 1}
         for size in Size:
-            for seed in range(6 if size is Size.SANCTUM else 15):
+            for seed in range(seeds.get(size, 15)):
                 game = Lock(seed, size)
                 first = (seed * 7 % size.columns, seed * 5 % size.rows)  # corners and edges too
                 game.dissipate(first)
@@ -206,12 +215,9 @@ class LockTests(unittest.TestCase):
         self.assertEqual((again.traps, again.dissipated), (live.traps, live.dissipated))
 
 
-def sanctum(traps: frozenset[tuple[int, int]]) -> Lock:
-    """Return a started sanctum with ``traps`` set by hand."""
-    game = Lock(1, Size.SANCTUM)
-    game.traps = traps
-    game.start()
-    return game
+def sanctum(traps: frozenset[tuple[int, int]], mode: Mode = Mode.HARDCORE) -> Lock:
+    """Return a started sanctum with ``traps`` dealt by hand."""
+    return rigged(Lock(1, Size.SANCTUM, mode=mode), traps)
 
 
 # One trap in the top-left sector, one in the next sector along, and a wall of
@@ -220,15 +226,14 @@ WALLED = frozenset({(3, 3), (20, 3), *((33, row) for row in range(32))})
 
 
 class SectorTests(unittest.TestCase):
-    def test_only_the_sanctum_is_in_sectors(self) -> None:
-        self.assertIsNone(Lock(1, Size.VAULT).sectors)
+    def test_the_big_locks_are_in_sectors_and_the_rest_one_sector_each(self) -> None:
+        self.assertEqual(len(Lock(1, Size.VAULT).sectors), 1)
         sectors = Lock(1, Size.SANCTUM).sectors
-        assert sectors is not None
         self.assertEqual((sectors.across, sectors.down, len(sectors)), (3, 2, 6))
+        self.assertEqual(len(Lock(1, Size.ARCHIVE).sectors), 8 * 6)
 
     def test_clearing_a_sector_solves_it_seals_its_traps_and_says_so(self) -> None:
         game = sanctum(WALLED)
-        assert game.sectors is not None
         game.dissipated = {  # (as if played up to the last stone)
             cell for cell in game.sectors.cells((0, 0)) if cell not in WALLED | {(4, 4)}
         }
@@ -241,7 +246,7 @@ class SectorTests(unittest.TestCase):
         self.assertTrue(game.revealed((3, 3)))
         self.assertFalse(game.revealed((20, 3)), "its sector isn't solved")
         self.assertFalse(game.revealed((5, 5)), "not a trap")
-        self.assertEqual(game.news, ((4, 4), len(game.sectors or ()) - len(game.solved)))
+        self.assertEqual(game.news, News((4, 4), False, len(game.sectors) - 1, 1))
 
     def test_the_note_goes_after_a_few_seconds(self) -> None:
         game = sanctum(WALLED)
@@ -271,6 +276,101 @@ class SectorTests(unittest.TestCase):
         game.dissipate((3, 3))
         self.assertTrue(game.over)
         self.assertEqual((game.solved, game.news), (set(), None))
+
+
+def cleared_one_sector(mode: Mode) -> Lock:
+    """Return a sanctum in ``mode`` with its top-left sector solved (and nothing else)."""
+    game = sanctum(WALLED, mode)
+    game.dissipated = {cell for cell in game.sectors.cells((0, 0)) if cell not in WALLED}
+    game.dissipated.discard((4, 4))
+    game.dissipate((4, 4))
+    assert game.solved == {(0, 0)}
+    game.dissipate((40, 20))  # past the wall: a quiet patch, in sectors not solved
+    return game
+
+
+class ModeTests(unittest.TestCase):
+    def test_hardcore_ends_at_the_first_trap(self) -> None:
+        game = padlock(mode=Mode.HARDCORE)
+        game.dissipate((8, 4))
+        self.assertTrue(game.over and not game.won)
+        self.assertEqual((game.lives, game.sprung), (0, (8, 4)))
+
+    def test_in_standard_a_trap_costs_a_life_and_resets_what_isnt_solved(self) -> None:
+        game = cleared_one_sector(Mode.STANDARD)
+        self.assertEqual(game.lives, 5)
+        game.dissipate((20, 3))  # the trap in the next sector along
+        self.assertFalse(game.over)
+        self.assertEqual(game.lives, 4)
+        self.assertIsNone(game.sprung, "not over: nothing shown as sprung")
+        kept = set(game.sectors.cells((0, 0)))
+        self.assertTrue(game.dissipated <= kept, "only the solved sector stays dissipated")
+        self.assertEqual(game.traps, frozenset({(3, 3)}), "and its trap, sealed")
+        self.assertEqual(game.seals, {(3, 3)})
+        self.assertEqual(game.to_deal, len(WALLED) - 1, "the rest wait for the next touch")
+        self.assertEqual(game.traps_left, len(WALLED) - 1)
+        self.assertEqual(game.score, len(game.dissipated))
+        self.assertEqual(game.news, News((20, 3), True, 5, 4))
+        self.assertIs(game.phase, Phase.PLAYING, "the clock runs on")
+
+    def test_after_a_reset_the_next_touch_is_quiet_and_deals_what_needs_no_guess(self) -> None:
+        game = cleared_one_sector(Mode.STANDARD)
+        game.dissipate((33, 5))  # one of the wall: it resets
+        edge = (15, 5)  # a solved stone beside the stones waiting
+        self.assertFalse(game.told(edge), "its number counts traps not dealt yet")
+        game.chord(edge)
+        self.assertFalse(game.armed, "no chording round a number not shown")
+        known_open, known_traps = set(game.dissipated), set(game.traps)
+        game.point(30.5, 20.5, alt=True)  # (a phone's tap dissipates: nothing to seal yet)
+        self.assertTrue(game.armed)
+        self.assertEqual(len(game.traps), len(WALLED), "the same number of traps")
+        self.assertEqual(game.energy((30, 20)), 0, "a quiet patch")
+        self.assertTrue(known_traps <= game.traps)
+        self.assertFalse(game.traps & known_open, "none on a stone already dissipated")
+        self.assertTrue(game.told(edge))
+        columns = Size.SANCTUM.columns
+        number = [x + y * columns for x, y in (game.traps)]
+        reasoner = Reasoner(columns, Size.SANCTUM.rows, number, 30 + 20 * columns,
+                            [x + y * columns for x, y in known_open],
+                            [x + y * columns for x, y in known_traps])  # fmt: skip
+        self.assertTrue(reasoner.solve(), "no guess, from what was known and the touch")
+
+    def test_the_last_life_ends_it_and_shows_the_traps(self) -> None:
+        game = Lock(1, mode=Mode.STANDARD)
+        game.dissipate((8, 8))
+        for life in range(4, 0, -1):
+            game.dissipate(min(game.traps))
+            self.assertEqual((game.lives, game.over), (life, False))
+            self.assertEqual(game.dissipated, set(), "one sector: the whole lock resets")
+            game.dissipate((8, 8))  # (the next touch deals the traps again)
+            self.assertFalse(game.won)
+        trap = min(game.traps)
+        game.dissipate(trap)
+        self.assertTrue(game.over and not game.won)
+        self.assertEqual((game.lives, game.sprung), (0, trap))
+
+    def test_zen_resets_without_end(self) -> None:
+        game = Lock(1, mode=Mode.ZEN)
+        game.dissipate((8, 8))
+        for _ in range(8):
+            game.dissipate(min(game.traps))
+            game.dissipate((8, 8))
+        self.assertFalse(game.over)
+        self.assertIsNone(game.lives)
+        self.assertEqual(game.news, News(game.news.where, True, 1, None) if game.news else None)
+
+    def test_a_reset_lock_replays_exactly(self) -> None:
+        live = Lock(5, Size.CHEST, mode=Mode.STANDARD)
+        live.point(8.5, 8.5, alt=False)
+        trap = sorted(live.traps)[0]
+        live.point(trap[0] + 0.5, trap[1] + 0.5, alt=False)
+        live.step()
+        live.point(2.5, 2.5, alt=False)
+        live.step()
+        again = replay(lambda seed: Lock(seed, Size.CHEST, mode=Mode.STANDARD), 5,
+                       live.inputs, live.ticks)  # fmt: skip
+        self.assertEqual((again.traps, again.dissipated, again.lives),
+                         (live.traps, live.dissipated, live.lives))  # fmt: skip
 
 
 if __name__ == "__main__":

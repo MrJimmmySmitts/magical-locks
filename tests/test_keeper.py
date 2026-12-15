@@ -11,18 +11,22 @@ from arcadekit.core import STEP as TICK
 from magicallocks.keeper import Keeper
 from magicallocks.ledger import note
 from magicallocks.lock import Lock, Size
+from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.progress import STEP, TOP, XP, Progress, xp_for
 from magicallocks.save import NAME, Save, read
 from magicallocks.spec import SPEC
 from magicallocks.words import arcanist_text, finished_text, record_lines
 
-PADLOCK, CHEST = Size.PADLOCK.key, Size.CHEST.key
+PADLOCK, CHEST = Size.PADLOCK.key, Size.CHEST.key  # (Hardcore: as before modes)
+PADLOCK_ZEN, PADLOCK_STANDARD = f"{PADLOCK}.zen", f"{PADLOCK}.standard"
 
 
-def finished(seconds: float, *, won: bool = True, size: Size = Size.PADLOCK) -> Lock:
+def finished(
+    seconds: float, *, won: bool = True, size: Size = Size.PADLOCK, mode: Mode = Mode.HARDCORE
+) -> Lock:
     """Return a lock of ``size`` played for ``seconds``, opened (or sprung)."""
-    game = Lock(1, size)
+    game = Lock(1, size, mode=mode)
     game.start()
     game.ticks = round(seconds / TICK)
     game.won = won
@@ -52,17 +56,37 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual((done.opened, done.xp, done.new_best, save.xp), (False, 0, False, 0))
         self.assertEqual((save.played, save.opened, save.fastest), ({CHEST: 1}, {}, {}))
 
+    def test_each_mode_keeps_its_own_fastest_and_zen_teaches_half(self) -> None:
+        save = Save(fastest={PADLOCK: 20_000})
+        zen = note(save, PADLOCK_ZEN, finished(30, mode=Mode.ZEN))
+        self.assertTrue(zen.new_best, "Hardcore's time is Hardcore's")
+        self.assertEqual(zen.xp, 1, "half the padlock's, at least 1")
+        door = note(save, "expert.zen", finished(30, size=Size.DOOR, mode=Mode.ZEN))
+        self.assertEqual(door.xp, XP[Size.DOOR] // 2)
+        standard = note(save, PADLOCK_STANDARD, finished(25, mode=Mode.STANDARD))
+        self.assertEqual(standard.xp, XP[Size.PADLOCK])
+        times = {PADLOCK: 20_000, PADLOCK_ZEN: 30_000, "expert.zen": 30_000}
+        self.assertEqual(save.fastest, {**times, PADLOCK_STANDARD: 25_000})
+        odd = note(save, "beginner.nightmare", finished(10, mode=Mode.STANDARD))
+        self.assertEqual(odd.mode, Mode.STANDARD, "an unknown mode is counted as Standard")
+        self.assertNotIn("beginner.nightmare", save.played)
+
 
 class WordsTests(unittest.TestCase):
     def test_what_a_finished_lock_says(self) -> None:
         save = Save(xp=STEP - 1)
         first = finished_text(note(save, PADLOCK, finished(65)))
-        opened = "The padlock opens in 1:05, your fastest yet! +1 XP."
+        opened = "The padlock opens in 1:05, your fastest in Hardcore yet! +1 XP."
         self.assertEqual(first, f"{opened} The arcanist reached level 2!")
         later = finished_text(note(save, PADLOCK, finished(70)))
-        self.assertEqual(later, "The padlock opens in 1:10. Your fastest is 1:05. +1 XP.")
+        self.assertEqual(
+            later, "The padlock opens in 1:10. Your fastest in Hardcore is 1:05. +1 XP."
+        )
         sprung = finished_text(note(save, PADLOCK, finished(3, won=False)))
         self.assertEqual(sprung, "A trap went off: the lock stays shut.")
+        spent = finished_text(note(save, PADLOCK_STANDARD,
+                                   finished(3, won=False, mode=Mode.STANDARD)))  # fmt: skip
+        self.assertEqual(spent, "A trap took the last life: the lock stays shut.")
 
     def test_reaching_a_level_that_opens_a_size_says_so(self) -> None:
         save = Save(xp=xp_for(3) - 1)
@@ -72,11 +96,13 @@ class WordsTests(unittest.TestCase):
     def test_the_arcanist_and_the_records(self) -> None:
         self.assertEqual(arcanist_text(Progress(STEP + 1)), f"Arcanist 2 · 1/{2 * STEP} XP")
         self.assertIn("every lock", arcanist_text(Progress(xp_for(TOP))))
-        lines = record_lines(Save(fastest={PADLOCK: 61_000}, opened={PADLOCK: 4}), level=3)
-        self.assertEqual(lines[0], "Padlock: 4 opened, fastest 1:01")
+        save = Save(fastest={PADLOCK: 61_000, PADLOCK_ZEN: 50_000},
+                    opened={PADLOCK: 4, PADLOCK_ZEN: 1})  # fmt: skip
+        lines = record_lines(save, level=3)
+        self.assertEqual(lines[0], "Padlock: 5 opened, fastest: Zen 0:50, Hardcore 1:01")
         self.assertEqual(lines[1], "Chest: none opened yet")
         self.assertEqual(lines[2], "Door: opens at arcanist level 6")
-        self.assertEqual(lines[-1], "Locks opened in all: 4")
+        self.assertEqual(lines[-1], "Locks opened in all: 5")
 
 
 class KeeperTests(unittest.TestCase):
@@ -95,7 +121,7 @@ class KeeperTests(unittest.TestCase):
     def test_it_gives_the_screens_the_arcanist_the_size_and_the_fastest(self) -> None:
         arcanist = self.keeper.player(SPEC)
         self.assertEqual((arcanist.level, arcanist.opened), (1, frozenset()))
-        self.assertEqual(self.keeper.variant(SPEC), PADLOCK)
+        self.assertEqual(self.keeper.variant(SPEC), PADLOCK_STANDARD, "Standard first")
         records = self.keeper.records(SPEC, PADLOCK)
         self.assertIsNone(records.fastest)
         self.assertEqual(records.text(timed=True, score=0), "–")
@@ -103,15 +129,18 @@ class KeeperTests(unittest.TestCase):
         self.assertIsNone(self.keeper.prize_earned(SPEC), "no prizes on its own")
 
     def test_a_size_picked_is_remembered_and_a_strange_one_is_not(self) -> None:
-        self.keeper.remember_variant(SPEC, CHEST)
+        self.keeper.remember_variant(SPEC, f"{CHEST}.zen")
+        self.assertEqual(read(self.path).size, f"{CHEST}.zen")
+        self.keeper.remember_variant(SPEC, CHEST)  # Hardcore
         self.assertEqual(read(self.path).size, CHEST)
-        self.keeper.remember_variant(SPEC, "tetris")
-        self.assertEqual(read(self.path).size, CHEST)
+        for strange in ("tetris", "beginner.nightmare", "tetris.zen"):
+            self.keeper.remember_variant(SPEC, strange)
+            self.assertEqual(read(self.path).size, CHEST, strange)
 
     def test_a_finished_lock_is_written_at_once_and_said(self) -> None:
         self.keeper.save.xp = STEP - 1
         said = self.keeper.finished(SPEC, finished(12), PADLOCK)
-        self.assertIn("your fastest yet!", said)
+        self.assertIn("your fastest in Hardcore yet!", said)
         self.assertIn("level 2", said)
         self.assertEqual(self.changes, 1)
         self.assertEqual(read(self.path).fastest, {PADLOCK: 12_000})

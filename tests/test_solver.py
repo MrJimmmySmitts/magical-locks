@@ -67,6 +67,31 @@ class ReasonerTests(unittest.TestCase):
         self.assertTrue(reasoner.solve())
         self.assertEqual(reasoner.seals_left, 0)
 
+    def test_it_starts_from_what_the_player_knows(self) -> None:
+        # The stuck lock above, with the top-left stone known: the rest follows.
+        traps = cells(4, (2, 0), (0, 1))
+        known = Reasoner(4, 3, traps, cells(4, (3, 2))[0], cells(4, (0, 0)), cells(4, (0, 1)))
+        self.assertTrue(known.solve())
+
+    def test_after_a_move_it_reasons_on_as_a_fresh_start_would(self) -> None:
+        for seed in range(30):
+            chance = random.Random(seed)
+            spaces = [cell for cell in range(16 * 16) if cell not in (0, 1, 16, 17)]
+            traps = set(chance.sample(spaces, 48))
+            reasoner = Reasoner(16, 16, traps, 0)
+            if reasoner.solve():
+                continue
+            border, unseen = reasoner.stuck()
+            trap = next(cell for cell in border if cell in traps)
+            free = [c for c in unseen if c not in traps]
+            to = (free or [c for c in spaces if c not in traps and c not in border])[0]
+            reasoner.move(trap, to)
+            moved = (traps - {trap}) | {to}
+            fresh = Reasoner(16, 16, moved, 0)
+            self.assertEqual(reasoner.solve(), fresh.solve(), f"seed {seed}")
+            self.assertEqual(reasoner.opened, fresh.opened, f"seed {seed}")
+            self.assertEqual(reasoner.sealed, fresh.sealed, f"seed {seed}")
+
 
 class DealingTests(unittest.TestCase):
     def test_a_deal_has_its_traps_off_the_quiet_patch_and_needs_no_guess(self) -> None:
@@ -80,6 +105,19 @@ class DealingTests(unittest.TestCase):
                     self.assertNotIn((first[0] + dx, first[1] + dy), traps, f"seed {seed}")
             numbered = cells(16, *traps)
             self.assertTrue(Reasoner(16, 16, numbered, cells(16, first)[0]).solve())
+
+    def test_a_deal_round_what_is_known_needs_no_guess_from_it(self) -> None:
+        # The left half of a chest is known, as after a reset; the rest is dealt afresh.
+        known_open = {(x, y) for x in range(8) for y in range(16) if (x, y) != (3, 3)}
+        known_traps = {(3, 3)}
+        for seed in range(10):
+            traps = set_traps(random.Random(seed), 16, 16, 30, (12, 8), known_open, known_traps)
+            self.assertEqual(len(traps), 30)
+            self.assertFalse(traps & (known_open | known_traps), "none on a known stone")
+            everything = cells(16, *traps, *known_traps)
+            reasoner = Reasoner(16, 16, everything, cells(16, (12, 8))[0],
+                                cells(16, *known_open), cells(16, *known_traps))  # fmt: skip
+            self.assertTrue(reasoner.solve(), f"seed {seed}")
 
     def test_a_seed_always_deals_the_same_lock(self) -> None:
         deal = [set_traps(random.Random(9), 30, 16, 99, (5, 5)) for _ in range(2)]

@@ -1,4 +1,4 @@
-"""Whether a lock can be opened by reasoning alone, from its first stone (no toolkit).
+"""Whether a lock can be opened by reasoning alone, from what's known (no toolkit).
 
 A :class:`Reasoner` plays a lock whose traps it is told, but looks only at what
 a player would see: the numbers on the stones dissipated so far. It never
@@ -9,12 +9,22 @@ guesses. It uses, in turn:
 * **Two numbers together.** Where two numbers share charged stones, the traps one
   needs beyond the other may fill exactly the stones it has that the other
   hasn't: those are traps, and the other's own stones are clear.
-* **The traps left.** None left clears every stone; as many as the stones left
-  seals them.
+* **The traps left.** None left clears every stone still charged.
 
-If it opens the lock, the lock needs no guess (:func:`magicallocks.setting.set_traps`
-deals only such locks). Stones are numbered row by row (``column + row * columns``),
-which is quicker than pairs for the many boards a deal may try.
+It starts from the first stone touched, and from whatever the player already
+knows: after a reset, the cleared sectors, their stones dissipated and their
+traps sealed (``known_open``, ``known_traps``). If it opens the lock, the lock
+needs no guess (:func:`magicallocks.setting.set_traps` deals only such locks).
+
+It looks again only at the numbers round what changed since it last looked
+(the rest would say what they said before), so each round costs what changed,
+not the whole border. Where it gets stuck, the dealer moves a trap
+(:meth:`Reasoner.move`) and asks again. Rather than start over, it goes back
+only to the start of the first round that saw a number the move changes: what
+it worked out before then holds either way, as it never looked at those
+numbers. On a big lock that saves most of the work. Stones are numbered row by
+row (``column + row * columns``), which is quicker than pairs for the many
+boards a deal may try.
 """
 
 from __future__ import annotations
@@ -24,6 +34,8 @@ from collections.abc import Iterable
 from functools import cache
 
 Neighbours = tuple[tuple[int, ...], ...]
+Snapshot = tuple[bytes, bytes, int, int, frozenset[int]]
+UNSEEN = -1  # the round of a stone not dissipated yet
 
 
 @cache
@@ -42,26 +54,49 @@ def neighbour_table(columns: int, rows: int) -> Neighbours:
 
 
 class Reasoner:
-    """Plays one lock (``traps`` by number) from ``first`` by reasoning alone."""
+    """Plays one lock (``traps`` by number) from ``first`` by reasoning alone.
 
-    def __init__(self, columns: int, rows: int, traps: Iterable[int], first: int) -> None:
-        """Set the lock out, nothing dissipated yet."""
+    ``known_open`` and ``known_traps`` are what the player knows already: stones
+    dissipated, and traps sealed (each a trap in ``traps``).
+    """
+
+    def __init__(  # noqa: PLR0917 - a lock's shape, its traps and what's known
+        self,
+        columns: int,
+        rows: int,
+        traps: Iterable[int],
+        first: int,
+        known_open: Iterable[int] = (),
+        known_traps: Iterable[int] = (),
+    ) -> None:
+        """Set the lock out, nothing worked out yet."""
         self.neighbours = neighbour_table(columns, rows)
         self.size = columns * rows
-        self.traps = frozenset(traps)
+        self.traps = set(traps)
         self.first = first
+        self.known_open = tuple(known_open)
+        self.known_traps = tuple(known_traps)
         self.energies = [sum(1 for n in around if n in self.traps) for around in self.neighbours]
         self.opened = bytearray(self.size)
         self.sealed = bytearray(self.size)
         self.safe_left = self.size - len(self.traps)
         self.seals_left = len(self.traps)
         self.active: set[int] = set()  # numbers with charged, unsealed stones round them
+        self._dirty: set[int] = set()  # numbers round which something changed since a look
+        self._begun = False
+        self._round = 0  # the round being worked out (0: what's known, and the first)
+        self._round_of = [UNSEEN] * self.size  # the round each stone was dissipated in
+        self._rounds: list[Snapshot] = []  # how things stood as each round began, from 1
 
     def solve(self) -> bool:
-        """Play as far as reasoning goes; return whether the lock opened."""
-        self._open(self.first)
+        """Reason on from where it stands; return whether the lock opened."""
+        if not self._begun:
+            self._begin()
         while self.safe_left:
+            self._rounds.append(self._snapshot())
+            self._round = len(self._rounds)
             if not (self._singles() or self._pairs() or self._count()):
+                self._rounds.pop()
                 return False
         return True
 
@@ -74,6 +109,58 @@ class Reasoner:
         border = {n for cell in self.active for n in self._unknown(cell)}
         unseen = [c for c in range(self.size) if self._charged(c) and c not in border]
         return sorted(border), unseen
+
+    def move(self, trap: int, to: int) -> None:
+        """Move a trap from ``trap`` to ``to``, going back to before that changed what was seen.
+
+        The numbers round either stone change, and so might ``to`` itself; the
+        reasoning goes back to the start of the first round that saw any of them.
+        """
+        touched = {trap, to, *self.neighbours[trap], *self.neighbours[to]}
+        seen = [self._round_of[cell] for cell in touched if self._round_of[cell] != UNSEEN]
+        self.traps.discard(trap)
+        self.traps.add(to)
+        for cell in self.neighbours[trap]:
+            self.energies[cell] -= 1
+        for cell in self.neighbours[to]:
+            self.energies[cell] += 1
+        if seen:
+            self._go_back(min(seen))
+
+    # ----- going back -----
+
+    def _begin(self) -> None:
+        """Lay out what's known, and dissipate the first stone (round 0)."""
+        self._begun = True
+        self._round = 0
+        for cell in self.known_traps:
+            self._seal(cell)
+        for cell in self.known_open:
+            self._open(cell)
+        self._open(self.first)
+
+    def _snapshot(self) -> Snapshot:
+        return (bytes(self.opened), bytes(self.sealed), self.safe_left, self.seals_left,
+                frozenset(self.active))  # fmt: skip
+
+    def _go_back(self, round_: int) -> None:
+        """Put things as they were when round ``round_`` began (0: before anything)."""
+        if round_ == 0:
+            self.opened = bytearray(self.size)
+            self.sealed = bytearray(self.size)
+            self.safe_left = self.size - len(self.traps)
+            self.seals_left = len(self.traps)
+            self.active = set()
+            self._dirty = set()
+            self._round_of = [UNSEEN] * self.size
+            self._rounds = []
+            self._begun = False
+            return
+        opened, sealed, self.safe_left, self.seals_left, active = self._rounds[round_ - 1]
+        self.opened, self.sealed, self.active = bytearray(opened), bytearray(sealed), set(active)
+        self._dirty = set(self.active)  # (look at every number again)
+        del self._rounds[round_ - 1 :]
+        self._round_of = [UNSEEN if at >= round_ else at for at in self._round_of]
 
     # ----- what's known -----
 
@@ -93,9 +180,12 @@ class Reasoner:
             if not self._charged(cell):
                 continue
             self.opened[cell] = 1
+            self._round_of[cell] = self._round
             self.safe_left -= 1
+            self._changed(cell)
             if self.energies[cell]:
                 self.active.add(cell)
+                self._dirty.add(cell)
             else:
                 waiting.extend(n for n in self.neighbours[cell] if self._charged(n))
 
@@ -103,6 +193,11 @@ class Reasoner:
         if self._charged(cell):
             self.sealed[cell] = 1
             self.seals_left -= 1
+            self._changed(cell)
+
+    def _changed(self, cell: int) -> None:
+        """Note that the numbers round ``cell`` are worth another look."""
+        self._dirty.update(n for n in self.neighbours[cell] if self.opened[n])
 
     def _apply(self, clear: set[int], seal: set[int]) -> bool:
         for cell in seal:
@@ -116,7 +211,8 @@ class Reasoner:
     def _singles(self) -> bool:
         clear: set[int] = set()
         seal: set[int] = set()
-        for cell in list(self.active):
+        looking, self._dirty = self._dirty & self.active, set()
+        for cell in looking:
             unknown = self._unknown(cell)
             if not unknown:
                 self.active.discard(cell)
@@ -147,9 +243,8 @@ class Reasoner:
         return self._apply(clear, seal)
 
     def _count(self) -> bool:
-        left = [c for c in range(self.size) if self._charged(c)]
-        if self.seals_left == 0:
-            return self._apply(set(left), set())
-        if self.seals_left == len(left):
-            return self._apply(set(), set(left))
-        return False
+        # (A charged stone is a trap not yet sealed or a safe one not yet dissipated, so with
+        # no seals left the rest are safe. With as many seals left as stones, it's open.)
+        if self.seals_left:
+            return False
+        return self._apply({c for c in range(self.size) if self._charged(c)}, set())

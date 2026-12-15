@@ -1,8 +1,8 @@
 """The game on its own, as arcadeshell's screens see it: a :class:`Keeper` (no toolkit).
 
 It's the ``GameHost`` both screens are given: the arcanist's level from their
-experience (and the sizes they've opened), the size last picked, the fastest
-opening to beat, and each finished lock noted in the save
+experience (and the sizes they've opened), the size and mode last picked, the
+fastest opening to beat in that mode, and each finished lock noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
 ``tell`` (the screen's status bar, or a message on the phone).
 """
@@ -57,18 +57,18 @@ class Keeper:
         return Arcanist(self.progress.level, frozenset(self.save.fastest))
 
     def variant(self, spec: GameSpec[Any]) -> str:
-        """Return the size last picked."""
+        """Return the size and mode last picked."""
         del spec
         return self.save.size
 
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
-        """Remember ``variant`` as the size picked."""
-        if variant in (key for key, _name in spec.variants):
+        """Remember ``variant`` (a size and its mode) as the one picked."""
+        if spec.variant_or_first(variant) == variant:
             self.save.size = variant
             store(self.path, self.save)
 
     def records(self, spec: GameSpec[Any], variant: str) -> Records:
-        """Return the fastest opening of the size ``variant``."""
+        """Return the fastest opening of ``variant``: the size, in its mode."""
         del spec
         return Records(fastest=fastest(self.save, variant))
 

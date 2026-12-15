@@ -1,7 +1,8 @@
 """The arcanist's progress on their own: experience from locks opened, and levels (no toolkit).
 
 Each lock opened earns experience by its size (:data:`XP`), so a bigger lock
-teaches more; a trap going off earns nothing. Levels come from experience
+teaches more; a lock opened in Zen, where traps cost nothing, earns half
+(:func:`xp_earned`); a lock that stays shut earns nothing. Levels come from experience
 alone: level ``n`` takes :func:`xp_for` it, each level a little further than
 the last, up to the level that opens the sanctum (:data:`TOP`).
 """
@@ -12,12 +13,27 @@ from dataclasses import dataclass
 
 from magicallocks.levels import OPENS
 from magicallocks.lock import Size
+from magicallocks.modes import Mode
 
-XP = {Size.PADLOCK: 1, Size.CHEST: 3, Size.DOOR: 8, Size.VAULT: 15, Size.SANCTUM: 30}
-"""The experience opening a lock of each size earns."""
+XP = {
+    Size.PADLOCK: 1,
+    Size.CHEST: 3,
+    Size.DOOR: 8,
+    Size.VAULT: 15,
+    Size.SANCTUM: 30,
+    Size.CITADEL: 60,
+    Size.LABYRINTH: 120,
+    Size.ARCHIVE: 240,
+}
+"""The experience opening a lock of each size earns (in Standard or Hardcore)."""
 STEP = 3  # level 2 takes 3, level 3 6 more, level 4 9 more, ...
 TOP = max(OPENS.values())
 """The highest level: every size open (more would change nothing)."""
+
+
+def xp_earned(size: Size, mode: Mode) -> int:
+    """Return what a lock of ``size`` opened in ``mode`` earns (Zen: half, at least 1)."""
+    return max(XP[size] // 2, 1) if mode is Mode.ZEN else XP[size]
 
 
 def xp_for(level: int) -> int:

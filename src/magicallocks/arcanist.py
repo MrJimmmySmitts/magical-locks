@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class Arcanist:
-    """The arcanist's level, and the keys of the sizes they've opened a lock of."""
+    """The arcanist's level, and the sizes they've opened a lock of (each with its mode)."""
 
     level: int = 1
     opened: frozenset[str] = field(default_factory=frozenset)

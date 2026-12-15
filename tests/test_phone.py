@@ -17,7 +17,7 @@ from magicallocks.lock import Lock, Size
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.save import NAME, Save, read, store
 
-PADLOCK = Size.PADLOCK.key
+PADLOCK = f"{Size.PADLOCK.key}.standard"  # where a new arcanist starts
 
 
 def stand_in(light: bool = False) -> mock.MagicMock:
@@ -47,6 +47,7 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(self.page.bgcolor, DARK.bg)
         self.assertIsInstance(self.screen.play.game, Lock)
         self.assertEqual(self.screen.record_text(), "1:30")
+        self.assertEqual(self.screen.status.value, "5/5", "the lives left")
 
     def test_the_arcanist_and_locks_beside_the_title(self) -> None:
         from magicallocks.phone.app import PhoneHost

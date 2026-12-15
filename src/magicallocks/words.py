@@ -3,24 +3,28 @@
 from __future__ import annotations
 
 from arcadeshell.records import clock_text
+from arcadeshell.spec import join_variant
 
 from magicallocks.ledger import Finished, fastest
 from magicallocks.levels import OPENS
 from magicallocks.lock import Size
+from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import Save
 
 
 def finished_text(done: Finished) -> str:
-    """Return what's said when a lock is opened, or a trap goes off."""
+    """Return what's said when a lock is opened, or stays shut."""
     if not done.opened:
-        return "A trap went off: the lock stays shut."
+        if done.mode is Mode.HARDCORE:
+            return "A trap went off: the lock stays shut."
+        return "A trap took the last life: the lock stays shut."
     name = done.size.label.lower()
     said = f"The {name} opens in {clock_text(done.seconds)}"
     if done.new_best:
-        said += ", your fastest yet!"
+        said += f", your fastest in {done.mode.label} yet!"
     elif done.fastest_before is not None:
-        said += f". Your fastest is {clock_text(done.fastest_before)}."
+        said += f". Your fastest in {done.mode.label} is {clock_text(done.fastest_before)}."
     said += f" +{done.xp} XP."
     if done.levelled:
         said += f" The arcanist reached level {done.level_after}!"
@@ -39,13 +43,21 @@ def arcanist_text(progress: Progress) -> str:
 
 
 def record_lines(save: Save, level: int) -> tuple[str, ...]:
-    """Return each size's locks opened and fastest time (or the level it opens at), a line each."""
+    """Return each size's locks opened and fastest time in each mode, a line each.
+
+    A size not opened yet says so, or the level it opens at.
+    """
     lines = []
     for size in Size:
-        opened = save.opened.get(size.key, 0)
-        best = fastest(save, size.key)
-        if best is not None:
-            lines.append(f"{size.label}: {opened:,} opened, fastest {clock_text(best)}")
+        variants = [(mode, join_variant(size.key, mode.key)) for mode in Mode]
+        opened = sum(save.opened.get(variant, 0) for _mode, variant in variants)
+        bests = [
+            f"{mode.label} {clock_text(best)}"
+            for mode, variant in variants
+            if (best := fastest(save, variant)) is not None
+        ]
+        if bests:
+            lines.append(f"{size.label}: {opened:,} opened, fastest: {', '.join(bests)}")
         elif level >= OPENS[size]:
             lines.append(f"{size.label}: none opened yet")
         else:

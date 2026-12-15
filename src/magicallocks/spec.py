@@ -1,7 +1,8 @@
 """The locks as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
 
-One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the five
-sizes, the drawing and its map, clicks and taps, and how to play. An app that
+One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the eight
+sizes and three modes, the lives left, the drawing and its map (a screen of its
+own, behind the Map button), clicks and taps, and how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
 with :func:`dataclasses.replace`.
 """
@@ -10,13 +11,14 @@ from __future__ import annotations
 
 from arcadeshell.spec import GameSpec
 
-from magicallocks.drawing.lock import draw, overview, traps_left
+from magicallocks.drawing.lock import draw, lives_text, overview, traps_left
 from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES, Lock
+from magicallocks.modes import MODES
 
 CONTROLS = (
     "First click opens  ·  click to seal a trap  ·  hold the click to dissipate  ·"
-    "  click a number to clear round it  ·  double-click to play again"
+    "  click a number to clear round it  ·  drag to move, scroll to zoom  ·  M: the map"
 )
 """How to play, on the desktop: the mouse works as a finger does on the phone."""
 TOUCH_HELP = (
@@ -27,9 +29,13 @@ TOUCH_HELP = (
     "After that, tap a stone to seal it as a trap; tap it again to take the seal off.",
     "Press and hold a stone to dissipate it.",
     "Tap a number to dissipate the stones round it, once at least that many are sealed.",
-    "Drag to move round the lock, and pinch to zoom; the map shows where you are.",
+    "Drag to move round the lock, and pinch to zoom. Map shows the whole lock: tap a place"
+    " to go there.",
     "Stones can be tapped once they're big enough: zoom in if it says so.",
-    "The sanctum is in sectors: clear one and its traps are shown and sealed.",
+    "The sanctum and bigger are in sectors: clear one and its traps are shown and sealed.",
+    "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
+    " rest are dealt afresh, and your next tap opens a patch again.",
+    "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",
     "Opening locks raises the arcanist's level, which opens bigger locks.",
 )
 """How to play, on the phone."""
@@ -43,8 +49,11 @@ SPEC = GameSpec(
     timed=True,
     ready="",
     variants=SIZES,
+    modes=MODES,
     counter="TRAPS LEFT",
     shown=traps_left,
+    status_caption="LIVES",
+    status=lives_text,
     over_banner=False,
     controls=CONTROLS,
     touch_help=TOUCH_HELP,
@@ -54,4 +63,4 @@ SPEC = GameSpec(
     overview=overview,
     look=Lock.look,
 )
-"""The locks, smallest first."""
+"""The locks, smallest first, in Standard first."""
