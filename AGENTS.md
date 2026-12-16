@@ -13,7 +13,9 @@ arcadeshell host. Free and offline-only: no accounts, servers or tracking.
 - `src/magicallocks/`: the game. Everything but `desktop/` (Qt) and `phone/` (Flet) is
   toolkit-free; `tests/test_layout.py` checks it.
 - The libraries are alloworld-kits' (`arcadekit`, `sketchkit`, `arcadeshell`,
-  `savekit`), pinned by tag. Code general enough for another game goes there, not here.
+  `savekit`), pinned by tag in `requirements/libs.txt` and asked for by version range in
+  `pyproject.toml` (the next minor version is out: a breaking change).
+  Code general enough for another game goes there, not here.
 - `mobile/`: the Android project. `mobile/src/magicallocks` and the libraries there are
   copies made by the build: never edit them.
 - The sizes' keys (`beginner`, `intermediate`, `expert`) are the original's

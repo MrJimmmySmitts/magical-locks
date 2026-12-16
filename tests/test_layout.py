@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import re
 import tomllib
 import unittest
+from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,6 +34,10 @@ def tool(name: str) -> object:
     return module
 
 
+def _parts(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
 class LayoutTests(unittest.TestCase):
     def test_only_the_apps_use_a_toolkit(self) -> None:
         for path in sorted(PACKAGE.rglob("*.py")):
@@ -56,13 +62,26 @@ class LayoutTests(unittest.TestCase):
             version(ROOT / "pyproject.toml"), version(ROOT / "mobile" / "pyproject.toml")
         )
 
-    def test_the_libraries_are_pinned_to_one_kits_tag(self) -> None:
+    def test_the_libraries_are_pinned_to_one_kits_tag_in_the_ranges_declared(self) -> None:
+        # pyproject.toml asks for any kits release in a range, so an app pinning a later
+        # tag needn't wait for this game's; requirements/libs.txt pins the tag it's tested on.
         lines = (ROOT / "requirements" / "libs.txt").read_text(encoding="utf-8").splitlines()
-        tags = {line.split("@")[2].split("#")[0] for line in lines if "alloworld-kits@" in line}
+        pinned = [line for line in lines if "alloworld-kits@" in line]
+        tags = {line.split("@")[2].split("#")[0] for line in pinned}
+        self.assertEqual(len(tags), 1, tags)
         with (ROOT / "pyproject.toml").open("rb") as stream:
             declared = tomllib.load(stream)["project"]["dependencies"]
-        self.assertEqual(len(tags), 1, tags)
-        self.assertTrue(all(tag in line for line in declared for tag in tags))
+        ranges: dict[str, str] = {}
+        for item in declared:
+            found = re.fullmatch(r"(\w+)(>=[\d.]+,<[\d.]+)", item)
+            self.assertIsNotNone(found, f"{item}: a kits library by version range")
+            assert found is not None  # (for mypy)
+            ranges[found[1]] = found[2]
+        self.assertEqual(set(ranges), {re.split(r"[\[ @]", line)[0] for line in pinned})
+        for name, wanted in ranges.items():
+            low, high = (_parts(bound.lstrip("<>=")) for bound in wanted.split(","))
+            with self.subTest(name):
+                self.assertTrue(low <= _parts(metadata.version(name)) < high, wanted)
 
 
 class AndroidBuildTests(unittest.TestCase):
