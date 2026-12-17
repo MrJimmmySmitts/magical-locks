@@ -39,8 +39,8 @@ MOST_NUMBER = 10**12  # far beyond any count, time or experience
 VARIANTS = tuple(join_variant(size, mode) for size, _name in SIZES for mode, _label in MODES)
 """Every size in every mode: the keys the save counts locks by."""
 LONGEST = len(VARIANTS)  # rows in any of its tables
-FIRST = join_variant(Size.PADLOCK.key, Mode.STANDARD.key)
-"""The variant a new arcanist starts at: the padlock, in Standard."""
+FIRST = join_variant(Size.TRINKET.key, Mode.STANDARD.key)
+"""The variant a new arcanist starts at: the trinket, in Standard."""
 
 
 MS = 1000  # milliseconds in a second, as the fastest times were kept before the records
@@ -55,6 +55,7 @@ class Save:
     records: RecordBook = field(default_factory=RecordBook)  # the fastest openings
     played: dict[str, int] = field(default_factory=dict)
     opened: dict[str, int] = field(default_factory=dict)
+    taught: bool = False  # the tutorial's been shown (offered once, the first time)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the save as JSON can hold it."""
@@ -65,6 +66,7 @@ class Save:
             "records": self.records.to_dict(),
             "played": dict(self.played),
             "opened": dict(self.opened),
+            "taught": self.taught,
         }
 
     @classmethod
@@ -84,7 +86,16 @@ class Save:
             records=_records(data),
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
+            taught=_taught(data),
         )
+
+
+def _taught(data: Mapping[str, Any]) -> bool:
+    """Return whether the tutorial's been shown (a save from before it: if any lock was played)."""
+    taught = data.get("taught", bool(data.get("played")))
+    if not isinstance(taught, bool):
+        raise DamagedError("taught isn't true or false")
+    return taught
 
 
 def _records(data: Mapping[str, Any]) -> RecordBook:

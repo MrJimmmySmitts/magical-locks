@@ -3,10 +3,9 @@
 Dissipate a lock's arcane energies without setting off its traps. Each lock is a face of
 rune stones, some hiding a trap: touch a stone to dissipate its energy, and the number it
 shows is how many traps are round it. Seal the stones you're sure hide traps, and open
-the lock by dissipating every other stone, against the clock. Opening locks raises your
-arcanist's level, which opens bigger locks: the padlock, the chest, the door, the vault,
-then the sanctum, the citadel, the labyrinth and the archive (twelve thousand stones),
-solved a sector at a time. Play in Standard (five lives: a trap resets what you haven't
+the lock by dissipating every other stone, against the clock. Twelve sizes, from a
+six-by-six trinket to the archive (twelve thousand stones, solved a sector at a time):
+open a few of one size, in any mode, and the next one up opens. Play in Standard (five lives: a trap resets what you haven't
 solved), Zen (no end of lives) or Hardcore (one trap and it stays shut). The rules are
 Minesweeper's, and no lock needs a guess: the first stone always opens a quiet patch,
 and the traps are dealt so that reasoning alone opens the rest.
@@ -24,6 +23,11 @@ which imports it. The design: [docs/design.md](docs/design.md).
   (`--light` for the light theme).
 - **Android:** install the APK from the releases (allow installing from your browser
   or files app when asked).
+
+New to it? The first time the game opens it starts at the **Tutorial**, first in the
+list of sizes: a lock of its own, shown a step at a time under a spotlight (a card says
+what each step teaches, and waits for you to do it on the lit stone), then yours to
+finish. It counts toward nothing and never ends in a loss.
 
 The computer and the phone play the same way. The first click (or tap) dissipates; after
 that, click a stone to seal it (either button) and hold the click (or press and hold) to
@@ -52,14 +56,15 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 
 | Module | What's in it |
 | --- | --- |
-| `lock` | A lock's rules (Minesweeper's), its eight sizes, lives and resets (no toolkit, like everything but the apps) |
+| `lock` | A lock's rules (Minesweeper's), its twelve sizes, lives and resets (no toolkit, like everything but the apps) |
 | `modes` | Standard, Zen and Hardcore: the lives each gives, and the variant keys they're joined into |
 | `setting`, `solver` | Dealing the traps round the first touch (and what's known, after a reset) so no guess is needed, and the reasoner that checks it |
 | `sectors` | The big locks' sectors, solved one at a time |
-| `arcanist`, `levels` | Who's at the lock (a level, the sizes opened), the level each size opens at, and `make_lock()` |
-| `progress` | Experience from locks opened, and levels |
+| `guided`, `tutorial`, `lessons` | A lesson: a set board played a step at a time, then finished alone; the tutorial's board and steps; the lessons listed before the sizes |
+| `arcanist`, `levels` | Who's at the lock (the locks they've opened), the clears that open each size, and `make_lock()` |
+| `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives) |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `guided` (a lesson's spotlight and card) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |

@@ -1,9 +1,10 @@
-"""Which locks an arcanist can open: the level each size opens at (no toolkit).
+"""Which locks an arcanist can open: each size by clearing the one before it (no toolkit).
 
-The padlock is open from the start; the chest, the door, the vault, the
-sanctum, the citadel, the labyrinth and the archive open as the arcanist's
-level grows (:data:`OPENS`). A size already opened once, in any mode, stays
-open (:attr:`~magicallocks.arcanist.Arcanist.opened`).
+The trinket is open from the start. Each size after it opens once the size
+before it has been opened :data:`CLEARS` times, in any mode, so a player new to
+the game has a few of each to learn on before the next is bigger. A size
+already opened once stays open, whatever was cleared before it (a player
+who had it under an older rule keeps it).
 
 While the game is being tried out, :data:`ALL_OPEN` opens every size to anyone.
 """
@@ -11,37 +12,79 @@ While the game is being tried out, :data:`ALL_OPEN` opens every size to anyone.
 from __future__ import annotations
 
 from magicallocks.arcanist import Arcanist
-from magicallocks.lock import Lock, Size
+from magicallocks.guided import GuidedLock
+from magicallocks.lessons import lesson_of
+from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import mode_of, size_key
 
-OPENS = {
-    Size.PADLOCK: 1,
-    Size.CHEST: 3,
-    Size.DOOR: 6,
-    Size.VAULT: 8,
-    Size.SANCTUM: 10,
+CLEARS = {
+    Size.TRINKET: 3,
+    Size.PADLOCK: 5,
+    Size.COFFER: 5,
+    Size.CHEST: 8,
+    Size.STRONGBOX: 8,
+    Size.DOOR: 10,
+    Size.VAULT: 10,
+    Size.RELIQUARY: 10,
+    Size.SANCTUM: 12,
     Size.CITADEL: 12,
     Size.LABYRINTH: 15,
-    Size.ARCHIVE: 20,
 }
-"""The arcanist level at which each size opens."""
-ALL_OPEN = True
-"""Every size open whatever the level, for trying the game out (False: by :data:`OPENS`)."""
+"""How many of each size to open, in any mode, to open the next (the archive opens none)."""
+ALL_OPEN = False
+"""Every size open whatever's been cleared, for trying the game out (False: by :data:`CLEARS`)."""
+
+_SIZES = tuple(Size)
 
 
-def can_open(size: Size, arcanist: Arcanist) -> bool:
-    """Return whether ``arcanist`` can open a lock of ``size`` (opened before in any mode)."""
-    opened = {size_key(variant) for variant in arcanist.opened}
-    return ALL_OPEN or arcanist.level >= OPENS[size] or size.key in opened
+def before(size: Size) -> Size | None:
+    """Return the size before ``size``, whose clears open it (``None``: the first)."""
+    at = _SIZES.index(size)
+    return _SIZES[at - 1] if at else None
+
+
+def after(size: Size) -> Size | None:
+    """Return the size after ``size``, which its clears open (``None``: the last)."""
+    at = _SIZES.index(size) + 1
+    return _SIZES[at] if at < len(_SIZES) else None
+
+
+def cleared(size: Size, arcanist: Arcanist) -> int:
+    """Return how many locks of ``size`` the arcanist has opened, in every mode."""
+    clears = arcanist.clears
+    return sum(count for variant, count in clears.items() if size_key(variant) == size.key)
+
+
+def closed(size: Size, arcanist: Arcanist) -> Closed | None:
+    """Return what stops ``arcanist`` opening a lock of ``size`` (``None``: nothing does)."""
+    first = before(size)
+    if ALL_OPEN or first is None or cleared(size, arcanist):
+        return None
+    more = CLEARS[first] - cleared(first, arcanist)
+    return Closed(first, more) if more > 0 else None
+
+
+def opened_by(size: Size, count_before: int, count_after: int) -> Size | None:
+    """Return the size that opening ``size`` (``count_before`` times, now ``count_after``) opens.
+
+    ``None`` if that count opened none: only the clear that reaches :data:`CLEARS`
+    opens the next size.
+    """
+    following = after(size)
+    if following is None or not count_before < CLEARS[size] <= count_after:
+        return None
+    return following
 
 
 def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock:
     """Return a new lock of ``variant``, a size and its mode (closed if not yet open).
 
-    An unknown size is the padlock; a size alone (``"beginner"``) is Hardcore, and
-    an unknown mode Standard (:mod:`magicallocks.modes`).
+    A lesson's variant is its guided lock, open to anyone. An unknown size is the
+    padlock; a size alone (``"beginner"``) is Hardcore, and an unknown mode Standard
+    (:mod:`magicallocks.modes`).
     """
+    lesson = lesson_of(variant)
+    if lesson is not None:
+        return GuidedLock(seed, lesson)
     size = Size.from_key(size_key(variant))
-    arcanist = arcanist or Arcanist()
-    closed = None if can_open(size, arcanist) else OPENS[size]
-    return Lock(seed, size, closed, mode_of(variant))
+    return Lock(seed, size, closed(size, arcanist or Arcanist()), mode_of(variant))

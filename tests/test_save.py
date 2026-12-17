@@ -11,6 +11,9 @@ from recordkit.ranking import Ranking
 from records_help import book
 from savekit.check import DamagedError
 
+from magicallocks.arcanist import Arcanist
+from magicallocks.levels import closed
+from magicallocks.lock import Size
 from magicallocks.save import (
     MOST_BYTES,
     MOST_NUMBER,
@@ -71,6 +74,37 @@ class SaveTests(SaveTestCase):
         store(self.path, save)
         self.assertEqual(read(self.path), save)
 
+    def test_a_save_from_before_the_trinket_keeps_every_size_it_had(self) -> None:
+        # (as Magical Locks 0.5 wrote it, when levels opened sizes)
+        self.write({
+            "version": VERSION, "xp": 40, "size": "intermediate.zen",
+            "records": {"intermediate.zen": {"ranking": "fastest", "entries": [
+                {"score": 0, "seconds": 300.0, "won": True}]}},
+            "played": {"beginner": 9, "intermediate.zen": 2},
+            "opened": {"beginner": 6, "intermediate.zen": 1},
+        })  # fmt: skip
+        save = read(self.path)
+        self.assertEqual(save.size, "intermediate.zen", "still where it was")
+        arcanist = Arcanist(save.opened)
+        opens = [size for size in Size if closed(size, arcanist) is None]
+        why = "the padlock's six open the coffer; the chest was opened before"
+        self.assertEqual(opens, [Size.TRINKET, Size.PADLOCK, Size.COFFER, Size.CHEST], why)
+
+    def test_the_new_sizes_are_kept_in_each_mode(self) -> None:
+        save = Save(size="reliquary.zen", opened={"trinket": 1, "coffer.standard": 2,
+                                                   "strongbox.zen": 3})  # fmt: skip
+        store(self.path, save)
+        self.assertEqual(read(self.path), save)
+        self.assertEqual(Save().size, "trinket.standard", "a new arcanist starts small")
+
+    def test_whether_the_tutorial_was_shown_is_kept(self) -> None:
+        store(self.path, Save(taught=True))
+        self.assertTrue(read(self.path).taught)
+        self.write({"version": VERSION, "played": {"beginner": 2}})
+        self.assertTrue(read(self.path).taught, "a player from before it isn't offered it")
+        self.write({"version": VERSION, "played": {}})
+        self.assertFalse(read(self.path).taught)
+
     def test_an_older_save_without_some_tables_still_reads(self) -> None:
         self.write({"version": VERSION, "xp": 5})
         self.assertEqual(read(self.path), Save(xp=5))
@@ -82,6 +116,7 @@ class HostileSaveTests(SaveTestCase):
         hostile: dict[str, object] = {
             "not a table": [1, 2, 3],
             "another version": {**good, "version": 99},
+            "taught as words": {**good, "taught": "yes"},
             "no such size": {**good, "size": "vault'; DROP TABLE x;--"},
             "negative": {**good, "xp": -1},
             "huge": {**good, "xp": MOST_NUMBER + 1},

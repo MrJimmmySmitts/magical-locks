@@ -4,7 +4,7 @@ Stones still charged glow faintly violet; dissipated ones are flat, showing
 the energy around them in each number's own colour, as in the original (1
 blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
-crossed out. A lock that isn't open yet says at which level it opens.
+crossed out. A lock that isn't open yet says what opens it.
 
 The lock is set in a rim (:func:`draw_rim`), a band of tarnished gold round its
 face, so its edge is plain however far the view is moved past it: beyond the rim
@@ -26,13 +26,13 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
-from magicallocks.lock import Cell, Lock, News
+from magicallocks.lock import Cell, Closed, Lock, News
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -174,18 +174,26 @@ def in_sight(sketch: Sketch, game: Lock) -> tuple[range, range]:
 
 def draw(sketch: Sketch, game: Lock) -> None:
     """Draw the lock's face: charged stones raised, dissipated ones flat with their energies."""
-    colours = sketch.colours
-    size = sketch.points(TEXT)
     draw_rim(sketch, game)
     sketch.frame(0, 0, game.width, game.height)
-    fill, line = charged(colours)
-    sprung = game.over and not game.won
     across, down = in_sight(sketch, game)
     if len(across) * len(down) > WHOLE_UP_TO:
         _draw_far(sketch, game, across, down)
         _draw_overlays(sketch, game)
         return
-    for cell in ((x, y) for y in down for x in across):
+    colours = sketch.colours
+    draw_stones(sketch, game, ((x, y) for y in down for x in across), lambda _cell: colours)
+    _draw_overlays(sketch, game)
+
+
+def draw_stones(
+    sketch: Sketch, game: Lock, cells: Iterable[Cell], colours_of: Callable[[Cell], Palette]
+) -> None:
+    """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some)."""
+    size = sketch.points(TEXT)
+    sprung = game.over and not game.won
+    for cell in cells:
+        colours = colours_of(cell)
         x, y = cell
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
@@ -197,6 +205,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
         elif sprung and cell in game.traps and cell not in game.seals:
             _draw_trap(sketch, game, cell)
         else:
+            fill, line = charged(colours)
             _stone(sketch, cell, fill, line)
             if game.revealed(cell):  # (sealed by the lock when its sector was solved)
                 ink = solved_seal(colours)
@@ -205,7 +214,6 @@ def draw(sketch: Sketch, game: Lock) -> None:
                 wrong = sprung and cell not in game.traps
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
-    _draw_overlays(sketch, game)
 
 
 def rim_colours(colours: Palette) -> tuple[str, str]:
@@ -226,8 +234,8 @@ def _draw_overlays(sketch: Sketch, game: Lock) -> None:
     news = game.news
     if news is not None:
         _draw_news(sketch, game, news)
-    if game.closed_until is not None:
-        _draw_closed(sketch, game, game.closed_until)
+    if game.closed is not None:
+        _draw_closed(sketch, game, game.closed)
 
 
 def news_text(news: News) -> str:
@@ -287,7 +295,12 @@ def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:
         sketch.circle(middle, FLARE, line=colours.on_primary)
 
 
-def _draw_closed(sketch: Sketch, game: Lock, level: int) -> None:
+def closed_words(shut: Closed) -> str:
+    """Return what a closed lock says opens it, such as ``Open 3 more padlocks first``."""
+    return f"Open {shut.more} more {shut.before.named(shut.more)} first"
+
+
+def _draw_closed(sketch: Sketch, game: Lock, shut: Closed) -> None:
     colours = sketch.colours
     height = 3 * CLOSED_TEXT + 1
     top = (game.height - height) / 2
@@ -298,7 +311,7 @@ def _draw_closed(sketch: Sketch, game: Lock, level: int) -> None:
     name = f"The {game.size.label.lower()} won't open yet"
     sketch.text(middle, top + 0.5 + CLOSED_TEXT, name, colour=colours.text, points=points,
                 bold=True)  # fmt: skip
-    opens = f"It opens at arcanist level {level}"
+    opens = closed_words(shut)
     sketch.text(middle, top + 0.5 + 2.2 * CLOSED_TEXT, opens, colour=colours.muted,
                 points=points)  # fmt: skip
 

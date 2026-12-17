@@ -108,7 +108,7 @@ tasks:
       QT_QPA_PLATFORM: ""
     cmds:
       - "{{.PYTHON}} tools/build_android.py --copy-only"
-      - "{{.PYTHON}} -m flet run mobile/src/main.py"
+      - "{{.PYTHON}} mobile/src/main.py"  # (Flet 1 has no python -m flet; ft.run opens a window)
 
   build:desktop:
     desc: The desktop download for this machine (PyInstaller), in dist/

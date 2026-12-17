@@ -6,6 +6,7 @@ import unittest
 from typing import Any
 
 from magicallocks.drawing.lock import (
+    RIM,
     SEAL,
     WRONG,
     charged,
@@ -18,7 +19,7 @@ from magicallocks.drawing.lock import (
     solved_seal,
     traps_left,
 )
-from magicallocks.lock import Lock, News, Size
+from magicallocks.lock import Closed, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.spec import SPEC
@@ -109,11 +110,14 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(sketch.words().count(SEAL), len(CORNER))
         self.assertEqual(sketch.named("circle"), [], "no traps show")
 
-    def test_a_closed_lock_says_when_it_opens(self) -> None:
+    def test_a_closed_lock_says_what_opens_it(self) -> None:
         sketch = Recorder()
-        draw(sketch, Lock(1, Size.VAULT, closed_until=8))  # type: ignore[arg-type]
+        draw(sketch, Lock(1, Size.VAULT, Closed(Size.DOOR, 6)))  # type: ignore[arg-type]
         self.assertIn("The vault won't open yet", sketch.words())
-        self.assertIn("It opens at arcanist level 8", sketch.words())
+        self.assertIn("Open 6 more doors first", sketch.words())
+        sketch = Recorder()
+        draw(sketch, Lock(1, Size.RELIQUARY, Closed(Size.VAULT, 1)))  # type: ignore[arg-type]
+        self.assertIn("Open 1 more vault first", sketch.words())
 
     def test_only_the_stones_in_sight_are_drawn(self) -> None:
         sketch = Recorder(seen=(2.5, 3.0, 5.0, 4.9))
@@ -269,6 +273,14 @@ class RimTests(unittest.TestCase):
         self.assertGreater(x + width, game.width)
         self.assertGreater(y + height, game.height)
         self.assertEqual(kwargs["fill"], rim_colours(LIGHT)[0])
+
+    def test_the_camera_keeps_the_rim_on_screen_when_the_lock_fits(self) -> None:
+        from arcadeshell.play import Play
+
+        play = Play(SPEC, 1, "trinket.standard", touch=True)
+        play.width, play.height = 360.0, 640.0
+        fit = play.fit()
+        self.assertGreaterEqual(fit.left - RIM * fit.scale, 0.0, "the whole rim in sight")
 
     def test_far_out_the_rim_is_still_drawn(self) -> None:
         sketch = Recorder()
