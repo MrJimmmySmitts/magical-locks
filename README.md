@@ -29,8 +29,9 @@ The computer and the phone play the same way. The first click (or tap) dissipate
 that, click a stone to seal it (either button) and hold the click (or press and hold) to
 dissipate it, and click a number to clear round it once it has as many seals. On the
 computer, double-click a finished lock (or press Enter) to play again; Space pauses; Esc
-quits. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; Map (or M)
-shows the whole lock: tap a place to go there.
+quits. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you can drag
+past its edge until the edge is in the middle of the screen, and a gold rim shows where
+the lock ends. Map (or M) shows the whole lock: tap a place to go there.
 
 Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android.

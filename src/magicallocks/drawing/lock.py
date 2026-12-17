@@ -6,6 +6,10 @@ blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
 crossed out. A lock that isn't open yet says at which level it opens.
 
+The lock is set in a rim (:func:`draw_rim`), a band of tarnished gold round its
+face, so its edge is plain however far the view is moved past it: beyond the rim
+there's only the screen, never anything like a stone.
+
 A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
 is ringed in green with its traps sealed by the lock (a dimmer star than the
 player's own seals), and for a moment a note over the stone
@@ -43,6 +47,8 @@ CLOSED_TEXT = 0.6  # what a closed lock says, in stones
 NEWS_TEXT = 0.6  # a solved sector's note, in stones
 NEWS_WIDTH = 9.0  # its band, in stones
 SECTOR_LINE = 2.0  # where sectors meet, in pixels
+RIM = 0.45  # the band round the lock's face, in stones
+RIM_GOLD = 0.4  # how much gold goes into it
 
 
 def solved_seal(colours: Palette) -> str:
@@ -170,6 +176,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
     """Draw the lock's face: charged stones raised, dissipated ones flat with their energies."""
     colours = sketch.colours
     size = sketch.points(TEXT)
+    draw_rim(sketch, game)
     sketch.frame(0, 0, game.width, game.height)
     fill, line = charged(colours)
     sprung = game.over and not game.won
@@ -199,6 +206,18 @@ def draw(sketch: Sketch, game: Lock) -> None:
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
     _draw_overlays(sketch, game)
+
+
+def rim_colours(colours: Palette) -> tuple[str, str]:
+    """Return the rim's fill and its outline: tarnished gold, unlike any stone or the screen."""
+    return mix(colours.border, colours.amber, RIM_GOLD), colours.amber
+
+
+def draw_rim(sketch: Sketch, game: Lock) -> None:
+    """Draw the band round the lock's face (under it), so where the lock ends is plain."""
+    fill, line = rim_colours(sketch.colours)
+    sketch.box(-RIM, -RIM, game.width + 2 * RIM, game.height + 2 * RIM, fill=fill, line=line,
+               radius=RIM)  # fmt: skip
 
 
 def _draw_overlays(sketch: Sketch, game: Lock) -> None:
