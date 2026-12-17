@@ -14,6 +14,7 @@ from magicallocks.drawing.lock import (
     lives_text,
     news_text,
     overview,
+    rim_colours,
     solved_seal,
     traps_left,
 )
@@ -69,8 +70,8 @@ class DrawingTests(unittest.TestCase):
     def test_a_quiet_lock_is_all_charged_stones(self) -> None:
         sketch = Recorder()
         draw(sketch, Lock(1))  # type: ignore[arg-type]
-        self.assertEqual(len(sketch.named("box")), 81)
-        self.assertEqual(set(sketch.fills("box")), {charged(LIGHT)[0]})
+        self.assertEqual(len(sketch.named("box")), 1 + 81, "the rim, and each stone")
+        self.assertEqual(set(sketch.fills("box")[1:]), {charged(LIGHT)[0]})
         self.assertEqual(sketch.words(), [])
 
     def test_energies_and_seals_show(self) -> None:
@@ -117,10 +118,10 @@ class DrawingTests(unittest.TestCase):
     def test_only_the_stones_in_sight_are_drawn(self) -> None:
         sketch = Recorder(seen=(2.5, 3.0, 5.0, 4.9))
         draw(sketch, Lock(1, Size.ARCHIVE))  # type: ignore[arg-type]
-        self.assertEqual(len(sketch.named("box")), 3 * 2, "columns 2-4, rows 3-4")
+        self.assertEqual(len(sketch.named("box")), 1 + 3 * 2, "the rim; columns 2-4, rows 3-4")
         sketch = Recorder(seen=(-40.0, -40.0, 1000.0, 1000.0))
         draw(sketch, Lock(1))  # type: ignore[arg-type]
-        self.assertEqual(len(sketch.named("box")), 81, "kept on the lock")
+        self.assertEqual(len(sketch.named("box")), 1 + 81, "kept on the lock")
 
     def test_far_out_stones_alike_are_drawn_as_one_and_numbers_while_readable(self) -> None:
         game = Lock(1, Size.ARCHIVE)
@@ -254,6 +255,32 @@ class OverviewTests(unittest.TestCase):
         self.assertEqual(traps_left(game), len(CORNER) - 1)
         self.assertIs(SPEC.shown, traps_left)
         self.assertTrue(SPEC.timed)
+
+
+class RimTests(unittest.TestCase):
+    def test_the_lock_is_set_in_a_rim_drawn_first_round_its_face(self) -> None:
+        sketch = Recorder()
+        game = padlock()
+        draw(sketch, game)  # type: ignore[arg-type]
+        kind, (x, y, width, height), kwargs = sketch.marks[0]
+        self.assertEqual(kind, "box", "under everything else")
+        self.assertLess(x, 0)
+        self.assertLess(y, 0)
+        self.assertGreater(x + width, game.width)
+        self.assertGreater(y + height, game.height)
+        self.assertEqual(kwargs["fill"], rim_colours(LIGHT)[0])
+
+    def test_far_out_the_rim_is_still_drawn(self) -> None:
+        sketch = Recorder()
+        draw(sketch, Lock(1, Size.ARCHIVE))  # type: ignore[arg-type]
+        self.assertEqual(sketch.marks[0][2].get("fill"), rim_colours(LIGHT)[0])
+
+    def test_the_rim_is_unlike_a_stone_and_the_screen_in_either_theme(self) -> None:
+        for colours in (LIGHT, DARK):
+            fill, line = rim_colours(colours)
+            unlike = {charged(colours)[0], colours.surface, colours.bg, colours.track}
+            self.assertNotIn(fill, unlike, colours.name)
+            self.assertNotIn(line, unlike, colours.name)
 
 
 if __name__ == "__main__":

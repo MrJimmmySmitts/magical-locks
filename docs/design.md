@@ -132,7 +132,12 @@ amber star (✦); a trap is a violet dot, and the one that went off a red stone 
 flare round it. The themes are violet: light and dark, the dark first.
 
 Big locks don't fit on a screen: drag to move round, and pinch to zoom (on the phone)
-or turn the wheel (on the computer). Only the stones in sight are drawn, and with
+or turn the wheel (on the computer). **The edge** has to be plain: on the phone, a
+player only found it by finding they couldn't drag any further. So the lock is set in
+a rim of tarnished gold, unlike any stone and the screen behind, and the view moves
+past the edge until it's in the middle of the screen, so the stones along it can be
+brought to the middle as any others can (a lock that fits the screen one way stays
+in the middle that way). Only the stones in sight are drawn, and with
 more than a whole sanctum's worth in sight they're drawn as the map draws them: each
 run of alike stones in a row as one box, the gaps as lines, the numbers and seals
 only while they're big enough to read. An archive's opening view on the computer
