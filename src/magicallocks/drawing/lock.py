@@ -80,8 +80,9 @@ def _energy_colours(colours: Palette) -> dict[int, str]:
     }
 
 
+@functools.cache
 def charged(colours: Palette) -> tuple[str, str]:
-    """Return a charged stone's fill and outline."""
+    """Return a charged stone's fill and outline (worked out once a palette: every stone asks)."""
     return mix(colours.track, colours.purple, GLOW), mix(colours.border, colours.purple, 0.4)
 
 
