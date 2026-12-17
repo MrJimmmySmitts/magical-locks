@@ -1,7 +1,7 @@
 """The locks as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
 
-One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the twelve
-sizes and three modes, the lives left, the drawing and its map (a screen of its
+One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the tutorial,
+the twelve sizes and three modes, the lives left, the drawing and its map (a screen of its
 own, behind the Map button), clicks and taps, and how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
 with :func:`dataclasses.replace`.
@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from arcadeshell.spec import GameSpec
 
-from magicallocks.drawing.lock import draw, lives_text, overview, traps_left
+from magicallocks.drawing.guided import draw
+from magicallocks.drawing.lock import RIM, lives_text, overview, traps_left
+from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES, Lock
 from magicallocks.modes import MODES
@@ -22,6 +24,7 @@ CONTROLS = (
 )
 """How to play, on the desktop: the mouse works as a finger does on the phone."""
 TOUCH_HELP = (
+    "New to it? Pick Tutorial from the sizes: it shows you each move on a lock of its own.",
     "Each stone of the lock holds arcane energy, and some hide traps. Dissipate every stone"
     " that isn't a trap to open the lock.",
     "A number is how many traps are round that stone.",
@@ -48,7 +51,7 @@ SPEC = GameSpec(
     icon="🔐",
     timed=True,
     ready="",
-    variants=SIZES,
+    variants=(*LESSON_VARIANTS, *SIZES),
     modes=MODES,
     counter="TRAPS LEFT",
     shown=traps_left,
@@ -60,7 +63,8 @@ SPEC = GameSpec(
     taps=True,
     tap_flags=True,
     zooms=True,
+    edge=RIM,  # (the rim, kept on screen when the lock fits)
     overview=overview,
     look=Lock.look,
 )
-"""The locks, smallest first, in Standard first."""
+"""The lessons, then the locks smallest first, in Standard first."""

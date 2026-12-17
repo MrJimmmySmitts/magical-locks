@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import functools
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
@@ -174,18 +174,26 @@ def in_sight(sketch: Sketch, game: Lock) -> tuple[range, range]:
 
 def draw(sketch: Sketch, game: Lock) -> None:
     """Draw the lock's face: charged stones raised, dissipated ones flat with their energies."""
-    colours = sketch.colours
-    size = sketch.points(TEXT)
     draw_rim(sketch, game)
     sketch.frame(0, 0, game.width, game.height)
-    fill, line = charged(colours)
-    sprung = game.over and not game.won
     across, down = in_sight(sketch, game)
     if len(across) * len(down) > WHOLE_UP_TO:
         _draw_far(sketch, game, across, down)
         _draw_overlays(sketch, game)
         return
-    for cell in ((x, y) for y in down for x in across):
+    colours = sketch.colours
+    draw_stones(sketch, game, ((x, y) for y in down for x in across), lambda _cell: colours)
+    _draw_overlays(sketch, game)
+
+
+def draw_stones(
+    sketch: Sketch, game: Lock, cells: Iterable[Cell], colours_of: Callable[[Cell], Palette]
+) -> None:
+    """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some)."""
+    size = sketch.points(TEXT)
+    sprung = game.over and not game.won
+    for cell in cells:
+        colours = colours_of(cell)
         x, y = cell
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
@@ -197,6 +205,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
         elif sprung and cell in game.traps and cell not in game.seals:
             _draw_trap(sketch, game, cell)
         else:
+            fill, line = charged(colours)
             _stone(sketch, cell, fill, line)
             if game.revealed(cell):  # (sealed by the lock when its sector was solved)
                 ink = solved_seal(colours)
@@ -205,7 +214,6 @@ def draw(sketch: Sketch, game: Lock) -> None:
                 wrong = sprung and cell not in game.traps
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
-    _draw_overlays(sketch, game)
 
 
 def rim_colours(colours: Palette) -> tuple[str, str]:

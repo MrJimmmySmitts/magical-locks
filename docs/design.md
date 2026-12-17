@@ -109,6 +109,31 @@ A new arcanist starts at the trinket.
 
 While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
 
+## The tutorial
+
+Pick a lesson from the sizes (it's first, and the first time the game opens it starts
+there) and a lock of its own opens: always the same board, laid so each move comes up
+in turn. Each **step** lights a few stones, dims the rest, and puts a card under the
+lock saying what they show and what to do: dissipate the first stone (press and hold),
+read a 1, seal the one charged stone a 1 touches (tap), then clear round a 1 whose trap
+is sealed (tap the number). A step that only tells goes on at any touch; one that asks
+for a move waits for that move on the lit stone and ignores every other touch, its last
+line turning amber once one goes astray. Then the lock is the player's to finish; a
+trap that goes off is sealed for them, and the card says so, so a lesson never ends in a
+loss. It keeps no record and opens no size.
+
+The spotlight is drawn with the lock, in its units: there's no see-through colour in
+the sketch, so stones out of the light are drawn in the palette faded toward the
+screen's, and the lit ones are ringed in gold. The card sits in room the lesson's lock
+keeps under its stones, inside the rim, so it's the same on the desktop and the phone
+and moves and zooms with the lock. A lesson is a `Lesson` (its board, traps and steps)
+played by a `GuidedLock`; the tutorial's board was dealt by `set_traps` from its first
+stone, so the rest needs no guess, and a test plays every step as it asks and checks
+that reasoning alone opens what's left.
+
+The save notes whether the tutorial has been offered (`taught`); a save from before it
+counts as taught if any lock was played. Picking anything from the list marks it.
+
 ## Sectors
 
 The sanctum and the bigger locks are split into **sectors** of 16 by 16 stones (six in

@@ -37,7 +37,7 @@ class PhoneTests(unittest.TestCase):
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
         store(self.path, Save(xp=4, size=PADLOCK, records=book({PADLOCK: 90_000}),
-                              opened={PADLOCK: 1}))  # fmt: skip
+                              opened={PADLOCK: 1}, taught=True))  # fmt: skip
         self.page = stand_in()
         self.screen = build(self.page, self.path, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0

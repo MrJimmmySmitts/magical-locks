@@ -6,6 +6,7 @@ import unittest
 from typing import Any
 
 from magicallocks.drawing.lock import (
+    RIM,
     SEAL,
     WRONG,
     charged,
@@ -272,6 +273,14 @@ class RimTests(unittest.TestCase):
         self.assertGreater(x + width, game.width)
         self.assertGreater(y + height, game.height)
         self.assertEqual(kwargs["fill"], rim_colours(LIGHT)[0])
+
+    def test_the_camera_keeps_the_rim_on_screen_when_the_lock_fits(self) -> None:
+        from arcadeshell.play import Play
+
+        play = Play(SPEC, 1, "trinket.standard", touch=True)
+        play.width, play.height = 360.0, 640.0
+        fit = play.fit()
+        self.assertGreaterEqual(fit.left - RIM * fit.scale, 0.0, "the whole rim in sight")
 
     def test_far_out_the_rim_is_still_drawn(self) -> None:
         sketch = Recorder()

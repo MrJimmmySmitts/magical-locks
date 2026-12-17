@@ -12,6 +12,8 @@ While the game is being tried out, :data:`ALL_OPEN` opens every size to anyone.
 from __future__ import annotations
 
 from magicallocks.arcanist import Arcanist
+from magicallocks.guided import GuidedLock
+from magicallocks.lessons import lesson_of
 from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import mode_of, size_key
 
@@ -77,8 +79,12 @@ def opened_by(size: Size, count_before: int, count_after: int) -> Size | None:
 def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock:
     """Return a new lock of ``variant``, a size and its mode (closed if not yet open).
 
-    An unknown size is the padlock; a size alone (``"beginner"``) is Hardcore, and
-    an unknown mode Standard (:mod:`magicallocks.modes`).
+    A lesson's variant is its guided lock, open to anyone. An unknown size is the
+    padlock; a size alone (``"beginner"``) is Hardcore, and an unknown mode Standard
+    (:mod:`magicallocks.modes`).
     """
+    lesson = lesson_of(variant)
+    if lesson is not None:
+        return GuidedLock(seed, lesson)
     size = Size.from_key(size_key(variant))
     return Lock(seed, size, closed(size, arcanist or Arcanist()), mode_of(variant))

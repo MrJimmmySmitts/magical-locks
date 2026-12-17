@@ -12,12 +12,14 @@ from records_help import book, times
 
 from magicallocks.keeper import Keeper
 from magicallocks.ledger import note
+from magicallocks.levels import make_lock
 from magicallocks.lock import Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.progress import STEP, TOP, XP, Progress, xp_for
 from magicallocks.save import NAME, Save, read
 from magicallocks.spec import SPEC
+from magicallocks.tutorial import TUTORIAL
 from magicallocks.words import arcanist_text, finished_text, record_lines
 
 PADLOCK, CHEST = Size.PADLOCK.key, Size.CHEST.key  # (Hardcore: as before modes)
@@ -129,7 +131,7 @@ class KeeperTests(unittest.TestCase):
 
     def test_it_gives_the_screens_the_arcanist_the_size_and_the_fastest(self) -> None:
         self.assertEqual(self.keeper.player(SPEC).clears, {})
-        self.assertEqual(self.keeper.variant(SPEC), "trinket.standard", "the smallest, Standard")
+        self.assertEqual(self.keeper.variant(SPEC), "tutorial.standard", "the first time")
         records = self.keeper.records(SPEC, PADLOCK)
         self.assertIsNone(records.best)
         self.assertEqual(record_text(records, 0), "–")
@@ -158,6 +160,25 @@ class KeeperTests(unittest.TestCase):
         self.assertEqual(note(self.keeper.save, PADLOCK, finished(20)).place, 2, "its 2nd fastest")
         self.keeper.say("hello")
         self.assertEqual(self.told, ["hello"])
+
+    def test_the_tutorial_is_offered_until_anything_is_picked(self) -> None:
+        self.assertEqual(self.keeper.variant(SPEC), "tutorial.standard")
+        self.keeper.remember_variant(SPEC, "tutorial.standard")
+        kept = read(self.path)
+        self.assertTrue(kept.taught)
+        self.assertEqual(kept.size, "trinket.standard", "a lesson isn't kept as the size")
+        self.assertEqual(self.keeper.variant(SPEC), "trinket.standard", "offered once")
+
+    def test_a_lesson_counts_for_nothing_but_says_its_done(self) -> None:
+        game = make_lock(1, "tutorial.standard")
+        game.won = True
+        said = self.keeper.finished(SPEC, game, "tutorial.standard")
+        self.assertEqual(said, TUTORIAL.done)
+        kept = read(self.path)
+        self.assertEqual((kept.played, kept.opened, kept.xp), ({}, {}, 0))
+        self.assertTrue(kept.taught)
+        self.assertIsNone(self.keeper.records(SPEC, "tutorial.standard").best)
+        self.assertEqual(self.keeper.finished(SPEC, make_lock(1, "tutorial"), "tutorial"), "")
 
     def test_a_damaged_save_is_said_and_set_aside(self) -> None:
         self.path.write_text("{oops", encoding="utf-8")

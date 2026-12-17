@@ -97,6 +97,14 @@ class SaveTests(SaveTestCase):
         self.assertEqual(read(self.path), save)
         self.assertEqual(Save().size, "trinket.standard", "a new arcanist starts small")
 
+    def test_whether_the_tutorial_was_shown_is_kept(self) -> None:
+        store(self.path, Save(taught=True))
+        self.assertTrue(read(self.path).taught)
+        self.write({"version": VERSION, "played": {"beginner": 2}})
+        self.assertTrue(read(self.path).taught, "a player from before it isn't offered it")
+        self.write({"version": VERSION, "played": {}})
+        self.assertFalse(read(self.path).taught)
+
     def test_an_older_save_without_some_tables_still_reads(self) -> None:
         self.write({"version": VERSION, "xp": 5})
         self.assertEqual(read(self.path), Save(xp=5))
@@ -108,6 +116,7 @@ class HostileSaveTests(SaveTestCase):
         hostile: dict[str, object] = {
             "not a table": [1, 2, 3],
             "another version": {**good, "version": 99},
+            "taught as words": {**good, "taught": "yes"},
             "no such size": {**good, "size": "vault'; DROP TABLE x;--"},
             "negative": {**good, "xp": -1},
             "huge": {**good, "xp": MOST_NUMBER + 1},

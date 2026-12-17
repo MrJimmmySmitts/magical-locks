@@ -37,7 +37,7 @@ class WindowTests(unittest.TestCase):
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
         store(self.path, Save(xp=xp_for(2) + 1, size=PADLOCK, records=book({PADLOCK: 75_000}),
-                              opened={PADLOCK: 1}))  # fmt: skip
+                              opened={PADLOCK: 1}, taught=True))  # fmt: skip
         self.window = LocksWindow(self.path, seed=1)
         self.addCleanup(self.window.close)
         self.window.show()

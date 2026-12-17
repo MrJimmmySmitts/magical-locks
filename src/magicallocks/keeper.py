@@ -14,8 +14,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from arcadeshell.spec import join_variant
+from recordkit.book import RecordBook
+
 from magicallocks.arcanist import Arcanist
 from magicallocks.ledger import RANKING, board_key, note
+from magicallocks.lessons import LESSONS, lesson_of
+from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
 from magicallocks.words import finished_text
@@ -57,24 +62,45 @@ class Keeper:
         return Arcanist(dict(self.save.opened))
 
     def variant(self, spec: GameSpec[Any]) -> str:
-        """Return the size and mode last picked."""
+        """Return the size and mode last picked; the first time, the tutorial."""
         del spec
+        if not self.save.taught:
+            return join_variant(next(iter(LESSONS)), Mode.STANDARD.key)
         return self.save.size
 
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
-        """Remember ``variant`` (a size and its mode) as the one picked."""
-        if spec.variant_or_first(variant) == variant:
+        """Remember ``variant`` (a size and its mode) as the one picked; a lesson isn't kept.
+
+        Picking anything means the tutorial's been offered: it isn't again.
+        """
+        if spec.variant_or_first(variant) != variant:
+            return
+        self.save.taught = True
+        if lesson_of(variant) is None:
             self.save.size = variant
-            store(self.path, self.save)
+        store(self.path, self.save)
 
     def records(self, spec: GameSpec[Any], variant: str) -> Board:
-        """Return the fastest openings of ``variant`` (the size, in its mode): its top 10."""
+        """Return the fastest openings of ``variant`` (the size, in its mode): its top 10.
+
+        A lesson keeps none.
+        """
         del spec
+        if lesson_of(variant) is not None:
+            return RecordBook().board(variant, RANKING)
         return self.save.records.board(board_key(variant), RANKING)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
-        """Note a finished lock and write the save; return what to say about it."""
+        """Note a finished lock and write the save; return what to say about it.
+
+        A lesson isn't noted (it counts for nothing), but it's been taught.
+        """
         del spec
+        lesson = lesson_of(variant)
+        if lesson is not None:
+            self.save.taught = True
+            store(self.path, self.save)
+            return lesson.done if game.won else ""
         done = note(self.save, variant, game)
         store(self.path, self.save)
         self.changed()

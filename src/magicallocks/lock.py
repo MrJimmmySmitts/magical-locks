@@ -55,6 +55,7 @@ from collections import deque
 from collections.abc import Hashable, Iterator
 from dataclasses import dataclass
 from enum import Enum
+from typing import Protocol
 
 from arcadekit.core import STEPS_A_SECOND, ArcadeGame
 
@@ -64,6 +65,34 @@ from magicallocks.setting import set_traps
 
 Cell = tuple[int, int]
 NEWS_STEPS = 3 * STEPS_A_SECOND  # how long a note over the lock shows
+
+
+class Shape(Protocol):
+    """What a lock is made to: a :class:`Size`, or a lesson's own board."""
+
+    @property
+    def key(self) -> str:
+        """Return the key its records are kept under."""
+
+    @property
+    def label(self) -> str:
+        """Return its name."""
+
+    @property
+    def columns(self) -> int:
+        """Return how many stones across."""
+
+    @property
+    def rows(self) -> int:
+        """Return how many stones down."""
+
+    @property
+    def traps(self) -> int:
+        """Return how many traps it holds."""
+
+    @property
+    def sector(self) -> int:
+        """Return its sectors' side, in stones (0: one sector, the whole lock)."""
 
 
 class Size(Enum):
@@ -152,7 +181,7 @@ class Lock(ArcadeGame):
     def __init__(
         self,
         seed: int,
-        size: Size = Size.PADLOCK,
+        size: Shape = Size.PADLOCK,
         closed: Closed | None = None,
         mode: Mode = Mode.HARDCORE,
     ) -> None:
