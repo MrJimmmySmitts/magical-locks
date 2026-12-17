@@ -6,7 +6,7 @@ import unittest
 
 from arcadekit.core import Phase, replay
 
-from magicallocks.lock import NEWS_STEPS, SIZES, Lock, News, Size
+from magicallocks.lock import NEWS_STEPS, SIZES, Closed, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.solver import Reasoner
 
@@ -51,16 +51,12 @@ class LookTests(unittest.TestCase):
 
 
 class SizeTests(unittest.TestCase):
-    def test_the_originals_three_sizes_and_five_bigger(self) -> None:
-        self.assertEqual(
-            [(size.columns, size.rows, size.traps, size.sector) for size in Size],
-            [(9, 9, 10, 0), (16, 16, 40, 0), (30, 16, 99, 0), (30, 24, 150, 0),
-             (48, 32, 320, 16), (64, 48, 640, 16), (96, 64, 1280, 16), (128, 96, 2560, 16)],
-        )  # fmt: skip
+    def test_the_sizes_keep_their_keys(self) -> None:
+        # (each size's whole shape is pinned in test_levels)
         self.assertEqual(
             [key for key, _name in SIZES],
-            ["beginner", "intermediate", "expert", "vault", "sanctum", "citadel", "labyrinth",
-             "archive"],
+            ["trinket", "beginner", "coffer", "intermediate", "strongbox", "expert", "vault",
+             "reliquary", "sanctum", "citadel", "labyrinth", "archive"],
         )  # fmt: skip
         self.assertIs(Size.from_key("expert"), Size.DOOR)
         self.assertIs(Size.from_key("nightmare"), Size.PADLOCK)
@@ -191,7 +187,7 @@ class LockTests(unittest.TestCase):
         self.assertFalse(game.armed)
 
     def test_a_closed_lock_ignores_every_touch(self) -> None:
-        game = Lock(1, Size.CHEST, closed_until=3)
+        game = Lock(1, Size.CHEST, Closed(Size.COFFER, 3))
         game.point(4.5, 4.5, alt=False)
         game.point(5.5, 4.5, alt=True)
         self.assertEqual((game.armed, game.seals), (False, set()))

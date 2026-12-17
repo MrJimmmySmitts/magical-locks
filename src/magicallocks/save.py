@@ -39,8 +39,8 @@ MOST_NUMBER = 10**12  # far beyond any count, time or experience
 VARIANTS = tuple(join_variant(size, mode) for size, _name in SIZES for mode, _label in MODES)
 """Every size in every mode: the keys the save counts locks by."""
 LONGEST = len(VARIANTS)  # rows in any of its tables
-FIRST = join_variant(Size.PADLOCK.key, Mode.STANDARD.key)
-"""The variant a new arcanist starts at: the padlock, in Standard."""
+FIRST = join_variant(Size.TRINKET.key, Mode.STANDARD.key)
+"""The variant a new arcanist starts at: the trinket, in Standard."""
 
 
 MS = 1000  # milliseconds in a second, as the fastest times were kept before the records

@@ -1,6 +1,6 @@
 """The locks as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
 
-One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the eight
+One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the twelve
 sizes and three modes, the lives left, the drawing and its map (a screen of its
 own, behind the Map button), clicks and taps, and how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
@@ -36,7 +36,7 @@ TOUCH_HELP = (
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",
-    "Opening locks raises the arcanist's level, which opens bigger locks.",
+    "Open a few locks of one size to open the next size up: a closed lock says how many.",
 )
 """How to play, on the phone."""
 

@@ -1,7 +1,7 @@
 """The game on its own, as arcadeshell's screens see it: a :class:`Keeper` (no toolkit).
 
-It's the ``GameHost`` both screens are given: the arcanist's level from their
-experience (and the sizes they've opened), the size and mode last picked, the
+It's the ``GameHost`` both screens are given: the arcanist (the locks they've
+opened, which open bigger ones), the size and mode last picked, the
 records in that mode (a top 10 of the fastest openings), and each finished lock
 noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
@@ -52,9 +52,9 @@ class Keeper:
         return Progress(self.save.xp)
 
     def player(self, spec: GameSpec[Any]) -> Arcanist:
-        """Return the arcanist: their level, and the sizes they've opened."""
+        """Return the arcanist: the locks they've opened, by size and mode."""
         del spec
-        return Arcanist(self.progress.level, frozenset(self.save.records.boards))
+        return Arcanist(dict(self.save.opened))
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the size and mode last picked."""

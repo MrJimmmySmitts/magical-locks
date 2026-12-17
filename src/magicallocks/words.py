@@ -5,9 +5,10 @@ from __future__ import annotations
 from arcadeshell.records import clock_text
 from arcadeshell.spec import join_variant
 
+from magicallocks.arcanist import Arcanist
 from magicallocks.ledger import Finished, fastest
-from magicallocks.levels import OPENS
-from magicallocks.lock import Size
+from magicallocks.levels import closed
+from magicallocks.lock import Closed, Size
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import Save
@@ -28,10 +29,14 @@ def finished_text(done: Finished) -> str:
     said += f" +{done.xp} XP."
     if done.levelled:
         said += f" The arcanist reached level {done.level_after}!"
-        newly = [size.label.lower() for size in Size if OPENS[size] == done.level_after]
-        if newly:
-            said += f" The {newly[0]} can be opened now."
+    if done.opens is not None:
+        said += f" The {done.opens.label.lower()} can be opened now."
     return said
+
+
+def closed_text(shut: Closed) -> str:
+    """Return what opens a closed size, such as ``opens after 3 more padlocks``."""
+    return f"opens after {shut.more} more {shut.before.named(shut.more)}"
 
 
 def arcanist_text(progress: Progress) -> str:
@@ -42,11 +47,12 @@ def arcanist_text(progress: Progress) -> str:
     return f"Arcanist {progress.level} · {into}/{needed} XP"
 
 
-def record_lines(save: Save, level: int) -> tuple[str, ...]:
+def record_lines(save: Save) -> tuple[str, ...]:
     """Return each size's locks opened and fastest time in each mode, a line each.
 
-    A size not opened yet says so, or the level it opens at.
+    A size not opened yet says so, or how many of the size before it open it.
     """
+    arcanist = Arcanist(save.opened)
     lines = []
     for size in Size:
         variants = [(mode, join_variant(size.key, mode.key)) for mode in Mode]
@@ -58,9 +64,9 @@ def record_lines(save: Save, level: int) -> tuple[str, ...]:
         ]
         if bests:
             lines.append(f"{size.label}: {opened:,} opened, fastest: {', '.join(bests)}")
-        elif level >= OPENS[size]:
+        elif (shut := closed(size, arcanist)) is None:
             lines.append(f"{size.label}: none opened yet")
         else:
-            lines.append(f"{size.label}: opens at arcanist level {OPENS[size]}")
+            lines.append(f"{size.label}: {closed_text(shut)}")
     lines.append(f"Locks opened in all: {sum(save.opened.values()):,}")
     return tuple(lines)

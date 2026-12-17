@@ -90,20 +90,27 @@ class WordsTests(unittest.TestCase):
                                    finished(3, won=False, mode=Mode.STANDARD)))  # fmt: skip
         self.assertEqual(spent, "A trap took the last life: the lock stays shut.")
 
-    def test_reaching_a_level_that_opens_a_size_says_so(self) -> None:
+    def test_the_clear_that_opens_the_next_size_says_so(self) -> None:
+        save = Save(opened={PADLOCK: 3, PADLOCK_ZEN: 1})
+        said = finished_text(note(save, PADLOCK, finished(20)))
+        self.assertTrue(said.endswith(" The coffer can be opened now."), said)
+        again = finished_text(note(save, PADLOCK, finished(20)))
+        self.assertNotIn("can be opened now", again, "only the once")
         save = Save(xp=xp_for(3) - 1)
         said = finished_text(note(save, PADLOCK, finished(20)))
-        self.assertIn("level 3! The chest can be opened now.", said)
+        self.assertTrue(said.endswith("The arcanist reached level 3!"), "a level opens nothing")
 
     def test_the_arcanist_and_the_records(self) -> None:
         self.assertEqual(arcanist_text(Progress(STEP + 1)), f"Arcanist 2 · 1/{2 * STEP} XP")
         self.assertIn("every lock", arcanist_text(Progress(xp_for(TOP))))
         save = Save(records=book({PADLOCK: 61_000, PADLOCK_ZEN: 50_000}),
                     opened={PADLOCK: 4, PADLOCK_ZEN: 1})  # fmt: skip
-        lines = record_lines(save, level=3)
-        self.assertEqual(lines[0], "Padlock: 5 opened, fastest: Zen 0:50, Hardcore 1:01")
-        self.assertEqual(lines[1], "Chest: none opened yet")
-        self.assertEqual(lines[2], "Door: opens at arcanist level 6")
+        lines = record_lines(save)
+        self.assertEqual(lines[0], "Trinket: none opened yet")
+        self.assertEqual(lines[1], "Padlock: 5 opened, fastest: Zen 0:50, Hardcore 1:01")
+        self.assertEqual(lines[2], "Coffer: none opened yet")
+        self.assertEqual(lines[3], "Chest: opens after 5 more coffers")
+        self.assertEqual(lines[4], "Strongbox: opens after 8 more chests")
         self.assertEqual(lines[-1], "Locks opened in all: 5")
 
 
@@ -121,9 +128,8 @@ class KeeperTests(unittest.TestCase):
         self.keeper = Keeper(self.path, DARK, self.told.append, changed)
 
     def test_it_gives_the_screens_the_arcanist_the_size_and_the_fastest(self) -> None:
-        arcanist = self.keeper.player(SPEC)
-        self.assertEqual((arcanist.level, arcanist.opened), (1, frozenset()))
-        self.assertEqual(self.keeper.variant(SPEC), PADLOCK_STANDARD, "Standard first")
+        self.assertEqual(self.keeper.player(SPEC).clears, {})
+        self.assertEqual(self.keeper.variant(SPEC), "trinket.standard", "the smallest, Standard")
         records = self.keeper.records(SPEC, PADLOCK)
         self.assertIsNone(records.best)
         self.assertEqual(record_text(records, 0), "–")
@@ -146,8 +152,7 @@ class KeeperTests(unittest.TestCase):
         self.assertIn("level 2", said)
         self.assertEqual(self.changes, 1)
         self.assertEqual(times(read(self.path)), {PADLOCK: 12_000})
-        arcanist = self.keeper.player(SPEC)
-        self.assertEqual((arcanist.level, arcanist.opened), (2, frozenset({PADLOCK})))
+        self.assertEqual(self.keeper.player(SPEC).clears, {PADLOCK: 1})
         best = self.keeper.records(SPEC, PADLOCK).best
         self.assertEqual(best.seconds if best is not None else None, 12.0)
         self.assertEqual(note(self.keeper.save, PADLOCK, finished(20)).place, 2, "its 2nd fastest")

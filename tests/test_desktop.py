@@ -19,13 +19,12 @@ except ImportError:  # the desktop is optional
 
 from records_help import book, times
 
-from magicallocks import levels
-from magicallocks.lock import Lock, Size
+from magicallocks.lock import Closed, Lock, Size
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.progress import xp_for
 from magicallocks.save import NAME, Save, read, store
 
-PADLOCK = f"{Size.PADLOCK.key}.standard"  # where a new arcanist starts
+PADLOCK = f"{Size.PADLOCK.key}.standard"  # picked last, and opened once
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -37,7 +36,8 @@ class WindowTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
-        store(self.path, Save(xp=xp_for(2) + 1, records=book({PADLOCK: 75_000})))
+        store(self.path, Save(xp=xp_for(2) + 1, size=PADLOCK, records=book({PADLOCK: 75_000}),
+                              opened={PADLOCK: 1}))  # fmt: skip
         self.window = LocksWindow(self.path, seed=1)
         self.addCleanup(self.window.close)
         self.window.show()
@@ -105,19 +105,18 @@ class WindowTests(unittest.TestCase):
         self.assertIsNot(view.game, game)
         self.assertFalse(view.game.over)  # type: ignore[union-attr]
 
-    @mock.patch.object(levels, "ALL_OPEN", False)
     def test_a_size_is_remembered_and_a_closed_one_says_so(self) -> None:
         self.page.pick(Size.DOOR.key)
         self.assertEqual(read(self.path).size, Size.DOOR.key)
         game = self.page.view.game
         assert isinstance(game, Lock)
-        self.assertEqual(game.closed_until, 6)
+        self.assertEqual(game.closed, Closed(Size.STRONGBOX, 8))
         self.assertEqual(self.page.bar.best.text(), "–")
 
     def test_locks_and_the_theme(self) -> None:
         with mock.patch.object(QMessageBox, "exec", return_value=0):
             box = self.window.show_locks()
-        self.assertIn("Padlock: 0 opened, fastest: Standard 1:15", box.text())
+        self.assertIn("Padlock: 1 opened, fastest: Standard 1:15", box.text())
         self.assertEqual(self.window.theme.text(), "Light")
         self.window.theme.click()
         self.assertIs(self.window.keeper.colours, LIGHT)

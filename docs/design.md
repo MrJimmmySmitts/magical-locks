@@ -69,7 +69,7 @@ solved sectors and that patch (`set_traps` with `known_open` and `known_traps`, 
 reasoner starting from them). Until it's dealt, a solved stone's number that counts
 some of the stones waiting isn't shown, since the traps it would count aren't there
 yet, and chording waits too. A note over the stone where the trap went off says how
-many lives are left; the clock runs on. A lock of one sector (the five smaller sizes)
+many lives are left; the clock runs on. A lock of one sector (the eight smaller sizes)
 starts again from nothing, as no sector of it is solved until the lock is open.
 
 The records are kept for each size in each mode. Hardcore keeps the keys every lock was
@@ -77,26 +77,37 @@ counted under before there were modes (`beginner`), so records from before carry
 as Hardcore's; Standard and Zen add theirs (`beginner.standard`, `beginner.zen`). A
 size opened in any mode stays open. Zen earns half the experience (at least 1).
 
-## Eight sizes
+## Twelve sizes, opened by clearing the one before
 
-| Size | Key | Stones | Traps | Opens at arcanist level |
+| Size | Key | Stones | Traps | Open this many to open the next |
 | --- | --- | --- | --- | --- |
-| Padlock | `beginner` | 9 by 9 | 10 | 1 |
-| Chest | `intermediate` | 16 by 16 | 40 | 3 |
-| Door | `expert` | 30 by 16 | 99 | 6 |
-| Vault | `vault` | 30 by 24 | 150 | 8 |
-| Sanctum | `sanctum` | 48 by 32 | 320 | 10 |
+| Trinket | `trinket` | 6 by 6 | 4 | 3 |
+| Padlock | `beginner` | 9 by 9 | 10 | 5 |
+| Coffer | `coffer` | 12 by 12 | 20 | 5 |
+| Chest | `intermediate` | 16 by 16 | 40 | 8 |
+| Strongbox | `strongbox` | 22 by 16 | 64 | 8 |
+| Door | `expert` | 30 by 16 | 99 | 10 |
+| Vault | `vault` | 30 by 24 | 150 | 10 |
+| Reliquary | `reliquary` | 36 by 28 | 210 | 10 |
+| Sanctum | `sanctum` | 48 by 32 | 320 | 12 |
 | Citadel | `citadel` | 64 by 48 | 640 | 12 |
 | Labyrinth | `labyrinth` | 96 by 64 | 1,280 | 15 |
-| Archive | `archive` | 128 by 96 | 2,560 | 20 |
+| Archive | `archive` | 128 by 96 | 2,560 | – |
 
-The first three are the original's difficulties, and keep their keys, so records kept
-under them carry on. The rest are new, about as thick with traps as the door (a
-little over one stone in five). An archive is twelve thousand stones: an evening's
-play, made of 48 sectors, each a puzzle of its own.
+Progress went too fast, above all for new players, so the ladder has small steps and
+asks for practice on each: the trinket is open from the start, and each size after it
+opens once the size before it has been opened that many times, in any mode (98 locks
+from the trinket to the archive). The trap density climbs with the size, from one stone
+in nine to the door's one in five, and stays about there beyond. A size opened once
+stays open, so a player who opened a size under the old rule, when levels opened
+sizes, keeps it.
 
-While the game is being tried out, every size is open whatever the level
-(`levels.ALL_OPEN`); turning it off brings the levels back.
+The padlock, the chest and the door are the original's difficulties, and keep their
+keys, so records kept under them carry on; no size's key ever changes. An archive is
+twelve thousand stones: an evening's play, made of 48 sectors, each a puzzle of its own.
+A new arcanist starts at the trinket.
+
+While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
 
 ## Sectors
 
@@ -112,16 +123,18 @@ lock. Solved sectors are what a reset keeps.
 
 ## The arcanist
 
-Each lock opened earns experience by its size: 1 for a padlock, 3 for a chest, 8 for a
-door, 15 for a vault, 30 for a sanctum, 60 for a citadel, 120 for a labyrinth and 240
-for an archive, half that in Zen; a lock that stays shut earns nothing. Level 2 takes
-3 experience and each level 3 more than the last (3, 9, 18, 30, ...), up to level 20
-(570), at which every size is open.
+Each lock opened earns experience by its size: 1 for a trinket or a padlock, 2 for a
+coffer, 3 for a chest, 5 for a strongbox, 8 for a door, 15 for a vault, 22 for a
+reliquary, 30 for a sanctum, 60 for a citadel, 120 for a labyrinth and 240 for an
+archive, half that in Zen; a lock that stays shut earns nothing. Level 2 takes 3
+experience and each level 3 more than the last (3, 9, 18, 30, ...), up to level 20
+(570). The level is a measure of how far the arcanist has come; it opens nothing.
 
-A lock the arcanist can't open yet is **closed**: it shows its face with the level it
-opens at, and touches do nothing. A size opened once stays open whatever the level, so
-nothing played is taken away (in Number Go Up, where the character's level stands in
-for the arcanist's, a size the player has won before stays open).
+A lock the arcanist can't open yet is **closed**: it shows its face with what opens
+it ("Open 3 more padlocks first"), and touches do nothing. Locks shows every size's
+count, and what the closed ones need. The opening that opens the next size says so
+("The coffer can be opened now."). In Number Go Up, the games won it keeps stand in
+for the save's count.
 
 ## The look
 

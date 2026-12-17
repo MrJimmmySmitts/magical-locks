@@ -19,7 +19,7 @@ from magicallocks.lock import Lock, Size
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.save import NAME, Save, read, store
 
-PADLOCK = f"{Size.PADLOCK.key}.standard"  # where a new arcanist starts
+PADLOCK = f"{Size.PADLOCK.key}.standard"  # picked last, and opened once
 
 
 def stand_in(light: bool = False) -> mock.MagicMock:
@@ -36,7 +36,8 @@ class PhoneTests(unittest.TestCase):
         self._dir = tempfile.TemporaryDirectory()
         self.addCleanup(self._dir.cleanup)
         self.path = Path(self._dir.name) / NAME
-        store(self.path, Save(xp=4, records=book({PADLOCK: 90_000})))
+        store(self.path, Save(xp=4, size=PADLOCK, records=book({PADLOCK: 90_000}),
+                              opened={PADLOCK: 1}))  # fmt: skip
         self.page = stand_in()
         self.screen = build(self.page, self.path, seed=1)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0
@@ -68,7 +69,7 @@ class PhoneTests(unittest.TestCase):
             if cell not in game.traps:
                 game.dissipate(cell)
         self.screen.frame(1 / 60)
-        self.assertEqual(read(self.path).opened, {PADLOCK: 1})
+        self.assertEqual(read(self.path).opened, {PADLOCK: 2}, "one more")
         shown = [call.args[0] for call in self.page.show_dialog.call_args_list]
         self.assertTrue(any(isinstance(said, ft.SnackBar) for said in shown), "said")
         self.assertIsInstance(shown[-1], ft.AlertDialog, "then the records pop up")

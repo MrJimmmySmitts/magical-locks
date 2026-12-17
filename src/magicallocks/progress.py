@@ -4,22 +4,27 @@ Each lock opened earns experience by its size (:data:`XP`), so a bigger lock
 teaches more; a lock opened in Zen, where traps cost nothing, earns half
 (:func:`xp_earned`); a lock that stays shut earns nothing. Levels come from experience
 alone: level ``n`` takes :func:`xp_for` it, each level a little further than
-the last, up to the level that opens the sanctum (:data:`TOP`).
+the last, up to :data:`TOP`. The level is the arcanist's own measure of how far
+they've come; the locks opened, not the level, open bigger sizes
+(:mod:`magicallocks.levels`).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from magicallocks.levels import OPENS
 from magicallocks.lock import Size
 from magicallocks.modes import Mode
 
 XP = {
+    Size.TRINKET: 1,
     Size.PADLOCK: 1,
+    Size.COFFER: 2,
     Size.CHEST: 3,
+    Size.STRONGBOX: 5,
     Size.DOOR: 8,
     Size.VAULT: 15,
+    Size.RELIQUARY: 22,
     Size.SANCTUM: 30,
     Size.CITADEL: 60,
     Size.LABYRINTH: 120,
@@ -27,8 +32,8 @@ XP = {
 }
 """The experience opening a lock of each size earns (in Standard or Hardcore)."""
 STEP = 3  # level 2 takes 3, level 3 6 more, level 4 9 more, ...
-TOP = max(OPENS.values())
-"""The highest level: every size open (more would change nothing)."""
+TOP = 20
+"""The highest level."""
 
 
 def xp_earned(size: Size, mode: Mode) -> int:

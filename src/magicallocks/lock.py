@@ -24,9 +24,9 @@ As in the original:
 
 What's new:
 
-* **Eight sizes** (:class:`Size`): the padlock, the chest and the door are the
-  original's three difficulties; the vault, the sanctum, the citadel, the
-  labyrinth and the archive are bigger.
+* **Twelve sizes** (:class:`Size`), from the trinket to the archive: the padlock,
+  the chest and the door are the original's three difficulties; the rest go
+  between and beyond them, so each step up is a small one.
 * **Sectors.** Every lock is in sectors (:mod:`magicallocks.sectors`): the big
   ones in squares a chest's size, the rest a single sector the size of the lock.
   One with every safe stone dissipated is solved, its traps shown and sealed,
@@ -41,8 +41,9 @@ What's new:
   edges, which count the traps not yet dealt, aren't shown (:meth:`Lock.told`).
   The clock runs on. In Standard, the last life spent ends the lock.
 
-A lock the arcanist can't open yet (:mod:`magicallocks.levels`) is *closed*:
-it says at which level it opens, and touches do nothing.
+A lock the arcanist can't open yet (:mod:`magicallocks.levels`) is *closed*
+(:class:`Closed`): it says how many more of the size before it to open, and
+touches do nothing.
 
 The score kept is the number of stones dissipated; the record is the fastest
 opening of each size, in each mode.
@@ -68,16 +69,22 @@ NEWS_STEPS = 3 * STEPS_A_SECOND  # how long a note over the lock shows
 class Size(Enum):
     """A lock's size: (key, name, columns, rows, traps, sector side; 0: a single sector).
 
-    The first three keep the original's difficulty keys, so records kept under
-    them (by an app that had the original) carry on. The big ones' sectors are
-    each a chest's size, so each is a puzzle of its own; they all have about as
-    many traps to a stone as the door.
+    Smallest first, each opened by clearing the one before it
+    (:mod:`magicallocks.levels`). The padlock, the chest and the door keep the
+    original's difficulty keys, so records kept under them (by an app that had the
+    original) carry on; every size's key stays as it is, for the same reason. The
+    trap density climbs from about one stone in nine to the door's one in five; the
+    big ones' sectors are each a chest's size, so each is a puzzle of its own.
     """
 
+    TRINKET = ("trinket", "Trinket", 6, 6, 4, 0)
     PADLOCK = ("beginner", "Padlock", 9, 9, 10, 0)
+    COFFER = ("coffer", "Coffer", 12, 12, 20, 0)
     CHEST = ("intermediate", "Chest", 16, 16, 40, 0)
+    STRONGBOX = ("strongbox", "Strongbox", 22, 16, 64, 0)
     DOOR = ("expert", "Door", 30, 16, 99, 0)
     VAULT = ("vault", "Vault", 30, 24, 150, 0)
+    RELIQUARY = ("reliquary", "Reliquary", 36, 28, 210, 0)
     SANCTUM = ("sanctum", "Sanctum", 48, 32, 320, 16)
     CITADEL = ("citadel", "Citadel", 64, 48, 640, 16)
     LABYRINTH = ("labyrinth", "Labyrinth", 96, 64, 1280, 16)
@@ -94,6 +101,20 @@ class Size(Enum):
         self.traps = traps
         self.sector = sector
 
+    @property
+    def plural(self) -> str:
+        """Return more than one, in lower case: ``padlocks``, ``strongboxes``, ``reliquaries``."""
+        name = self.label.lower()
+        if name.endswith("x"):
+            return f"{name}es"
+        if name.endswith("y"):
+            return f"{name[:-1]}ies"
+        return f"{name}s"
+
+    def named(self, count: int) -> str:
+        """Return the size's name for ``count`` of it, in lower case: ``padlock``, ``padlocks``."""
+        return self.label.lower() if count == 1 else self.plural
+
     @classmethod
     def from_key(cls, key: object) -> Size:
         """Return the size stored as ``key`` (the padlock if there's none)."""
@@ -102,6 +123,14 @@ class Size(Enum):
 
 SIZES = tuple((size.key, size.label) for size in Size)
 """(key, name) for each size, smallest first: the game's variants."""
+
+
+@dataclass(frozen=True)
+class Closed:
+    """Why a lock can't be opened yet: ``more`` of the size ``before`` it to open first."""
+
+    before: Size
+    more: int
 
 
 @dataclass(frozen=True)
@@ -117,14 +146,14 @@ class News:
 class Lock(ArcadeGame):
     """One magical lock of a :class:`Size` in a :class:`Mode`.
 
-    ``closed_until`` is the level that opens it (``None``: it can be opened).
+    ``closed`` says what opens it (``None``: it can be opened).
     """
 
     def __init__(
         self,
         seed: int,
         size: Size = Size.PADLOCK,
-        closed_until: int | None = None,
+        closed: Closed | None = None,
         mode: Mode = Mode.HARDCORE,
     ) -> None:
         """Start a quiet lock (its traps are dealt on the first touch)."""
@@ -132,7 +161,7 @@ class Lock(ArcadeGame):
         self.size = size
         self.mode = mode
         self.lives = mode.lives  # left (None: they never run out)
-        self.closed_until = closed_until  # None: the arcanist can open it
+        self.closed = closed  # None: the arcanist can open it
         self.width = float(size.columns)
         self.height = float(size.rows)
         self.traps: frozenset[Cell] = frozenset()
@@ -191,7 +220,7 @@ class Lock(ArcadeGame):
         """
         return (
             len(self.dissipated), frozenset(self.seals), self.traps, self.to_deal, self.sprung,
-            self.over, self.won, len(self.solved), self.news, self.closed_until, self.lives,
+            self.over, self.won, len(self.solved), self.news, self.closed, self.lives,
         )  # fmt: skip
 
     def revealed(self, cell: Cell) -> bool:
@@ -245,7 +274,7 @@ class Lock(ArcadeGame):
         Before the traps are dealt, either button dissipates: that touch opens.
         """
         cell = (int(x), int(y))
-        if self.closed_until is not None:
+        if self.closed is not None:
             return
         if not (0 <= cell[0] < self.size.columns and 0 <= cell[1] < self.size.rows):
             return

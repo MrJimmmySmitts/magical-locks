@@ -4,7 +4,7 @@ Stones still charged glow faintly violet; dissipated ones are flat, showing
 the energy around them in each number's own colour, as in the original (1
 blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
-crossed out. A lock that isn't open yet says at which level it opens.
+crossed out. A lock that isn't open yet says what opens it.
 
 The lock is set in a rim (:func:`draw_rim`), a band of tarnished gold round its
 face, so its edge is plain however far the view is moved past it: beyond the rim
@@ -32,7 +32,7 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
-from magicallocks.lock import Cell, Lock, News
+from magicallocks.lock import Cell, Closed, Lock, News
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -226,8 +226,8 @@ def _draw_overlays(sketch: Sketch, game: Lock) -> None:
     news = game.news
     if news is not None:
         _draw_news(sketch, game, news)
-    if game.closed_until is not None:
-        _draw_closed(sketch, game, game.closed_until)
+    if game.closed is not None:
+        _draw_closed(sketch, game, game.closed)
 
 
 def news_text(news: News) -> str:
@@ -287,7 +287,12 @@ def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:
         sketch.circle(middle, FLARE, line=colours.on_primary)
 
 
-def _draw_closed(sketch: Sketch, game: Lock, level: int) -> None:
+def closed_words(shut: Closed) -> str:
+    """Return what a closed lock says opens it, such as ``Open 3 more padlocks first``."""
+    return f"Open {shut.more} more {shut.before.named(shut.more)} first"
+
+
+def _draw_closed(sketch: Sketch, game: Lock, shut: Closed) -> None:
     colours = sketch.colours
     height = 3 * CLOSED_TEXT + 1
     top = (game.height - height) / 2
@@ -298,7 +303,7 @@ def _draw_closed(sketch: Sketch, game: Lock, level: int) -> None:
     name = f"The {game.size.label.lower()} won't open yet"
     sketch.text(middle, top + 0.5 + CLOSED_TEXT, name, colour=colours.text, points=points,
                 bold=True)  # fmt: skip
-    opens = f"It opens at arcanist level {level}"
+    opens = closed_words(shut)
     sketch.text(middle, top + 0.5 + 2.2 * CLOSED_TEXT, opens, colour=colours.muted,
                 points=points)  # fmt: skip
 

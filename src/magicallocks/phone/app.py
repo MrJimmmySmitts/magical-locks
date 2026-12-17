@@ -55,7 +55,7 @@ class PhoneHost(Keeper):
 
     def show_locks(self) -> ft.AlertDialog:
         """Pop up the locks opened and the fastest times; return the pop-up."""
-        return show_help(self.page, "Locks", record_lines(self.save, self.progress.level))
+        return show_help(self.page, "Locks", record_lines(self.save))
 
 
 def build(page: ft.Page, path: Path | None = None, seed: int | None = None) -> GameScreen:

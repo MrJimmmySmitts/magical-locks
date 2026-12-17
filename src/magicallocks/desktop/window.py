@@ -76,7 +76,7 @@ class LocksWindow(QMainWindow):
         """Show the locks opened and the fastest times, until OK; return the box."""
         box = QMessageBox(self)
         box.setWindowTitle("Locks")
-        box.setText("\n".join(record_lines(self.keeper.save, self.keeper.progress.level)))
+        box.setText("\n".join(record_lines(self.keeper.save)))
         box.exec()
         return box
 
