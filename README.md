@@ -37,7 +37,7 @@ quits. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you
 past its edge until the edge is in the middle of the screen, and a gold rim shows where
 the lock ends. A lock that fits the screen at a size to tap doesn't zoom at all. Map (or
 M) shows the whole lock: tap a place to go there. A lock that isn't open yet says what
-opens it in the banner over the play.
+opens it in the banner over the play, and has a lock by its name in the list of sizes.
 
 Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android.

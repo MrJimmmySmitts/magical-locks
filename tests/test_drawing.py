@@ -123,6 +123,17 @@ class DrawingTests(unittest.TestCase):
                          "The reliquary won't open yet. Open 1 more vault first.")  # fmt: skip
         self.assertEqual(closed_note(Lock(1, Size.TRINKET)), "", "an open lock says nothing")
 
+    def test_the_size_list_has_a_lock_by_each_size_not_yet_open(self) -> None:
+        from arcadeshell.spec import shut_variants
+
+        from magicallocks.arcanist import Arcanist
+
+        new = shut_variants(SPEC, Arcanist(), "trinket.standard")
+        self.assertEqual(new, frozenset(size.key for size in Size) - {"trinket"},
+                         "the tutorial and the trinket open")  # fmt: skip
+        won = shut_variants(SPEC, Arcanist({"trinket.zen": 3}), "trinket.standard")
+        self.assertNotIn("beginner", won, "three trinkets open the padlock")
+
     def test_only_the_stones_in_sight_are_drawn(self) -> None:
         sketch = Recorder(seen=(2.5, 3.0, 5.0, 4.9))
         draw(sketch, Lock(1, Size.ARCHIVE))  # type: ignore[arg-type]

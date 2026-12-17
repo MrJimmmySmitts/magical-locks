@@ -53,6 +53,11 @@ def closed_note(game: Lock) -> str:
     return f"The {game.size.label.lower()} won't open yet. Open {more} first."
 
 
+def is_closed(game: Lock) -> bool:
+    """Return whether ``game`` won't open yet (the size list puts a lock by its name)."""
+    return game.closed is not None
+
+
 def arcanist_text(progress: Progress) -> str:
     """Return the arcanist's level and how far into the next, such as ``Arcanist 3 · 4/9 XP``."""
     if progress.top:
