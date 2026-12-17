@@ -15,7 +15,7 @@ from magicallocks.drawing.guided import draw
 from magicallocks.drawing.lock import RIM, lives_text, overview, traps_left
 from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
-from magicallocks.lock import SIZES, Lock
+from magicallocks.lock import SIZES
 from magicallocks.modes import MODES
 from magicallocks.words import closed_note, is_closed
 
@@ -68,6 +68,6 @@ SPEC = GameSpec(
     says=closed_note,  # (a closed lock, in the banner: readable at any zoom)
     shut=is_closed,  # (a lock by a closed size's name in the list)
     overview=overview,
-    look=Lock.look,
+    look=lambda game: game.look(),  # (its own: a lesson's step shows too)
 )
 """The lessons, then the locks smallest first, in Standard first."""

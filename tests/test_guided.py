@@ -160,10 +160,11 @@ class GuidedLockTests(unittest.TestCase):
         self.assertNotIn(TRAP, game.seals)
 
     def test_what_it_looks_like_changes_with_its_step(self) -> None:
+        assert SPEC.look is not None
         game = GuidedLock(1, TUTORIAL)
-        before = game.look()
+        before = SPEC.look(game)  # (as the screens ask: the phone redraws only when it changes)
         game.point(4.0, 11.0)
-        self.assertNotEqual(game.look(), before)
+        self.assertNotEqual(SPEC.look(game), before)
 
 
 class ListedTests(unittest.TestCase):
