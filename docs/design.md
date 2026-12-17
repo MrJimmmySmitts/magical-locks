@@ -175,7 +175,10 @@ player only found it by finding they couldn't drag any further. So the lock is s
 a rim of tarnished gold, unlike any stone and the screen behind, and the view moves
 past the edge until it's in the middle of the screen, so the stones along it can be
 brought to the middle as any others can (a lock that fits the screen one way stays
-in the middle that way). Only the stones in sight are drawn, and with
+in the middle that way). A lock that fits whole at a size to tap (the trinket and the
+tutorial on a phone) doesn't zoom or move at all: there's nothing better to zoom to. A
+closed lock says what opens it in the banner over the play (the spec's `says`), not on
+the stones, so it reads the same at any zoom and on any size of lock. Only the stones in sight are drawn, and with
 more than a whole sanctum's worth in sight they're drawn as the map draws them: each
 run of alike stones in a row as one box, the gaps as lines, the numbers and seals
 only while they're big enough to read. An archive's opening view on the computer

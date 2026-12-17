@@ -4,7 +4,8 @@ Stones still charged glow faintly violet; dissipated ones are flat, showing
 the energy around them in each number's own colour, as in the original (1
 blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
-crossed out. A lock that isn't open yet says what opens it.
+crossed out. (A lock that isn't open yet says what opens it in the banner over the
+play: :func:`magicallocks.words.closed_note`.)
 
 The lock is set in a rim (:func:`draw_rim`), a band of tarnished gold round its
 face, so its edge is plain however far the view is moved past it: beyond the rim
@@ -32,7 +33,7 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
-from magicallocks.lock import Cell, Closed, Lock, News
+from magicallocks.lock import Cell, Lock, News
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -43,7 +44,6 @@ BORDER = 0.75  # round the map, in stones
 GLOW = 0.22  # how much violet goes into a charged stone
 TRAP = 0.22  # a trap's radius, in stones
 FLARE = 0.46  # the ring round the trap that went off
-CLOSED_TEXT = 0.6  # what a closed lock says, in stones
 NEWS_TEXT = 0.6  # a solved sector's note, in stones
 NEWS_WIDTH = 9.0  # its band, in stones
 SECTOR_LINE = 2.0  # where sectors meet, in pixels
@@ -235,8 +235,6 @@ def _draw_overlays(sketch: Sketch, game: Lock) -> None:
     news = game.news
     if news is not None:
         _draw_news(sketch, game, news)
-    if game.closed is not None:
-        _draw_closed(sketch, game, game.closed)
 
 
 def news_text(news: News) -> str:
@@ -294,27 +292,6 @@ def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:
     sketch.circle(middle, TRAP, fill=colours.on_primary if went_off else colours.purple)
     if went_off:
         sketch.circle(middle, FLARE, line=colours.on_primary)
-
-
-def closed_words(shut: Closed) -> str:
-    """Return what a closed lock says opens it, such as ``Open 3 more padlocks first``."""
-    return f"Open {shut.more} more {shut.before.named(shut.more)} first"
-
-
-def _draw_closed(sketch: Sketch, game: Lock, shut: Closed) -> None:
-    colours = sketch.colours
-    height = 3 * CLOSED_TEXT + 1
-    top = (game.height - height) / 2
-    sketch.box(1, top, game.width - 2, height, fill=colours.surface, line=colours.border,
-               radius=0.4)  # fmt: skip
-    points = sketch.points(CLOSED_TEXT)
-    middle = game.width / 2
-    name = f"The {game.size.label.lower()} won't open yet"
-    sketch.text(middle, top + 0.5 + CLOSED_TEXT, name, colour=colours.text, points=points,
-                bold=True)  # fmt: skip
-    opens = closed_words(shut)
-    sketch.text(middle, top + 0.5 + 2.2 * CLOSED_TEXT, opens, colour=colours.muted,
-                points=points)  # fmt: skip
 
 
 def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]) -> None:

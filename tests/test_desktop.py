@@ -111,6 +111,8 @@ class WindowTests(unittest.TestCase):
         game = self.page.view.game
         assert isinstance(game, Lock)
         self.assertEqual(game.closed, Closed(Size.STRONGBOX, 8))
+        said = "The door won't open yet. Open 8 more strongboxes first."
+        self.assertEqual(self.page.view.note(), said, "in the banner")
         self.assertEqual(self.page.bar.best.text(), "–")
 
     def test_locks_and_the_theme(self) -> None:

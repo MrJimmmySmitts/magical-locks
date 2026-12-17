@@ -8,7 +8,7 @@ from arcadeshell.spec import join_variant
 from magicallocks.arcanist import Arcanist
 from magicallocks.ledger import Finished, fastest
 from magicallocks.levels import closed
-from magicallocks.lock import Closed, Size
+from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import Save
@@ -37,6 +37,20 @@ def finished_text(done: Finished) -> str:
 def closed_text(shut: Closed) -> str:
     """Return what opens a closed size, such as ``opens after 3 more padlocks``."""
     return f"opens after {shut.more} more {shut.before.named(shut.more)}"
+
+
+def closed_note(game: Lock) -> str:
+    """Return what a closed lock says over the play, such as ``The coffer won't open yet...``.
+
+    It's the banner's (arcadeshell's ``says``), not drawn on the stones, so it's the
+    same size on screen however far the lock is zoomed and however big it is. An
+    open lock says nothing.
+    """
+    shut = game.closed
+    if shut is None:
+        return ""
+    more = f"{shut.more} more {shut.before.named(shut.more)}"
+    return f"The {game.size.label.lower()} won't open yet. Open {more} first."
 
 
 def arcanist_text(progress: Progress) -> str:
