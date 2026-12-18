@@ -18,15 +18,12 @@ from arcadeshell.spec import join_variant
 from recordkit.book import RecordBook
 
 from magicallocks.arcanist import Arcanist
-from magicallocks.finds import Kind
 from magicallocks.ledger import RANKING, board_key, note
 from magicallocks.lessons import LESSONS, lesson_of
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
-from magicallocks.vault import Vault
 from magicallocks.vaultkeep import VaultFiles
-from magicallocks.vaultwords import NOT_USED, SCRYING
 from magicallocks.words import finished_text
 
 if TYPE_CHECKING:
@@ -34,11 +31,6 @@ if TYPE_CHECKING:
     from arcadeshell.spec import GameSpec
     from recordkit.board import Board
     from sketchkit.palette import Palette
-
-
-def abandonable(game: ArcadeGame | None) -> bool:
-    """Return whether ``game`` is a vault in play, which the arcanist may abandon."""
-    return isinstance(game, Vault) and game.closed is None and not game.over
 
 
 class Keeper:
@@ -122,30 +114,6 @@ class Keeper:
         if new:
             self.save.relics.extend(new)
             store(self.path, self.save)
-
-    def use_charm(self, game: ArcadeGame | None, kind: Kind) -> str:
-        """Use a charm of ``kind`` in ``game``, if it's a vault in play; return what to say.
-
-        A ward or a heart says so over the stones when it's used (nothing to say
-        here); a scrying stone held up says to touch a stone.
-        """
-        if not isinstance(game, Vault) or not abandonable(game):
-            return ""
-        if kind is Kind.SCRY:
-            return SCRYING if game.hold_scrying() else NOT_USED[kind]
-        used = game.raise_ward() if kind is Kind.WARD else game.mend()
-        return "" if used else NOT_USED[kind]
-
-    def abandon_vault(self, game: ArcadeGame | None) -> bool:
-        """Abandon ``game``, if it's a vault in play: it's no longer kept, and its file goes.
-
-        Return whether it was one (a new game then begins a new vault).
-        """
-        if not isinstance(game, Vault) or not abandonable(game):
-            return False
-        game.forget()
-        self.vaults.forget(game.mode)
-        return True
 
     def prize_earned(self, spec: GameSpec[Any]) -> str | None:
         """Keep no prizes: on its own, the game has none (its spec earns none)."""

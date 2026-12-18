@@ -30,6 +30,10 @@ class VaultKeeping(Protocol):
         """Return the vault kept in ``mode`` (new, from ``seed``, if none), kept as it changes."""
         ...
 
+    def forget(self, mode: Mode) -> None:
+        """Let ``mode``'s kept vault go (abandoned): the next is a new one."""
+        ...
+
 
 @dataclass(frozen=True)
 class Arcanist:
