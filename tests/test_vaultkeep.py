@@ -55,6 +55,8 @@ class CadenceTests(unittest.TestCase):
         charged = next(c for c in vault.zone_cells(START) if c not in vault.dissipated)
         vault.point(charged[0] + 0.5, charged[1] + 0.5, alt=True)
         self.assertEqual(vault.traps_left, ZONE_TRAPS - 1)
+        vault.seals.add((0, 0))  # (a seal in another zone: not this one's)
+        self.assertEqual(vault.traps_left, ZONE_TRAPS - 1)
 
 
 class FileTests(unittest.TestCase):
