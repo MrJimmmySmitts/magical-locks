@@ -194,12 +194,12 @@ class PhoneTests(unittest.TestCase):
         self.assertTrue(self.host.vault.abandon.visible)
         self.host.remember_variant(self.screen.spec, "trinket.standard")
         self.assertFalse(self.host.vault.abandon.visible)
-        shut = self.folder / "shut"
-        shut.mkdir()
-        path = shut / NAME
-        store(path, Save(size=VAULT, taught=True))  # (no archive opened yet)
+        new = self.folder / "new"
+        new.mkdir()
+        path = new / NAME
+        store(path, Save(size=VAULT, taught=True))  # (nothing opened yet: it's open anyway)
         other = build(self.page, path, seed=1).host
-        self.assertFalse(other.vault.abandon.visible)  # type: ignore[attr-defined]
+        self.assertTrue(other.vault.abandon.visible)  # type: ignore[attr-defined]
 
     def test_it_asks_and_abandon_begins_a_new_vault(self) -> None:
         vault = self.screen.play.game

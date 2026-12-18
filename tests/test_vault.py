@@ -6,7 +6,7 @@ import unittest
 
 from magicallocks.drawing.lock import lives_text, news_text
 from magicallocks.levels import make_lock
-from magicallocks.lock import Closed, Size
+from magicallocks.lock import Size
 from magicallocks.modes import Mode
 from magicallocks.solver import Reasoner
 from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault, ZoneNews
@@ -44,15 +44,15 @@ class ShapeTests(unittest.TestCase):
         self.assertEqual(size.traps, ZONE_TRAPS * ZONES * ZONES)
         self.assertEqual(len(Vault(1).sectors), (ZONES * 4) ** 2, "sectors of 16, four a zone")
 
-    def test_one_archive_opens_it_and_it_is_made_as_a_vault(self) -> None:
+    def test_it_is_open_from_the_start_and_made_as_a_vault(self) -> None:
         from magicallocks.arcanist import Arcanist
 
-        shut = make_lock(1, "ancients.standard", Arcanist({"labyrinth": 1}))
-        self.assertIsInstance(shut, Vault)
-        self.assertEqual(shut.closed, Closed(Size.ARCHIVE, 1))
-        opened = make_lock(1, "ancients.zen", Arcanist({"archive.zen": 1}))
-        self.assertIsNone(opened.closed)
-        self.assertIs(opened.mode, Mode.ZEN)
+        new = make_lock(1, "ancients.standard", Arcanist())
+        self.assertIsInstance(new, Vault)
+        self.assertIsNone(new.closed, "no archive needed")
+        zen = make_lock(1, "ancients.zen", Arcanist())
+        self.assertIsNone(zen.closed)
+        self.assertIs(zen.mode, Mode.ZEN)
 
 
 class ZoneTests(unittest.TestCase):

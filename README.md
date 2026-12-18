@@ -5,8 +5,8 @@ rune stones, some hiding a trap: touch a stone to dissipate its energy, and the 
 shows is how many traps are round it. Seal the stones you're sure hide traps, and open
 the lock by dissipating every other stone, against the clock. Twelve sizes, from a
 six-by-six trinket to the archive (twelve thousand stones, solved a sector at a time):
-open a few of one size, in any mode, and the next one up opens. Beyond the archive is the
-**Vault of the Ancients**, a long game of 331,776 stones in 81 walled zones, uncovered from
+open a few of one size, in any mode, and the next one up opens. Open from the start, beside
+them, is the **Vault of the Ancients**, a long game of 331,776 stones in 81 walled zones, uncovered from
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Its sectors hide charms (a ward
 against a trap, a scrying stone that shows a sector's traps, a heart for a life more),

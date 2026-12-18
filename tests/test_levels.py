@@ -25,7 +25,7 @@ LADDER = [
     ("sanctum", "Sanctum", 48, 32, 320, 16, 12),
     ("citadel", "Citadel", 64, 48, 640, 16, 12),
     ("labyrinth", "Labyrinth", 96, 64, 1280, 16, 15),
-    ("archive", "Archive", 128, 96, 2560, 16, 1),
+    ("archive", "Archive", 128, 96, 2560, 16, None),
     ("ancients", "Vault of the Ancients", 576, 576, 66420, 16, None),
 ]
 """Every size, smallest first, with the clears that open the next: pinned by value, as
@@ -45,7 +45,7 @@ class LadderTests(unittest.TestCase):
             for size in Size
         ]  # fmt: skip
         self.assertEqual(sizes, LADDER)
-        self.assertEqual(sum(CLEARS.values()), 99, "about a hundred locks to the vault")
+        self.assertEqual(sum(CLEARS.values()), 98, "about a hundred locks to the archive")
 
     def test_each_size_is_a_little_more_crowded_with_traps(self) -> None:
         density = [size.traps / (size.columns * size.rows) for size in Size][:6]
@@ -92,9 +92,10 @@ class TryingOutTests(unittest.TestCase):
 
 
 class OpeningTests(unittest.TestCase):
-    def test_only_the_trinket_is_open_from_the_start(self) -> None:
+    def test_only_the_trinket_and_the_vault_are_open_from_the_start(self) -> None:
         new = Arcanist()
-        self.assertEqual([size for size in Size if closed(size, new) is None], [Size.TRINKET])
+        self.assertEqual([size for size in Size if closed(size, new) is None],
+                         [Size.TRINKET, Size.ANCIENTS])  # fmt: skip
         self.assertEqual(closed(Size.PADLOCK, new), Closed(Size.TRINKET, 3))
         self.assertEqual(closed(Size.ARCHIVE, new), Closed(Size.LABYRINTH, 15))
 
@@ -115,7 +116,7 @@ class OpeningTests(unittest.TestCase):
         self.assertIsNone(opened_by(Size.PADLOCK, 3, 4))
         self.assertIs(opened_by(Size.PADLOCK, 4, 5), Size.COFFER)
         self.assertIsNone(opened_by(Size.PADLOCK, 5, 6), "only once")
-        self.assertIs(opened_by(Size.ARCHIVE, 0, 1), Size.ANCIENTS, "one archive opens the vault")
+        self.assertIsNone(opened_by(Size.ARCHIVE, 0, 1), "the vault is open already")
         self.assertIsNone(opened_by(Size.ANCIENTS, 0, 1), "the last opens none")
 
     def test_making_a_lock_closes_one_the_arcanist_cant_open(self) -> None:

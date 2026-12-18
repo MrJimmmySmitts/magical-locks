@@ -88,7 +88,8 @@ class SaveTests(SaveTestCase):
         arcanist = Arcanist(save.opened)
         opens = [size for size in Size if closed(size, arcanist) is None]
         why = "the padlock's six open the coffer; the chest was opened before"
-        self.assertEqual(opens, [Size.TRINKET, Size.PADLOCK, Size.COFFER, Size.CHEST], why)
+        self.assertEqual(opens, [Size.TRINKET, Size.PADLOCK, Size.COFFER, Size.CHEST,
+                                 Size.ANCIENTS], why)  # fmt: skip
 
     def test_the_new_sizes_are_kept_in_each_mode(self) -> None:
         save = Save(size="reliquary.zen", opened={"trinket": 1, "coffer.standard": 2,
