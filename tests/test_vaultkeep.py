@@ -5,6 +5,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from magicallocks.arcanist import Arcanist
 from magicallocks.levels import make_lock
@@ -120,6 +121,7 @@ class FileTests(unittest.TestCase):
         files = VaultFiles(self.folder / "save.json", self.said.append)  # (a folder in a file)
         (self.folder / "save.json").write_text("{}", encoding="utf-8")
         vault = files.vault(3, Mode.STANDARD, None)
+        self.said.clear()  # (on Linux, reading it says so too)
         vault.kept()
         self.assertEqual(len(self.said), 1)
         self.assertIn("couldn't be kept", self.said[0])
@@ -134,6 +136,15 @@ class FileTests(unittest.TestCase):
         vaults = keeper.player(SPEC).vaults
         assert isinstance(vaults, VaultFiles)
         self.assertEqual(vaults.path(Mode.STANDARD), self.folder / "vault-standard.json")
+
+    def test_a_vault_that_cant_be_read_says_so_and_a_new_one_begins(self) -> None:
+        for error in (NotADirectoryError(20, "Not a directory"), PermissionError(13, "Denied")):
+            self.said.clear()
+            with mock.patch.object(Path, "stat", side_effect=error):
+                vault = self.files.vault(4, Mode.STANDARD, None)
+            self.assertEqual((vault.seed, vault.dissipated), (4, set()))
+            self.assertEqual(len(self.said), 1)
+            self.assertIn("couldn't be read", self.said[0])
 
     def test_make_lock_brings_back_the_arcanists_vault(self) -> None:
         vault = self.played(Mode.ZEN)

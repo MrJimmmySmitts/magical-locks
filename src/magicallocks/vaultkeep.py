@@ -6,8 +6,9 @@ vault never costs the arcanist their records. It's written whole each time the
 vault hands itself over (:class:`~magicallocks.vault.Vault`), as
 :mod:`magicallocks.vaultform` writes it, and checked when read: a file too big,
 not JSON, or not a vault that adds up is put aside (``.damaged``), never deleted,
-and a new vault is started, saying why. Once a vault opens, its file goes: the
-next is a new vault, as it is when the arcanist abandons one (:meth:`VaultFiles.forget`).
+and a new vault is started, saying why (as it is when the file can't be read at
+all). Once a vault opens, its file goes: the next is a new vault, as it is when the
+arcanist abandons one (:meth:`VaultFiles.forget`).
 
 A vault not yet open to the arcanist isn't read or kept.
 """
@@ -56,7 +57,11 @@ class VaultFiles:
                 written.update(data.get("zones", {}))
             return vault
 
-        found, why = jsonfile.load(path, read, lambda: None, MOST_BYTES)
+        try:
+            found, why = jsonfile.load(path, read, lambda: None, MOST_BYTES)
+        except OSError as error:  # (such as a file where its folder should be)
+            self.tell(f"The kept vault couldn't be read ({error.strerror or error}).")
+            return Vault(seed, None, mode, keep)
         if why:
             self.tell(f"The kept vault was damaged ({why}), so a new one begins.")
         return found if found is not None else Vault(seed, None, mode, keep)
