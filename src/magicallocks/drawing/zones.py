@@ -5,7 +5,8 @@ them go the zones' walls, a band of the rim's tarnished gold (so a zone reads as
 a chamber of its own, which its numbers are), a cleared zone ringed in gold, and
 each zone still covered as a slab over its stones, named so while it can be read (a
 sealed one, waiting for its key, tinted violet), and a zone with a ward raised ringed
-in the primary colour.
+in the primary colour. The guardians and runes are marked over the stones
+(:mod:`magicallocks.drawing.marks`).
 The map (:func:`overview`) shows the same, small.
 """
 
@@ -15,6 +16,7 @@ from sketchkit.palette import mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing import lock as plain
+from magicallocks.drawing.marks import draw_marks
 from magicallocks.lock import Lock
 from magicallocks.vault import ZONE, ZONES, Vault, Zone
 
@@ -51,7 +53,8 @@ def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> Non
     fill, line = plain.rim_colours(colours)
     slab = mix(fill, colours.bg, COVER)
     points = sketch.points(COVERED_TEXT)
-    for zone in _zones_in_sight(sketch):
+    in_sight = _zones_in_sight(sketch)
+    for zone in in_sight:
         left, top = zone[0] * ZONE, zone[1] * ZONE
         if game.is_covered(zone):
             sealed = game.hoard.sealed(zone)
@@ -69,6 +72,7 @@ def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> Non
             inset = wall
             sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
                        line=colours.amber)  # fmt: skip
+    draw_marks(sketch, game, in_sight, words=words)
     side = ZONE * ZONES
     for at in range(ZONE, side, ZONE):  # (boxes, so a wall is as thick as the stones are big)
         sketch.box(at - wall / 2, 0, wall, side, fill=line)

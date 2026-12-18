@@ -31,7 +31,9 @@ from savekit.check import DamagedError
 from magicallocks.finds import CHARMS, Kind
 from magicallocks.lock import Closed
 from magicallocks.modes import Mode
+from magicallocks.runes import Rule
 from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault, Zone
+from magicallocks.vaultclocks import TIMED_STEPS
 from magicallocks.vaultmap import SIDE, Sector
 
 VERSION = 2
@@ -84,6 +86,8 @@ def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, An
         "found": sorted([list(sector) for sector in vault.hoard.found]),
         "charms": {kind.value: count for kind, count in vault.hoard.charms.items()},
         "warded": sorted([list(zone) for zone in vault.hoard.warded]),
+        "earned": vault.hoard.earned,
+        "clocks": sorted([*sector, due - vault.ticks] for sector, due in vault.clocks.due.items()),
         "zones": dict(zones),
     }
 
@@ -137,6 +141,7 @@ def from_form(
         stones = vault.sectors.cells(sector)
         if all(cell in vault.dissipated or cell in vault.traps for cell in stones):
             vault.solved.add(sector)
+    _restore_clocks(vault, data)  # (after the sectors solved: none of theirs may run)
     return vault
 
 
@@ -153,15 +158,32 @@ def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
             raise DamagedError("a find is said found where there's none")
         hoard.found.add(sector)
     hoard.warded = {_pair(item) for item in check.items(data, "warded", ZONES * ZONES)}
+    hoard.earned = check.whole(data.get("earned", 0), "earned", len(finds))
     charms = data.get("charms", {})
     if not isinstance(charms, Mapping) or set(charms) - {kind.value for kind in CHARMS}:
         raise DamagedError("charms isn't a table of the charms")
     for kind in CHARMS:
         hoard.charms[kind] = check.whole(charms.get(kind.value, 0), "charms", len(finds))
-        found = sum(1 for sector in hoard.found if finds[sector].kind is kind)
+        found = sum(1 for s in hoard.found if finds[s].kind is kind) + hoard.earned_of(kind)
         raised = len(hoard.warded) if kind is Kind.WARD else 0
         if hoard.charms[kind] + raised > found:
             raise DamagedError(f"more {kind.value} charms than were found")
+
+
+def _restore_clocks(vault: Vault, data: Mapping[str, Any]) -> None:
+    """Start again the timed sectors' clocks that were running, with the time they had left.
+
+    Each must be a timed sector not solved, with no more time left than a clock gives.
+    """
+    rules = vault.hoard.layout.rules
+    for item in check.items(data, "clocks", len(rules)):
+        if not isinstance(item, list) or len(item) != 3:  # (across, down, steps left)
+            raise DamagedError("a clock isn't a sector and its time")
+        sector = _sector(item[:2])
+        if rules.get(sector) is not Rule.TIMED or sector in vault.solved:
+            raise DamagedError("a clock runs where there's no timed sector to solve")
+        steps = check.whole(item[2], "a clock's time", TIMED_STEPS)
+        vault.clocks.start(sector, vault.ticks, steps)
 
 
 def _sector(item: object) -> Sector:

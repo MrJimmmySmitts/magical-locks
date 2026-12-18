@@ -19,6 +19,7 @@ from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES
 from magicallocks.modes import MODES
+from magicallocks.runes import RULES, TELLS
 from magicallocks.words import closed_note, is_closed
 
 CONTROLS = (
@@ -41,6 +42,9 @@ TOUCH_HELP = (
     "The sanctum and bigger are in sectors: clear one and its traps are shown and sealed.",
     "The Vault of the Ancients is a long game in walled zones: clear a zone to uncover the"
     " zones beside it. Each zone has its own lives; lose them and only that zone starts again.",
+    "In the vault, a sector outlined in red is a Guardian: more traps, and a relic or charm"
+    " when it's solved. One outlined in violet has a rune:",
+    *(TELLS[rule] for rule in RULES),
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",

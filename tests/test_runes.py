@@ -1,0 +1,289 @@
+"""The vault's guardians, runes and timed sectors: laid out, dealt guess-free, played, kept."""
+
+from __future__ import annotations
+
+import collections
+import json
+import unittest
+from typing import Any
+
+from savekit.check import DamagedError
+from test_drawing import Recorder
+
+from magicallocks.drawing.zones import draw
+from magicallocks.finds import ALTERED_A_ZONE, CHARMS, GUARDIAN_TRAPS, Kind, lay_out
+from magicallocks.modes import Mode
+from magicallocks.relics import RELICS
+from magicallocks.runes import RULES, Rule, counted, counts_table, reach, veiled
+from magicallocks.setting import quiet_patch, set_traps
+from magicallocks.solver import Reasoner, counted_by, neighbour_table
+from magicallocks.vault import START, ZONE, Event, Vault, ZoneNews
+from magicallocks.vaultclocks import TIMED_STEPS, Clocks
+from magicallocks.vaultform import from_form, to_form
+from magicallocks.vaultmap import SECTOR, SIDE, Sector, Zone, every_zone, zone_sectors
+from magicallocks.vaultwords import zone_news_text
+
+NEAR: Zone = (START[0] + 1, START[1])  # (a zone beside the middle, with runes)
+
+
+def zone_of_sector(sector: Sector) -> Zone:
+    """Return the zone ``sector`` is in."""
+    return sector[0] // SIDE, sector[1] // SIDE
+
+
+def sector_with(vault: Vault, zone: Zone, rule: Rule | None, *, guardian: bool = False) -> Sector:
+    """Return a sector of ``zone`` with ``rule`` (or the guardian), or fail the test."""
+    layout = vault.hoard.layout
+    for sector in zone_sectors(zone):
+        if guardian and sector in layout.guardians:
+            return sector
+        if not guardian and rule is not None and layout.rules.get(sector) is rule:
+            return sector
+    raise unittest.SkipTest(f"no {rule or 'guardian'} in {zone} for this seed")
+
+
+def vault_with(rule: Rule, mode: Mode = Mode.STANDARD) -> tuple[Vault, Sector]:
+    """Return a vault with a ``rule`` sector in an uncovered zone, and that sector."""
+    for seed in range(40):
+        vault = Vault(seed, mode=mode)
+        for zone in every_zone():
+            if zone == START:
+                continue
+            for sector in zone_sectors(zone):
+                if vault.hoard.layout.rules.get(sector) is rule:
+                    vault.uncovered.add(zone)
+                    return vault, sector
+    raise AssertionError(f"no {rule}")  # pragma: no cover - every vault has each rule
+
+
+def touch(vault: Vault, cell: tuple[int, int]) -> None:
+    vault.point(cell[0] + 0.5, cell[1] + 0.5, alt=False)
+
+
+def middle_of(sector: Sector) -> tuple[int, int]:
+    return sector[0] * SECTOR + SECTOR // 2, sector[1] * SECTOR + SECTOR // 2
+
+
+def solve(vault: Vault, sector: Sector) -> None:
+    for cell in vault.sectors.cells(sector):
+        if cell not in vault.traps:
+            vault.dissipate(cell)
+
+
+class RuleTests(unittest.TestCase):
+    def test_what_each_rule_counts(self) -> None:
+        self.assertEqual(len(reach(None)), 8)
+        self.assertEqual(set(reach(Rule.CROSS)), {(0, -1), (-1, 0), (1, 0), (0, 1)})
+        self.assertEqual(len(reach(Rule.FAR)), 24)
+        self.assertEqual(len(reach(Rule.TIMED)), 8, "a timed sector's numbers are plain")
+        self.assertEqual(reach(Rule.VEILED, (0, 0)), (), "a veiled stone counts nothing")
+        self.assertEqual(len(reach(Rule.VEILED, (1, 0))), 8, "the rest of its sector count")
+
+    def test_a_third_of_a_veiled_sector_is_veiled_in_diagonals(self) -> None:
+        stones = [(x, y) for y in range(SECTOR) for x in range(SECTOR)]
+        dark = [stone for stone in stones if veiled(stone)]
+        self.assertAlmostEqual(len(dark) / len(stones), 1 / 3, delta=0.01)
+        self.assertTrue(veiled((0, 0)) and veiled((1, 1)) and veiled((2, 2)))
+        self.assertFalse(veiled((1, 0)) or veiled((0, 1)))
+
+    def test_a_number_never_counts_past_its_zones_walls(self) -> None:
+        corner = (ZONE, ZONE)  # (a zone's top left stone)
+        self.assertEqual(len(list(counted(corner, None))), 3)
+        self.assertEqual(len(list(counted(corner, Rule.FAR))), 8)
+        self.assertTrue(all(x >= ZONE and y >= ZONE for x, y in counted(corner, Rule.FAR)))
+
+    def test_a_zone_without_runes_counts_as_a_plain_lock(self) -> None:
+        self.assertEqual(counts_table({}), neighbour_table(ZONE, ZONE))
+
+    def test_counted_by_turns_what_counts_round(self) -> None:
+        table = counts_table({(0, 0): Rule.FAR, (1, 0): Rule.CROSS, (2, 0): Rule.VEILED})
+        back = counted_by(table)
+        for cell, around in enumerate(table):
+            for other in around:
+                self.assertIn(cell, back[other])
+        self.assertEqual(sum(map(len, table)), sum(map(len, back)))
+
+
+class LayoutTests(unittest.TestCase):
+    def test_every_zone_but_the_middle_has_a_guardian_and_two_runes(self) -> None:
+        for seed in range(6):
+            layout = lay_out(seed)
+            guardians = collections.Counter(zone_of_sector(s) for s in layout.guardians)
+            runes = collections.Counter(zone_of_sector(s) for s in layout.rules)
+            others = set(every_zone()) - {START}
+            self.assertEqual(set(guardians), others, seed)
+            self.assertEqual(set(guardians.values()), {1})
+            self.assertEqual(set(runes), others)
+            self.assertEqual(set(runes.values()), {ALTERED_A_ZONE})
+            self.assertFalse(layout.guardians & set(layout.rules), "a guardian has no rune")
+            kinds = collections.Counter(layout.rules.values())
+            self.assertEqual(set(kinds.values()), {len(layout.rules) // len(RULES)}, "even")
+
+    def test_the_relics_are_held_by_guardians_and_keys_never(self) -> None:
+        for seed in range(6):
+            layout = lay_out(seed)
+            relics = {s for s, f in layout.finds.items() if f.kind is Kind.RELIC}
+            keys = {s for s, f in layout.finds.items() if f.kind is Kind.KEY}
+            self.assertEqual(len(relics), len(RELICS))
+            self.assertLessEqual(relics, layout.guardians)
+            self.assertFalse(keys & layout.guardians)
+            self.assertLessEqual(layout.guardians, set(layout.finds), "each holds a find")
+
+
+class DealTests(unittest.TestCase):
+    def test_a_zone_with_runes_and_a_guardian_deals_guess_free_with_its_share(self) -> None:
+        vault = Vault(3)
+        vault.uncovered.add(NEAR)
+        guardian = sector_with(vault, NEAR, None, guardian=True)
+        veiled_sector = next(
+            (s for s in zone_sectors(NEAR) if vault.hoard.layout.rules.get(s) is Rule.VEILED),
+            next(s for s in zone_sectors(NEAR) if s in vault.hoard.layout.rules),
+        )
+        first = next(c for c in vault.sectors.cells(veiled_sector) if veiled(c))
+        touch(vault, first)
+        traps = {c for c in vault.traps if vault.zone_of(c) == NEAR}
+        self.assertEqual(len(traps), 820)
+        self.assertEqual(sum(1 for c in vault.sectors.cells(guardian) if c in traps),
+                         GUARDIAN_TRAPS)  # fmt: skip
+        self.assertGreater(len(vault.dissipated), 9, "a patch opened, even on a veiled stone")
+        side = ZONE // SECTOR
+        rules = vault.hoard.layout.rules
+        table = counts_table({(s[0] % side, s[1] % side): rules[s]
+                              for s in zone_sectors(NEAR) if s in rules})  # fmt: skip
+        left, top = NEAR[0] * ZONE, NEAR[1] * ZONE
+        local = (first[0] - left, first[1] - top)
+        patch = [x + y * ZONE for x, y in quiet_patch(ZONE, ZONE, local, table)]
+        reasoner = Reasoner(ZONE, ZONE, {(x - left) + (y - top) * ZONE for x, y in traps},
+                            local[0] + local[1] * ZONE, patch, (), table)  # fmt: skip
+        self.assertTrue(reasoner.solve(), "no guess needed")
+
+    def test_a_heavy_region_keeps_its_share_while_mending(self) -> None:
+        import random
+
+        region = [(x, y) for y in range(8) for x in range(8)]
+        traps = set_traps(random.Random(5), 24, 24, 90, (20, 20), heavy=(region, 20))
+        self.assertEqual(len(traps), 90)
+        self.assertEqual(sum(1 for t in traps if t in set(region)), 20)
+
+
+class PlayTests(unittest.TestCase):
+    def test_a_veiled_stone_shows_nothing_and_spreads_nothing(self) -> None:
+        vault, sector = vault_with(Rule.VEILED)
+        cell = next(c for c in vault.sectors.cells(sector) if veiled(c))
+        self.assertEqual(list(vault.counted(cell)), [])
+        self.assertEqual(vault.energy(cell), 0)
+        plain = next(c for c in vault.sectors.cells(sector)
+                     if not veiled(c) and 0 < c[0] % SECTOR < SECTOR - 1
+                     and 0 < c[1] % SECTOR < SECTOR - 1)  # fmt: skip
+        self.assertEqual(len(list(vault.counted(plain))), 8)
+
+    def test_cross_and_far_sight_numbers_count_what_they_say(self) -> None:
+        vault, sector = vault_with(Rule.CROSS)
+        self.assertEqual(len(list(vault.counted(middle_of(sector)))), 4)
+        vault, sector = vault_with(Rule.FAR)
+        self.assertEqual(len(list(vault.counted(middle_of(sector)))), 24)
+
+
+class TimedTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.vault, self.sector = vault_with(Rule.TIMED)
+        touch(self.vault, middle_of(self.sector))
+        self.zone = zone_of_sector(self.sector)
+
+    def test_the_clock_starts_with_the_first_stone_and_shows(self) -> None:
+        self.assertIn(self.sector, self.vault.clocks.due)
+        self.assertEqual(self.vault.clocks.seconds_left(self.vault.ticks)[self.sector], 90)
+
+    def test_run_out_it_costs_a_life_and_resets_the_zone(self) -> None:
+        vault = self.vault
+        vault.ticks = vault.clocks.due[self.sector]
+        vault.update()
+        news = vault.news
+        assert isinstance(news, ZoneNews)
+        self.assertEqual(news.event, Event.TIMED_OUT)
+        self.assertEqual(vault.zones[self.zone].lives, 2)
+        self.assertNotIn(self.sector, vault.clocks.due, "forgotten: it starts again when touched")
+        self.assertIn("The clock ran out", zone_news_text(news))
+
+    def test_solved_in_time_it_gives_a_charm(self) -> None:
+        vault = self.vault
+        before = sum(vault.hoard.charms.values())
+        solve(vault, self.sector)
+        self.assertIn(self.sector, vault.solved)
+        self.assertEqual(vault.hoard.earned, 1)
+        self.assertEqual(sum(vault.hoard.charms.values()), before + 1 + (
+            1 if self.sector in vault.hoard.found and
+            vault.hoard.layout.finds[self.sector].kind in CHARMS else 0))  # fmt: skip
+        self.assertNotIn(self.sector, vault.clocks.due)
+
+    def test_zen_has_no_clock(self) -> None:
+        vault, sector = vault_with(Rule.TIMED, Mode.ZEN)
+        touch(vault, middle_of(sector))
+        self.assertEqual(vault.clocks.due, {})
+
+    def test_beating_the_clock_is_said(self) -> None:
+        news = ZoneNews((0, 0), False, 3, 3, found=Vault(1).hoard.earn(), event=Event.BEAT)
+        self.assertEqual(zone_news_text(news), "Beat the clock · found a ward!")
+
+
+class ClockTests(unittest.TestCase):
+    def test_a_clock_runs_out_once_and_a_late_solve_earns_nothing(self) -> None:
+        clocks = Clocks()
+        clocks.start((1, 1), 0)
+        clocks.start((1, 1), 50)  # (already running: kept)
+        self.assertEqual(clocks.expired(TIMED_STEPS - 1), [])
+        self.assertEqual(clocks.expired(TIMED_STEPS), [(1, 1)])
+        self.assertEqual(clocks.expired(TIMED_STEPS + 1), [])
+        clocks.start((2, 2), 0)
+        self.assertFalse(clocks.stop((2, 2), TIMED_STEPS), "too late")
+        self.assertFalse(clocks.stop((3, 3), 0), "never started")
+
+
+class KeptTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.vault, self.sector = vault_with(Rule.TIMED)
+        touch(self.vault, middle_of(self.sector))
+        self.vault.ticks += 600
+        self.vault.hoard.earn()
+        self.form: dict[str, Any] = json.loads(json.dumps(to_form(self.vault)))
+
+    def test_clocks_and_charms_earned_are_kept(self) -> None:
+        back = from_form(self.form, Mode.STANDARD)
+        left = self.vault.clocks.due[self.sector] - self.vault.ticks
+        self.assertEqual(back.clocks.due[self.sector] - back.ticks, left)
+        self.assertEqual(back.hoard.earned, 1)
+        self.assertEqual(back.hoard.charms[Kind.WARD], self.vault.hoard.charms[Kind.WARD])
+
+    def test_clocks_that_dont_add_up_are_refused(self) -> None:
+        plain = next(s for s in zone_sectors(START))
+        for clocks in (
+            [[*plain, 100]],  # (no timed sector there)
+            [[*self.sector, TIMED_STEPS + 1]],  # (more time than a clock gives)
+            [[*self.sector]],
+            "soon",
+        ):
+            with self.subTest(clocks=clocks), self.assertRaises(DamagedError):
+                from_form({**self.form, "clocks": clocks}, Mode.STANDARD)
+        with self.assertRaises(DamagedError):  # (charms earned that weren't)
+            from_form({**self.form, "earned": 0}, Mode.STANDARD)
+
+
+class DrawnTests(unittest.TestCase):
+    def test_special_sectors_are_named_while_readable_and_veiled_stones_dotted(self) -> None:
+        vault, sector = vault_with(Rule.VEILED)
+        touch(vault, middle_of(sector))
+        zone = zone_of_sector(sector)
+        left, top = zone[0] * ZONE, zone[1] * ZONE
+        sketch = Recorder(seen=(left, top, left + ZONE, top + ZONE), points=20.0)
+        draw(sketch, vault)  # type: ignore[arg-type]
+        words = sketch.words()
+        self.assertIn("Veiled", words)
+        self.assertIn("Guardian", words)
+        dots = [kw for kind, _a, kw in sketch.marks
+                if kind == "box" and kw.get("fill") == sketch.colours.purple]  # fmt: skip
+        dark = [c for c in vault.dissipated if veiled(c) and vault.sectors.of(c) == sector]
+        self.assertEqual(len(dots), len(dark))
+
+
+if __name__ == "__main__":
+    unittest.main()

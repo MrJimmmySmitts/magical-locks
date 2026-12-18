@@ -233,7 +233,39 @@ charms carried and the wards raised, checked as they're read back: a find only w
 one is hidden, and no more of a charm carried and raised than were found. A version 1
 vault, kept before the finds, reads as one with nothing found.
 
-Still to come: guardian and altered-rule sectors.
+### Guardians and runes
+
+Every zone but the middle one (the start stays gentle) has three special sectors,
+laid out by the seed with the finds (`finds`), and outlined over the stones while
+they're unsolved, named at the top while the name can be read (`drawing/marks`):
+
+* A **guardian** (outlined in red) is dealt 38 traps where a plain sector has about
+  25 (the zone keeps its 820: the rest have fewer), and holds one of the zone's two
+  finds. The relics and lore pages are held only by guardians, so the collection is
+  earned against danger; the guardians past them hold charms.
+* Two **runes** (outlined in violet), in equal measure across the vault (`runes`):
+  * **Cross**: numbers count only the four stones straight beside them.
+  * **Veiled**: a third of the stones, in diagonal lines, count nothing: they show
+    no number, but a violet dot, so none is taken for a quiet stone, and spread
+    nothing. (A sector veiled through would need a guess: its middle would be out of
+    reach of every number.)
+  * **Far-sight**: numbers count the 24 stones within two steps, up to 24.
+  * **Timed**: plain numbers, but once a stone in it is dissipated a clock starts
+    (`vaultclocks`; in Standard and Hardcore, not Zen), shown by its name: solve the
+    sector in 90 seconds for a charm (a ward, a scrying stone, a heart, in turn), or
+    the zone loses a life as for a trap, and the sector's clock starts again when next
+    touched. It runs in the game's steps, so pausing stops it.
+
+The dealer and reasoner (`setting`, `solver`) take, for each stone, the stones its
+number counts, so a zone with runes is still dealt only where reasoning opens it. A
+first touch in such a zone opens its whole patch at once (every stone round it and
+every stone it counts), so a first stone that shows no number still needs no guess.
+Mending keeps the guardian's share: a trap moved stays in its region or out of it.
+A zone with runes takes longer to deal: about 0.2 s here, at most half a second.
+
+The vault's form keeps the charms earned (`earned`, counted with the finds when the
+charms are checked) and each running clock's steps left (`clocks`), refused for a
+sector that isn't timed, is solved, or has more time than a clock gives.
 
 ## The arcanist
 

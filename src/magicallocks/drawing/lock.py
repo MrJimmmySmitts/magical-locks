@@ -34,7 +34,7 @@ from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.lock import Cell, Lock, News
-from magicallocks.vault import ZoneNews
+from magicallocks.vaultnews import ZoneNews
 from magicallocks.vaultwords import zone_news_text
 
 GAP = 0.06  # between stones, in stones

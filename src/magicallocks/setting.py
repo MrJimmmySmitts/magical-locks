@@ -15,6 +15,13 @@ on the next stone touched, round what the player knows: the cleared sectors'
 stones and their sealed traps. None goes on a known stone, and the reasoning
 starts from them as well as the quiet patch.
 
+A lock may also say what each number counts (``counts``, for the Vault of the
+Ancients' altered sectors), and that a region holds a set share of the traps
+(``heavy``, its guardian sectors). The quiet patch is then every stone round the
+first and every stone its number counts, all dissipated at once, so a first
+stone that shows no number still opens a patch. A trap moved while mending stays
+in its region or out of it, so the share holds.
+
 The randomness is the lock's own (seeded), so a seed always deals the same lock.
 """
 
@@ -23,7 +30,7 @@ from __future__ import annotations
 import random
 from collections.abc import Collection
 
-from magicallocks.solver import Reasoner, neighbour_table
+from magicallocks.solver import Neighbours, Reasoner, neighbour_table
 
 MENDS = 400  # trap moves to try on one deal before dealing again
 DEALS = 6  # deals to try before taking the last as it is (none has needed it)
@@ -39,29 +46,55 @@ def set_traps(  # noqa: PLR0917 - a lock's shape, its traps, and what's known
     first: Cell,
     known_open: Collection[Cell] = (),
     known_traps: Collection[Cell] = (),
+    counts: Neighbours | None = None,
+    heavy: tuple[Collection[Cell], int] = ((), 0),
 ) -> frozenset[Cell]:
     """Return ``count`` new traps for a ``columns`` by ``rows`` lock touched at ``first``.
 
-    None is on ``first`` or round it, or on a known stone (``known_open``
-    dissipated, ``known_traps`` sealed), and the lock can be opened without a
-    guess from what's known and ``first``.
+    None is on ``first`` or round it (or on what it counts), or on a known stone
+    (``known_open`` dissipated, ``known_traps`` sealed), and the lock can be
+    opened without a guess from what's known and ``first``. ``counts`` says what
+    each stone's number counts; ``heavy`` is a region and how many of the
+    ``count`` it holds (as many as fit).
     """
     start = first[0] + first[1] * columns
+    patch = set(neighbour_table(columns, rows)[start])
+    if counts is not None:
+        patch |= set(counts[start])
     opened = {x + y * columns for x, y in known_open}
+    if counts is not None:
+        opened |= patch - {x + y * columns for x, y in known_traps}
     sealed = {x + y * columns for x, y in known_traps}
-    taken = {start, *neighbour_table(columns, rows)[start], *opened, *sealed}
+    taken = {start, *patch, *opened, *sealed}
+    region = {x + y * columns for x, y in heavy[0]}
     spaces = [cell for cell in range(columns * rows) if cell not in taken]
-    count = min(count, len(spaces))
+    inside = [cell for cell in spaces if cell in region]
+    outside = [cell for cell in spaces if cell not in region]
+    held = min(heavy[1], len(inside), count)
+    rest = min(count - held, len(outside))
     traps: set[int] = set()
     for _deal in range(DEALS):
-        traps = set(chance.sample(spaces, count))
-        reasoner = Reasoner(columns, rows, traps | sealed, start, opened, sealed)
-        if _mend(chance, reasoner, traps, spaces):
+        traps = set(chance.sample(inside, held)) | set(chance.sample(outside, rest))
+        reasoner = Reasoner(columns, rows, traps | sealed, start, opened, sealed, counts)
+        if _mend(chance, reasoner, traps, spaces, region):
             break
     return frozenset((cell % columns, cell // columns) for cell in traps)
 
 
-def _mend(chance: random.Random, reasoner: Reasoner, traps: set[int], spaces: list[int]) -> bool:
+def quiet_patch(columns: int, rows: int, first: Cell, counts: Neighbours) -> list[Cell]:
+    """Return the stones dissipated with ``first``, the first touched where ``counts`` rules."""
+    start = first[0] + first[1] * columns
+    patch = set(neighbour_table(columns, rows)[start]) | set(counts[start])
+    return [(cell % columns, cell // columns) for cell in sorted(patch)]
+
+
+def _mend(
+    chance: random.Random,
+    reasoner: Reasoner,
+    traps: set[int],
+    spaces: list[int],
+    region: Collection[int] = (),
+) -> bool:
     """Move traps from where reasoning gets stuck until it opens the lock (changes ``traps``).
 
     A trap goes out of sight if there's room there; if not (stuck at the very
@@ -73,12 +106,17 @@ def _mend(chance: random.Random, reasoner: Reasoner, traps: set[int], spaces: li
             return True
         border, unseen = reasoner.stuck()
         movable = [cell for cell in border if cell in traps]
-        free = [cell for cell in unseen if cell not in reasoner.traps] or [
-            cell for cell in spaces if cell not in reasoner.traps and cell not in border
-        ]
-        if not (movable and free):
+        if not movable:
             return False
-        trap, to = chance.choice(movable), chance.choice(free)
+        trap = chance.choice(movable)
+        within = trap in region  # (a trap stays in its region, or out of it)
+        free = [c for c in unseen if c not in reasoner.traps and (c in region) == within] or [
+            c for c in spaces
+            if c not in reasoner.traps and c not in border and (c in region) == within
+        ]  # fmt: skip
+        if not free:
+            return False
+        to = chance.choice(free)
         traps.remove(trap)
         traps.add(to)
         reasoner.move(trap, to)

@@ -10,7 +10,9 @@ open a few of one size, in any mode, and the next one up opens. Beyond the archi
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Its sectors hide charms (a ward
 against a trap, a scrying stone that shows a sector's traps, a heart for a life more),
-keys to six sealed zones, and relics and lore pages for your collection. Play in Standard (five lives: a trap resets what you haven't
+keys to six sealed zones, and relics and lore pages for your collection. Every zone past
+the middle has a guardian sector (more traps, and the relics) and two sectors marked with
+runes: Cross, Veiled, Far-sight, or Timed (solve it within 90 seconds). Play in Standard (five lives: a trap resets what you haven't
 solved), Zen (no end of lives) or Hardcore (one trap and it stays shut). The rules are
 Minesweeper's, and no lock needs a guess: the first stone always opens a quiet patch,
 and the traps are dealt so that reasoning alone opens the rest.
@@ -75,11 +77,13 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | `guided`, `tutorial`, `lessons` | A lesson: a set board played a step at a time, then finished alone; the tutorial's board and steps; the lessons listed before the sizes |
 | `arcanist`, `levels` | Who's at the lock (the locks they've opened, where their vaults are kept), the clears that open each size, and `make_lock()` |
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (charms, keys to sealed zones, relics) and where; what's found and carried; the relics and lore pages |
+| `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
+| `vaultnews`, `vaultcharms` | What a vault says just after something happens; using the charms carried (part of the vault) |
 | `vaultwords` | What a vault says over its stones, its charms' buttons, and the collection |
 | `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones), `guided` (a lesson's spotlight and card) |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |
