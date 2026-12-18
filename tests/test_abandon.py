@@ -13,12 +13,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 from arcadekit.core import STEPS_A_SECOND
 
 from magicallocks.finds import Kind
-from magicallocks.keeper import Keeper, abandonable
+from magicallocks.keeper import Keeper
 from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.save import NAME, Save, store
 from magicallocks.vault import START, ZONE, Vault
+from magicallocks.vaultuse import abandon, in_play
 from magicallocks.vaultwords import SCRYING
 from magicallocks.words import ABANDONED, abandon_question
 
@@ -51,21 +52,21 @@ class KeeperTests(unittest.TestCase):
         vault = self.played()
         path = self.keeper.vaults.path(Mode.STANDARD)
         self.assertTrue(path.exists())
-        self.assertTrue(self.keeper.abandon_vault(vault))
+        self.assertTrue(abandon(vault, self.keeper.vaults))
         self.assertFalse(path.exists())
         vault.kept()  # (as its clock would, before the new game replaces it)
         self.assertFalse(path.exists(), "an abandoned vault is no longer kept")
         self.assertEqual(self.keeper.vaults.vault(2, Mode.STANDARD, None).dissipated, set())
 
     def test_only_a_vault_in_play_can_be_abandoned(self) -> None:
-        self.assertFalse(abandonable(None))
-        self.assertFalse(abandonable(Lock(1)))
-        self.assertFalse(abandonable(Vault(1, Closed(Size.ARCHIVE, 1))))
+        self.assertFalse(in_play(None))
+        self.assertFalse(in_play(Lock(1)))
+        self.assertFalse(in_play(Vault(1, Closed(Size.ARCHIVE, 1))))
         over = Vault(1)
         over.end()
-        self.assertFalse(abandonable(over))
-        self.assertFalse(self.keeper.abandon_vault(Lock(1)))
-        self.assertTrue(abandonable(Vault(1)))
+        self.assertFalse(in_play(over))
+        self.assertFalse(abandon(Lock(1), self.keeper.vaults))
+        self.assertTrue(in_play(Vault(1)))
 
     def test_the_question_says_whats_lost_and_that_its_for_good(self) -> None:
         vault = Vault(1, mode=Mode.ZEN)
@@ -105,15 +106,15 @@ class DesktopTests(unittest.TestCase):
 
         button = QMessageBox.StandardButton.Yes if yes else QMessageBox.StandardButton.No
         with mock.patch.object(QMessageBox, "question", return_value=button) as asked:
-            done = self.window.abandon_vault()
+            done = self.window.vault.abandon_vault()
         asked.assert_called_once()
         return done
 
     def test_the_button_shows_only_while_a_vault_is_played(self) -> None:
-        self.assertFalse(self.window.abandon.isHidden())
+        self.assertFalse(self.window.vault.abandon.isHidden())
         self.window.page.pick("trinket.standard")
-        self.assertTrue(self.window.abandon.isHidden())
-        self.assertFalse(self.window.abandon_vault(), "no vault, nothing asked")
+        self.assertTrue(self.window.vault.abandon.isHidden())
+        self.assertFalse(self.window.vault.abandon_vault(), "no vault, nothing asked")
 
     def test_no_keeps_the_vault_and_yes_begins_a_new_one(self) -> None:
         vault = self.window.page.view.game
@@ -136,17 +137,17 @@ class DesktopTests(unittest.TestCase):
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
         vault.hoard.charms[Kind.WARD] = 1
-        self.assertFalse(self.window.charms.isHidden())
+        self.assertFalse(self.window.vault.charms.isHidden())
         with mock.patch.object(QMessageBox, "exec"):
-            box = self.window.show_charms()
+            box = self.window.vault.show_charms()
         assert box is not None
         buttons = {button.text(): button.isEnabled() for button in box.buttons()}
         self.assertEqual(buttons["Ward (1)"], True)
         self.assertEqual((buttons["Scrying stone (0)"], buttons["Heart (0)"]), (False, False))
         self.assertIn("Relics", buttons)
         self.window.page.pick("trinket.standard")
-        self.assertTrue(self.window.charms.isHidden())
-        self.assertIsNone(self.window.show_charms())
+        self.assertTrue(self.window.vault.charms.isHidden())
+        self.assertIsNone(self.window.vault.show_charms())
 
     def test_choosing_a_charm_uses_it(self) -> None:
         from PySide6.QtWidgets import QMessageBox
@@ -160,13 +161,13 @@ class DesktopTests(unittest.TestCase):
             QMessageBox, "clickedButton",
             lambda box: next(b for b in box.buttons() if b.text().startswith("Scrying")),
         ):  # fmt: skip
-            self.window.show_charms()
+            self.window.vault.show_charms()
         self.assertTrue(vault.hoard.scrying)
         self.assertEqual(self.window.statusBar().currentMessage(), SCRYING)
         with mock.patch.object(QMessageBox, "exec"), mock.patch.object(
             QMessageBox, "clickedButton", lambda box: box.buttons()[3]
         ):  # fmt: skip
-            self.window.show_charms()  # (Relics)
+            self.window.vault.show_charms()  # (Relics)
 
 
 class PhoneTests(unittest.TestCase):
@@ -190,21 +191,21 @@ class PhoneTests(unittest.TestCase):
     def test_the_button_shows_only_for_an_open_vault(self) -> None:
         from magicallocks.phone.app import build
 
-        self.assertTrue(self.host.abandon.visible)
+        self.assertTrue(self.host.vault.abandon.visible)
         self.host.remember_variant(self.screen.spec, "trinket.standard")
-        self.assertFalse(self.host.abandon.visible)
+        self.assertFalse(self.host.vault.abandon.visible)
         shut = self.folder / "shut"
         shut.mkdir()
         path = shut / NAME
         store(path, Save(size=VAULT, taught=True))  # (no archive opened yet)
         other = build(self.page, path, seed=1).host
-        self.assertFalse(other.abandon.visible)  # type: ignore[attr-defined]
+        self.assertFalse(other.vault.abandon.visible)  # type: ignore[attr-defined]
 
     def test_it_asks_and_abandon_begins_a_new_vault(self) -> None:
         vault = self.screen.play.game
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
-        dialog = self.host.ask_abandon()
+        dialog = self.host.vault.ask_abandon()
         assert dialog is not None
         self.page.show_dialog.assert_called_with(dialog)
         keep_playing, abandon = dialog.actions or []
@@ -220,8 +221,8 @@ class PhoneTests(unittest.TestCase):
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
         vault.hoard.charms[Kind.HEART] = 1
-        self.assertTrue(self.host.charms.visible)
-        dialog = self.host.show_charms()
+        self.assertTrue(self.host.vault.charms.visible)
+        dialog = self.host.vault.show_charms()
         assert dialog is not None
         column = dialog.content
         uses = list(column.controls[1:])  # type: ignore[union-attr]
@@ -233,8 +234,8 @@ class PhoneTests(unittest.TestCase):
 
     def test_with_no_vault_in_play_nothing_is_asked(self) -> None:
         self.screen.new_game("trinket.standard")
-        self.assertIsNone(self.host.ask_abandon())
-        self.assertIsNone(self.host.show_charms())
+        self.assertIsNone(self.host.vault.ask_abandon())
+        self.assertIsNone(self.host.vault.show_charms())
 
 
 if __name__ == "__main__":

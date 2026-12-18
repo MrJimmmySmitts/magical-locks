@@ -13,6 +13,7 @@ from magicallocks.lock import Closed, Size
 from magicallocks.modes import Mode
 from magicallocks.vault import CLOCK_STEPS, KEEP_STEPS, START, ZONE, ZONE_TRAPS, Vault
 from magicallocks.vaultkeep import VaultFiles
+from magicallocks.vaultuse import abandon
 
 MIDDLE = (START[0] * ZONE + 30, START[1] * ZONE + 30)
 
@@ -176,7 +177,7 @@ class CollectionTests(unittest.TestCase):
         vault.kept()
         key = vault.hoard.layout.finds[relic].relic
         self.assertEqual(read(path).relics, [key])
-        keeper.abandon_vault(vault)
+        abandon(vault, keeper.vaults)
         self.assertEqual(read(path).relics, [key], "abandoning the vault keeps its relics")
         keeper.collect({key})
         self.assertEqual(read(path).relics, [key], "never twice")
