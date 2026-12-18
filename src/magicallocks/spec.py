@@ -1,8 +1,9 @@
 """The locks as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
 
 One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the tutorial,
-the twelve sizes and three modes, the lives left, the drawing and its map (a screen of its
-own, behind the Map button), clicks and taps, and how to play. An app that
+the twelve sizes and the Vault of the Ancients, the three modes, the lives left, the
+drawing and its map (a screen of its own, behind the Map button), clicks and taps, and
+how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
 with :func:`dataclasses.replace`.
 """
@@ -12,7 +13,8 @@ from __future__ import annotations
 from arcadeshell.spec import GameSpec
 
 from magicallocks.drawing.guided import draw
-from magicallocks.drawing.lock import RIM, lives_text, overview, traps_left
+from magicallocks.drawing.lock import RIM, lives_text, traps_left
+from magicallocks.drawing.zones import overview
 from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES
@@ -37,6 +39,8 @@ TOUCH_HELP = (
     " to go there.",
     "Stones can be tapped once they're big enough: zoom in if it says so.",
     "The sanctum and bigger are in sectors: clear one and its traps are shown and sealed.",
+    "The Vault of the Ancients is a long game in walled zones: clear a zone to uncover the"
+    " zones beside it. Each zone has its own lives; lose them and only that zone starts again.",
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",

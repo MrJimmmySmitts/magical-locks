@@ -29,6 +29,7 @@ XP = {
     Size.CITADEL: 60,
     Size.LABYRINTH: 120,
     Size.ARCHIVE: 240,
+    Size.ANCIENTS: 4800,  # (twenty-seven archives' stones; twenty archives' worth)
 }
 """The experience opening a lock of each size earns (in Standard or Hardcore)."""
 STEP = 3  # level 2 takes 3, level 3 6 more, level 4 9 more, ...

@@ -16,6 +16,7 @@ from magicallocks.guided import GuidedLock
 from magicallocks.lessons import lesson_of
 from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import mode_of, size_key
+from magicallocks.vault import Vault
 
 CLEARS = {
     Size.TRINKET: 3,
@@ -29,8 +30,11 @@ CLEARS = {
     Size.SANCTUM: 12,
     Size.CITADEL: 12,
     Size.LABYRINTH: 15,
+    Size.ARCHIVE: 1,
 }
-"""How many of each size to open, in any mode, to open the next (the archive opens none)."""
+"""How many of each size to open, in any mode, to open the next (the vault opens none).
+
+One archive opens the Vault of the Ancients: it's a long game, not a harder lock."""
 ALL_OPEN = False
 """Every size open whatever's been cleared, for trying the game out (False: by :data:`CLEARS`)."""
 
@@ -79,7 +83,8 @@ def opened_by(size: Size, count_before: int, count_after: int) -> Size | None:
 def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock:
     """Return a new lock of ``variant``, a size and its mode (closed if not yet open).
 
-    A lesson's variant is its guided lock, open to anyone. An unknown size is the
+    A lesson's variant is its guided lock, open to anyone, and the Vault of the
+    Ancients a :class:`~magicallocks.vault.Vault`. An unknown size is the
     padlock; a size alone (``"beginner"``) is Hardcore, and an unknown mode Standard
     (:mod:`magicallocks.modes`).
     """
@@ -87,4 +92,7 @@ def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock
     if lesson is not None:
         return GuidedLock(seed, lesson)
     size = Size.from_key(size_key(variant))
-    return Lock(seed, size, closed(size, arcanist or Arcanist()), mode_of(variant))
+    shut = closed(size, arcanist or Arcanist())
+    if size is Size.ANCIENTS:
+        return Vault(seed, shut, mode_of(variant))
+    return Lock(seed, size, shut, mode_of(variant))
