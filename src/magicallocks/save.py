@@ -7,6 +7,9 @@ The records are a top 10 of the fastest openings at each variant (a recordkit
 ``RecordBook``); a save from before them, with only the fastest time of each,
 reads as a board with that one opening on it.
 
+The relics and lore pages found in vaults are kept here too (``relics``), so
+they're the arcanist's for good, whatever becomes of the vault they were found in.
+
 It's a small JSON file on the device, kept with savekit: written whole each
 time, and checked before it's used. A file too big, not JSON, of another shape
 or with a number out of range is refused, put aside as ``save.json.damaged``
@@ -31,6 +34,7 @@ from savekit.check import DamagedError
 
 from magicallocks.lock import SIZES, Size
 from magicallocks.modes import MODES, Mode
+from magicallocks.relics import BY_KEY
 
 VERSION = 1
 NAME = "save.json"
@@ -56,6 +60,7 @@ class Save:
     played: dict[str, int] = field(default_factory=dict)
     opened: dict[str, int] = field(default_factory=dict)
     taught: bool = False  # the tutorial's been shown (offered once, the first time)
+    relics: list[str] = field(default_factory=list)  # found in vaults, kept for good
 
     def to_dict(self) -> dict[str, Any]:
         """Return the save as JSON can hold it."""
@@ -67,6 +72,7 @@ class Save:
             "played": dict(self.played),
             "opened": dict(self.opened),
             "taught": self.taught,
+            "relics": list(self.relics),
         }
 
     @classmethod
@@ -87,6 +93,10 @@ class Save:
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
             taught=_taught(data),
+            relics=[
+                check.choice(key, "relic", BY_KEY)
+                for key in check.items(data, "relics", len(BY_KEY))
+            ],
         )
 
 

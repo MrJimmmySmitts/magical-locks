@@ -3,7 +3,8 @@
 The page (the score bar, the lock, pausing, the five sizes and the fastest
 time) is arcadeshell's :class:`~arcadeshell.qt.page.GamePage`; the save is kept
 by a :class:`~magicallocks.keeper.Keeper`. Beside the title: the arcanist's
-level and experience, **Abandon vault** (only while a Vault of the Ancients is
+level and experience, **Charms** (using a ward, a scrying stone or a heart, and the
+relics found) and **Abandon vault** (only while a Vault of the Ancients is
 played, and asking first), **Locks** (what's been opened), and the theme. What the
 game says shows in the status bar.
 """
@@ -18,10 +19,12 @@ from PySide6.QtGui import QCloseEvent, QShowEvent
 from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
 from magicallocks.desktop.style import stylesheet
+from magicallocks.finds import CHARMS as CHARMS_KINDS
 from magicallocks.keeper import Keeper, abandonable
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.spec import SPEC
 from magicallocks.vault import Vault
+from magicallocks.vaultwords import CHARMS, RELICS_BUTTON, charm_label, charms_text, relic_lines
 from magicallocks.words import ABANDON, ABANDONED, abandon_question, arcanist_text, record_lines
 
 SAID_MS = 8000  # how long the status bar shows what's said
@@ -53,6 +56,10 @@ class LocksWindow(QMainWindow):
         set_kind(self.locks, kind="secondary", size="small")
         self.locks.setToolTip("The locks you've opened, and your fastest times")
         self.locks.clicked.connect(lambda _checked=False: self.show_locks())
+        self.charms = QPushButton(CHARMS)
+        set_kind(self.charms, kind="secondary", size="small")
+        self.charms.setToolTip("Use a ward, a scrying stone or a heart; see the relics found")
+        self.charms.clicked.connect(lambda _checked=False: self.show_charms())
         self.abandon = QPushButton(ABANDON)
         set_kind(self.abandon, kind="secondary", size="small")
         self.abandon.setToolTip("Give up this vault and begin a new one")
@@ -60,13 +67,13 @@ class LocksWindow(QMainWindow):
         self.theme = QPushButton("")
         set_kind(self.theme, kind="secondary", size="small")
         self.theme.clicked.connect(lambda _checked=False: self.toggle_theme())
-        for widget in (self.arcanist, self.abandon, self.locks, self.theme):
+        for widget in (self.arcanist, self.charms, self.abandon, self.locks, self.theme):
             self.page.extras.addWidget(widget)
         self._restyle()
-        self.page.view.changed.connect(self._show_abandon)
+        self.page.view.changed.connect(self._show_vault_buttons)
         self.page.play(SPEC, seed)
         self.show_arcanist()
-        self._show_abandon()
+        self._show_vault_buttons()
 
     def quit(self) -> None:
         """Close the window (Quit, or Esc)."""
@@ -96,9 +103,44 @@ class LocksWindow(QMainWindow):
         self.say(ABANDONED)
         return True
 
-    def _show_abandon(self) -> None:
-        """Show Abandon vault only while a vault is played."""
-        self.abandon.setVisible(abandonable(self.page.view.game))
+    def _show_vault_buttons(self) -> None:
+        """Show Charms and Abandon vault only while a vault is played."""
+        shown = abandonable(self.page.view.game)
+        self.charms.setVisible(shown)
+        self.abandon.setVisible(shown)
+
+    def show_charms(self) -> QMessageBox | None:
+        """Pop up the charms carried: use one, or see the relics; return the pop-up."""
+        game = self.page.view.game
+        if not isinstance(game, Vault) or not abandonable(game):
+            return None
+        box = QMessageBox(self)
+        box.setWindowTitle(CHARMS)
+        box.setText(charms_text(game))
+        uses = {}
+        for kind in CHARMS_KINDS:
+            button = box.addButton(charm_label(game, kind), QMessageBox.ButtonRole.ActionRole)
+            button.setEnabled(game.hoard.ready(kind))
+            uses[button] = kind
+        relics = box.addButton(RELICS_BUTTON, QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        chosen = box.clickedButton()
+        if chosen is relics:
+            self.show_relics()
+        elif chosen in uses:
+            said = self.keeper.use_charm(game, uses[chosen])
+            if said:
+                self.say(said)
+        return box
+
+    def show_relics(self) -> QMessageBox:
+        """Show the relics and lore pages found, until OK; return the box."""
+        box = QMessageBox(self)
+        box.setWindowTitle(RELICS_BUTTON)
+        box.setText("\n".join(relic_lines(self.keeper.save.relics)))
+        box.exec()
+        return box
 
     def show_locks(self) -> QMessageBox:
         """Show the locks opened and the fastest times, until OK; return the box."""

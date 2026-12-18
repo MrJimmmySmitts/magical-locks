@@ -12,12 +12,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 
 from arcadekit.core import STEPS_A_SECOND
 
+from magicallocks.finds import Kind
 from magicallocks.keeper import Keeper, abandonable
 from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.save import NAME, Save, store
 from magicallocks.vault import START, ZONE, Vault
+from magicallocks.vaultwords import SCRYING
 from magicallocks.words import ABANDONED, abandon_question
 
 MIDDLE = (START[0] * ZONE + 30.5, START[1] * ZONE + 30.5)
@@ -127,6 +129,45 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(fresh.dissipated, set())
         self.assertEqual(self.window.statusBar().currentMessage(), ABANDONED)
 
+    def test_charms_show_beside_abandon_and_the_pop_up_lists_them(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        vault = self.window.page.view.game
+        assert isinstance(vault, Vault)
+        vault.point(*MIDDLE, alt=False)
+        vault.hoard.charms[Kind.WARD] = 1
+        self.assertFalse(self.window.charms.isHidden())
+        with mock.patch.object(QMessageBox, "exec"):
+            box = self.window.show_charms()
+        assert box is not None
+        buttons = {button.text(): button.isEnabled() for button in box.buttons()}
+        self.assertEqual(buttons["Ward (1)"], True)
+        self.assertEqual((buttons["Scrying stone (0)"], buttons["Heart (0)"]), (False, False))
+        self.assertIn("Relics", buttons)
+        self.window.page.pick("trinket.standard")
+        self.assertTrue(self.window.charms.isHidden())
+        self.assertIsNone(self.window.show_charms())
+
+    def test_choosing_a_charm_uses_it(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        vault = self.window.page.view.game
+        assert isinstance(vault, Vault)
+        vault.point(*MIDDLE, alt=False)
+        vault.hoard.charms[Kind.SCRY] = 1
+
+        with mock.patch.object(QMessageBox, "exec"), mock.patch.object(
+            QMessageBox, "clickedButton",
+            lambda box: next(b for b in box.buttons() if b.text().startswith("Scrying")),
+        ):  # fmt: skip
+            self.window.show_charms()
+        self.assertTrue(vault.hoard.scrying)
+        self.assertEqual(self.window.statusBar().currentMessage(), SCRYING)
+        with mock.patch.object(QMessageBox, "exec"), mock.patch.object(
+            QMessageBox, "clickedButton", lambda box: box.buttons()[3]
+        ):  # fmt: skip
+            self.window.show_charms()  # (Relics)
+
 
 class PhoneTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -174,9 +215,26 @@ class PhoneTests(unittest.TestCase):
         self.assertIsInstance(fresh, Vault)
         self.assertIsNot(fresh, vault)
 
+    def test_charms_pop_up_and_a_charm_chosen_is_used(self) -> None:
+        vault = self.screen.play.game
+        assert isinstance(vault, Vault)
+        vault.point(*MIDDLE, alt=False)
+        vault.hoard.charms[Kind.HEART] = 1
+        self.assertTrue(self.host.charms.visible)
+        dialog = self.host.show_charms()
+        assert dialog is not None
+        column = dialog.content
+        uses = list(column.controls[1:])  # type: ignore[union-attr]
+        self.assertEqual([use.disabled for use in uses], [True, True, False])
+        uses[2].on_click(None)
+        self.assertEqual(vault.zones[START].lives, 4, "the heart gave a life")
+        relics, _close = dialog.actions or []
+        self.assertIsNotNone(relics.on_click(None))  # type: ignore[attr-defined]
+
     def test_with_no_vault_in_play_nothing_is_asked(self) -> None:
         self.screen.new_game("trinket.standard")
         self.assertIsNone(self.host.ask_abandon())
+        self.assertIsNone(self.host.show_charms())
 
 
 if __name__ == "__main__":

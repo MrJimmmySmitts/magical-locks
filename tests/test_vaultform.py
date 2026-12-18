@@ -11,6 +11,7 @@ from typing import Any
 
 from savekit.check import DamagedError
 
+from magicallocks.finds import Kind
 from magicallocks.modes import Mode
 from magicallocks.vault import START, ZONE, ZONE_TRAPS, Vault
 from magicallocks.vaultform import STONES, Stone, from_form, to_form
@@ -181,3 +182,48 @@ class HostileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FindsKeptTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.vault = played()
+        finds = self.vault.hoard.layout.finds
+        wards = [sector for sector, find in finds.items() if find.kind is Kind.WARD][:3]
+        self.vault.hoard.found |= set(wards)
+        self.vault.hoard.charms[Kind.WARD] = 2
+        self.vault.hoard.warded = {START}
+        self.form = through_json(to_form(self.vault))
+
+    def test_the_finds_found_charms_carried_and_wards_raised_are_kept(self) -> None:
+        back = from_form(self.form, Mode.STANDARD)
+        self.assertEqual(back.hoard.found, self.vault.hoard.found)
+        self.assertEqual(back.hoard.charms, self.vault.hoard.charms)
+        self.assertEqual(back.hoard.warded, {START})
+        self.assertFalse(back.hoard.scrying, "a scrying stone held up isn't kept")
+
+    def test_a_vault_kept_before_the_finds_reads_with_nothing_found(self) -> None:
+        old = {key: value for key, value in self.form.items()
+               if key not in {"found", "charms", "warded"}}  # fmt: skip
+        old["version"] = 1
+        back = from_form(old, Mode.STANDARD)
+        self.assertEqual((back.hoard.found, back.hoard.warded), (set(), set()))
+        self.assertEqual(set(back.hoard.charms.values()), {0})
+        self.assertEqual(back.dissipated, self.vault.dissipated)
+
+    def test_finds_that_dont_add_up_are_refused(self) -> None:
+        finds = self.vault.hoard.layout.finds
+        empty = next(s for s in self.vault.sectors if s not in finds)
+        wards = sum(1 for s in self.vault.hoard.found if finds[s].kind is Kind.WARD)
+        too_many = [[n % 9, n // 9] for n in range(wards - 2 + 1)]  # (with the 2 carried)
+        for change in (
+            {"found": [list(empty)]},  # (where nothing's hidden)
+            {"found": [[99, 99]]},
+            {"found": "everything"},
+            {"charms": {"ward": 9}},  # (more than were found)
+            {"charms": {"ward": 2, "sword": 1}},
+            {"charms": ["ward"]},
+            {"warded": too_many},  # (one more raised and carried than were found)
+            {"warded": [[12, 0]]},
+        ):
+            with self.subTest(change=change), self.assertRaises(DamagedError):
+                from_form({**self.form, **change}, Mode.STANDARD)

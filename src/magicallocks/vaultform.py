@@ -28,11 +28,14 @@ from typing import Any
 from savekit import check
 from savekit.check import DamagedError
 
+from magicallocks.finds import CHARMS, Kind
 from magicallocks.lock import Closed
 from magicallocks.modes import Mode
 from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault, Zone
+from magicallocks.vaultmap import SIDE, Sector
 
-VERSION = 1
+VERSION = 2
+VERSIONS = (1, VERSION)  # (1: before the finds, read as nothing found)
 MOST_TICKS = 10**12  # far beyond any time played
 MOST_SEED = 2**63
 STONES = ZONE * ZONE  # in a zone
@@ -78,6 +81,9 @@ def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, An
         "ticks": vault.ticks,
         "uncovered": sorted([list(zone) for zone in vault.uncovered]),
         "here": list(vault.here),
+        "found": sorted([list(sector) for sector in vault.hoard.found]),
+        "charms": {kind.value: count for kind, count in vault.hoard.charms.items()},
+        "warded": sorted([list(zone) for zone in vault.hoard.warded]),
         "zones": dict(zones),
     }
 
@@ -109,8 +115,8 @@ def from_form(
     """
     if not isinstance(data, Mapping):
         raise DamagedError("not a vault")
-    if data.get("version") != VERSION:
-        raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
+    if data.get("version") not in VERSIONS:
+        raise DamagedError(f"version {data.get('version')!r}, not one of {VERSIONS}")
     seed = check.whole(data.get("seed"), "seed", MOST_SEED)
     ticks = check.whole(data.get("ticks", 0), "ticks", MOST_TICKS)
     vault = Vault(seed, closed, mode, keep)
@@ -126,11 +132,44 @@ def from_form(
     vault.ticks = ticks
     vault.here = _pair(data.get("here", list(START)))
     vault.lives = vault.zones[vault.here].lives
+    _restore_hoard(vault, data)
     for sector in vault.sectors:
         stones = vault.sectors.cells(sector)
         if all(cell in vault.dissipated or cell in vault.traps for cell in stones):
             vault.solved.add(sector)
     return vault
+
+
+def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
+    """Put the finds found, charms carried and wards raised into ``vault``, if they add up.
+
+    No more of a charm is carried, raised or not, than its kind has been found.
+    """
+    hoard = vault.hoard
+    finds = hoard.layout.finds
+    for item in check.items(data, "found", len(finds)):
+        sector = _sector(item)
+        if sector not in finds:
+            raise DamagedError("a find is said found where there's none")
+        hoard.found.add(sector)
+    hoard.warded = {_pair(item) for item in check.items(data, "warded", ZONES * ZONES)}
+    charms = data.get("charms", {})
+    if not isinstance(charms, Mapping) or set(charms) - {kind.value for kind in CHARMS}:
+        raise DamagedError("charms isn't a table of the charms")
+    for kind in CHARMS:
+        hoard.charms[kind] = check.whole(charms.get(kind.value, 0), "charms", len(finds))
+        found = sum(1 for sector in hoard.found if finds[sector].kind is kind)
+        raised = len(hoard.warded) if kind is Kind.WARD else 0
+        if hoard.charms[kind] + raised > found:
+            raise DamagedError(f"more {kind.value} charms than were found")
+
+
+def _sector(item: object) -> Sector:
+    """Return the sector ``item`` (two whole numbers) names, if it's in the vault."""
+    if not isinstance(item, list) or len(item) != 2:  # (across and down)
+        raise DamagedError("a sector isn't two numbers")
+    most = ZONES * SIDE - 1
+    return check.whole(item[0], "sector", most), check.whole(item[1], "sector", most)
 
 
 def _uncovered(data: Mapping[str, Any]) -> set[Zone]:

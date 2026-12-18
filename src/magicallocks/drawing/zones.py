@@ -3,7 +3,9 @@
 The stones are drawn as any lock's (:func:`magicallocks.drawing.lock.draw`); over
 them go the zones' walls, a band of the rim's tarnished gold (so a zone reads as
 a chamber of its own, which its numbers are), a cleared zone ringed in gold, and
-each zone still covered as a slab over its stones, named so while it can be read.
+each zone still covered as a slab over its stones, named so while it can be read (a
+sealed one, waiting for its key, tinted violet), and a zone with a ward raised ringed
+in the primary colour.
 The map (:func:`overview`) shows the same, small.
 """
 
@@ -19,6 +21,9 @@ from magicallocks.vault import ZONE, ZONES, Vault, Zone
 WALL = 0.3  # a wall's width, in stones
 COVER = 0.5  # how much of the screen's colour goes into a covered zone's slab
 COVERED = "Covered · clear a zone beside it"
+SEALED = "Sealed · its key is hidden in the vault"
+SEALED_TINT = 0.35  # how much violet goes into a sealed zone's slab
+WARD_INSET = 2.0  # a raised ward's ring, in from the zone's walls (in walls)
 COVERED_TEXT = 1.6  # its height, in stones
 READABLE = 11.0  # the smallest it's written, in points
 MAP_WALL = 1.0  # a wall on the map, in stones
@@ -49,11 +54,18 @@ def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> Non
     for zone in _zones_in_sight(sketch):
         left, top = zone[0] * ZONE, zone[1] * ZONE
         if game.is_covered(zone):
-            sketch.box(left, top, ZONE, ZONE, fill=slab)
+            sealed = game.hoard.sealed(zone)
+            tint = mix(slab, colours.purple, SEALED_TINT) if sealed else slab
+            sketch.box(left, top, ZONE, ZONE, fill=tint)
             if words and points >= READABLE:
-                sketch.text(left + ZONE / 2, top + ZONE / 2, COVERED, colour=colours.muted,
-                            points=points, bold=True)  # fmt: skip
-        elif game.zones[zone].cleared:
+                sketch.text(left + ZONE / 2, top + ZONE / 2, SEALED if sealed else COVERED,
+                            colour=colours.muted, points=points, bold=True)  # fmt: skip
+            continue
+        if zone in game.hoard.warded:
+            inset = WARD_INSET * wall
+            sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
+                       line=colours.primary)  # fmt: skip
+        if game.zones[zone].cleared:
             inset = wall
             sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
                        line=colours.amber)  # fmt: skip

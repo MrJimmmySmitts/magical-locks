@@ -200,8 +200,40 @@ and that it can't be undone, with No (Keep playing, on the phone) the default. Y
 the vault's file go, stops the vault in play being kept (so its clock can't write it
 back), and begins a new game, which deals a new vault.
 
-Still to come: charms, keys and lore found under its stones, and guardian and
-altered-rule sectors.
+### Finds, charms and sealed zones
+
+The vault's seed also lays out what's hidden in it (`finds`), the same every time, so
+only what's been found is kept. Two sectors in each zone hide something, 162 in all,
+found when the sector is solved (never under a trap, and found only once: a zone lost
+and solved again gives nothing more):
+
+* **Keys.** Six zones, two or more from the middle, are **sealed**: they stay covered,
+  tinted violet and named "Sealed", even beside a cleared zone, until their key is
+  found. Each key hides in a zone that can be reached without opening a sealed one
+  (never the middle), and the zones that aren't sealed all join up with the middle, so
+  no key is ever behind another's door.
+* **Relics and lore pages**, twelve of each (`relics`; placeholder names and words for
+  now, to be written). Found, each joins the arcanist's collection in the save
+  (`relics`), kept for good, whatever becomes of the vault.
+* **Charms**, the rest, in turn, each carried until the arcanist chooses to use it,
+  from **Charms** beside Abandon vault (a pop-up on both desktop and phone, its buttons
+  showing how many of each are carried, those with none greyed):
+  * a **ward**, raised in the zone last touched (one at a time there, ringed in the
+    primary colour), soaks up the next trap that goes off in it: the trap is shown,
+    sealed, and no life is lost and nothing reset;
+  * a **scrying stone**, held up, makes the next touch show its sector's traps
+    instead of dissipating (a zone not yet dealt says to touch it first, and keeps the
+    stone); held up again, it's put down unspent;
+  * a **heart** gives the zone last touched a life more, even past its first three
+    (Zen's zones have no lives, so it can't be used there).
+
+Each find is said over the stones as it's found ("Sector solved · found a ward!"), and
+the vault is kept at once. The vault's form (version 2) keeps the sectors found, the
+charms carried and the wards raised, checked as they're read back: a find only where
+one is hidden, and no more of a charm carried and raised than were found. A version 1
+vault, kept before the finds, reads as one with nothing found.
+
+Still to come: guardian and altered-rule sectors.
 
 ## The arcanist
 
@@ -258,5 +290,6 @@ fastest openings, each with its time (to the millisecond) and the day (a recordk
 the records, which kept only the fastest opening of each, as a board with that opening
 on it (no date: "earlier"). It's checked as it's
 read; a damaged one is put aside as `save.json.damaged`, never deleted. Each mode's
-Vault of the Ancients is kept in a file of its own beside it (see
+Vault of the Ancients is kept in a file of its own beside it, and the relics and lore
+pages found in vaults are in the save itself (`relics`), each checked to be a real one (see
 [The Vault of the Ancients](#the-vault-of-the-ancients)).
