@@ -19,6 +19,11 @@ in sectors of 16 as the big locks are. The rules are a lock's, with three change
   and it starts again from nothing, with its lives back. The rest of the vault is
   untouched, and a cleared zone stays cleared. The vault never stays shut: it's
   opened by clearing every zone.
+* **Some sectors are different** (:mod:`magicallocks.finds` lays them out): a
+  guardian, with more traps, and runes (:mod:`magicallocks.runes`) that change
+  what a number counts, or put a sector on a clock (:mod:`magicallocks.vaultclocks`).
+  A zone with runes opens its whole patch on its first touch, so even a first
+  stone showing no number needs no guess.
 
 It's played over many sessions, so it's handed to ``keep`` as it changes
 (:mod:`magicallocks.vaultform` says how it's written): at most once every
@@ -33,19 +38,23 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Iterator
 from dataclasses import dataclass
-from enum import Enum
 
 from arcadekit.core import STEPS_A_SECOND
 
-from magicallocks.finds import Find, Kind, lay_out
+from magicallocks.finds import GUARDIAN_TRAPS, lay_out
 from magicallocks.hoard import Hoard
-from magicallocks.lock import NEWS_STEPS, Cell, Closed, Lock, News, Size
+from magicallocks.lock import NEWS_STEPS, Cell, Closed, Size
 from magicallocks.modes import Mode
+from magicallocks.runes import Rule, counted, counts_table
 from magicallocks.sectors import Sector
-from magicallocks.setting import set_traps
+from magicallocks.setting import quiet_patch, set_traps
+from magicallocks.vaultcharms import CharmsInHand
+from magicallocks.vaultclocks import Clocks
 from magicallocks.vaultmap import START, ZONE, ZONES, Zone, beside, zone_sectors
+from magicallocks.vaultnews import Event, ZoneNews
 
-__all__ = ["START", "ZONE", "ZONES", "Zone"]  # (the ground's, from :mod:`magicallocks.vaultmap`)
+# (the ground's, from :mod:`magicallocks.vaultmap`; the news, from :mod:`~.vaultnews`)
+__all__ = ["START", "ZONE", "ZONES", "Event", "Zone", "ZoneNews"]
 
 ZONE_TRAPS = 820
 """The traps in each zone: about one stone in five, as in the archive."""
@@ -57,31 +66,6 @@ CLOCK_STEPS = 5 * STEPS_A_SECOND
 """The most time between keeping it while it's played, changed or not (for its clock)."""
 
 
-class Event(Enum):
-    """Something a charm did, said for a moment."""
-
-    SOAKED = "soaked"  # a ward soaked up a trap
-    SCRIED = "scried"  # a sector's traps were shown
-    UNDEALT = "undealt"  # a scrying stone touched a zone not dealt yet
-    WARDED = "warded"  # a ward was raised
-    MENDED = "mended"  # a heart gave a life
-
-
-@dataclass(frozen=True)
-class ZoneNews(News):
-    """What just happened in a zone: a sector or the zone cleared, or a trap.
-
-    ``sectors_left`` counts the zone's sectors; ``zones_left`` is set when the
-    zone is cleared, ``lost`` when a trap took its last life, ``found`` when a
-    sector solved held something, and ``event`` when a charm did something.
-    """
-
-    zones_left: int | None = None
-    lost: bool = False
-    found: Find | None = None
-    event: Event | None = None
-
-
 @dataclass
 class ZoneState:
     """How one zone stands: its lives left, the traps it waits to deal, cleared or not."""
@@ -91,7 +75,7 @@ class ZoneState:
     cleared: bool = False
 
 
-class Vault(Lock):
+class Vault(CharmsInHand):
     """The Vault of the Ancients, in a :class:`~magicallocks.modes.Mode`.
 
     ``closed`` says what opens it (``None``: it can be opened); ``keep`` is handed it
@@ -116,6 +100,7 @@ class Vault(Lock):
         self.here = START  # the zone last touched: its lives and traps show
         self.touched: Cell = (START[0] * ZONE + ZONE // 2, START[1] * ZONE + ZONE // 2)
         self.hoard = Hoard(lay_out(seed))  # what's hidden, found and carried
+        self.clocks = Clocks()  # the timed sectors' clocks running
         self.lives = ZONE_LIVES[mode]  # (the zone last touched: its lives show)
         self._said: tuple[ZoneNews, int] | None = None  # what happened, and when
         self._keep = keep
@@ -151,8 +136,9 @@ class Vault(Lock):
     def look(self) -> Hashable:
         """Return all the drawing shows, the zones uncovered among it."""
         hoard = self.hoard
+        clocks = tuple(sorted(self.clocks.seconds_left(self.ticks).items()))
         return (super().look(), len(self.uncovered), len(hoard.found), frozenset(hoard.warded),
-                hoard.scrying, tuple(hoard.charms.values()))  # fmt: skip
+                hoard.scrying, tuple(hoard.charms.values()), clocks)  # fmt: skip
 
     def zone_of(self, cell: Cell) -> Zone:
         """Return the zone ``cell`` is in."""
@@ -174,6 +160,14 @@ class Vault(Lock):
             for nx in range(max(x - 1, left), min(x + 2, left + ZONE)):
                 if (nx, ny) != cell:
                     yield nx, ny
+
+    def rule_at(self, cell: Cell) -> Rule | None:
+        """Return the rune on ``cell``'s sector (``None``: a plain sector)."""
+        return self.hoard.layout.rules.get(self.sectors.of(cell))
+
+    def counted(self, cell: Cell) -> Iterator[Cell]:
+        """Yield the stones ``cell``'s number counts, by its sector's rune, in its zone."""
+        return counted(cell, self.rule_at(cell))
 
     def zone_cells(self, zone: Zone) -> Iterator[Cell]:
         """Yield every stone in ``zone``, row by row."""
@@ -206,6 +200,7 @@ class Vault(Lock):
             self.start()  # (any touch: a vault brought back has its zones dealt already)
         before = self.look()
         super().pointed(x, y, alt=alt)
+        self._start_clocks(zone)
         if self.look() != before:
             self._changed = True
             self.altered.add(zone)
@@ -213,7 +208,9 @@ class Vault(Lock):
             self.kept()
 
     def update(self) -> None:
-        """Keep the vault, if it's changed and was last kept long enough ago."""
+        """Run out the timed sectors' clocks due; keep the vault if it's changed a while ago."""
+        for sector in self.clocks.expired(self.ticks):
+            self._time_out(sector)
         since = self.ticks - self._kept_at
         if (self._changed and since >= KEEP_STEPS) or since >= CLOCK_STEPS:
             self.kept()
@@ -239,11 +236,27 @@ class Vault(Lock):
         known_open = [(x - left, y - top) for x, y in cells if (x, y) in self.dissipated]
         known_traps = [(x - left, y - top) for x, y in cells if (x, y) in self.traps]
         local = (first[0] - left, first[1] - top)
-        new = set_traps(self.random, ZONE, ZONE, state.to_deal, local, known_open, known_traps)
+        side = ZONE // self.sectors.side
+        rules = self.hoard.layout.rules
+        runes = {
+            (sector[0] % side, sector[1] % side): rules[sector]
+            for sector in self.zone_sectors(zone) if sector in rules
+        }  # fmt: skip
+        counts = counts_table(runes) if runes else None
+        guardians = [s for s in self.zone_sectors(zone) if s in self.hoard.layout.guardians]
+        heavy: tuple[list[Cell], int] = ([], 0)
+        if guardians and guardians[0] not in self.solved:  # (a solved one's traps are known)
+            stones = self.sectors.cells(guardians[0])
+            heavy = ([(x - left, y - top) for x, y in stones], GUARDIAN_TRAPS)
+        new = set_traps(self.random, ZONE, ZONE, state.to_deal, local, known_open, known_traps,
+                        counts, heavy)  # fmt: skip
         self.traps = self.traps | {(x + left, y + top) for x, y in new}
         self.to_deal -= state.to_deal
         state.to_deal = 0
         self.start()
+        if counts is not None:  # (round a rune, the first touch opens its patch at once)
+            for x, y in quiet_patch(ZONE, ZONE, local, counts):
+                self._spread((x + left, y + top))
 
     def _cleared(self, cell: Cell) -> None:
         """Solve ``cell``'s sector if it was its last stone to clear, and its zone with it."""
@@ -258,11 +271,14 @@ class Vault(Lock):
         zone = self.zone_of(cell)
         state = self.zones[zone]
         found = self.hoard.find(sector)
+        event = None
+        if self.clocks.stop(sector, self.ticks):  # (a timed sector beaten: a charm more)
+            found, event = self.hoard.earn(), Event.BEAT
         if found is not None:
             self._keep_soon()
         left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
         if left:
-            self._say(ZoneNews(cell, False, left, state.lives, found=found))
+            self._say(ZoneNews(cell, False, left, state.lives, found=found, event=event))
             return
         state.cleared = True
         self.uncovered.update(beside(zone))
@@ -277,6 +293,33 @@ class Vault(Lock):
             left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
             self._say(ZoneNews(cell, True, left, state.lives, event=Event.SOAKED))
             return
+        self._lose_life(zone, cell)
+
+    def _start_clocks(self, zone: Zone) -> None:
+        """Start the clock of each timed sector in ``zone`` with a stone newly dissipated."""
+        if self.mode is Mode.ZEN or self.over:
+            return
+        rules = self.hoard.layout.rules
+        for sector in self.zone_sectors(zone):
+            if rules.get(sector) is not Rule.TIMED or sector in self.solved:
+                continue
+            if sector not in self.clocks.due and any(
+                stone in self.dissipated for stone in self.sectors.cells(sector)
+            ):
+                self.clocks.start(sector, self.ticks)
+
+    def _time_out(self, sector: Sector) -> None:
+        """A timed sector's clock ran out: its zone loses a life, as for a trap."""
+        if sector in self.solved or self.over:
+            return
+        cell = next(iter(self.sectors.cells(sector)))
+        self._lose_life(self.zone_of(cell), cell, Event.TIMED_OUT)
+        self._changed = True
+        self.altered.add(self.zone_of(cell))
+
+    def _lose_life(self, zone: Zone, cell: Cell, event: Event | None = None) -> None:
+        """Take a life from ``zone`` and reset it, or with none left, lose it."""
+        state = self.zones[zone]
         if state.lives is not None:
             state.lives -= 1
         lost = state.lives == 0
@@ -286,7 +329,7 @@ class Vault(Lock):
         self._recharge(zone, kept)
         self.lives = state.lives
         left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
-        self._say(ZoneNews(cell, True, left, state.lives, lost=lost))
+        self._say(ZoneNews(cell, True, left, state.lives, lost=lost, event=event))
 
     def _recharge(self, zone: Zone, kept: set[Sector]) -> None:
         """Charge ``zone``'s stones outside the ``kept`` sectors; their traps wait to be dealt."""
@@ -302,6 +345,7 @@ class Vault(Lock):
                 state.to_deal += 1
                 self.to_deal += 1
         self.solved -= set(self.zone_sectors(zone)) - kept
+        self.clocks.forget(set(self.zone_sectors(zone)) - kept)
         self.traps = frozenset(traps)
         self.score = len(self.dissipated)
 
@@ -314,55 +358,3 @@ class Vault(Lock):
         """Have the vault kept at the next step."""
         self._changed = True
         self._kept_at = -KEEP_STEPS
-
-    # ----- the charms -----
-
-    def raise_ward(self) -> bool:
-        """Raise a ward in the zone last touched; return whether one was raised."""
-        if not self._can_use() or not self.hoard.raise_ward(self.here):
-            return False
-        self._used(Event.WARDED)
-        return True
-
-    def hold_scrying(self) -> bool:
-        """Hold up a scrying stone (or put it down); return whether it's held up now."""
-        hoard = self.hoard
-        hoard.scrying = not hoard.scrying and self._can_use() and hoard.charms[Kind.SCRY] > 0
-        return hoard.scrying
-
-    def mend(self) -> bool:
-        """Give the zone last touched a life from a heart; return whether it was given."""
-        state = self.zones[self.here]
-        if not self._can_use() or state.lives is None or not self.hoard.spend(Kind.HEART):
-            return False
-        state.lives += 1
-        self.lives = state.lives
-        self._used(Event.MENDED)
-        return True
-
-    def _can_use(self) -> bool:
-        return self.closed is None and not self.over
-
-    def _scry(self, cell: Cell) -> None:
-        """Show the traps of ``cell``'s sector, with the scrying stone held up."""
-        zone = self.zone_of(cell)
-        state = self.zones[zone]
-        left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
-        if not self.armed_at(cell):
-            self._say(ZoneNews(cell, False, left, state.lives, event=Event.UNDEALT))
-            return
-        self.hoard.scrying = False
-        self.hoard.spend(Kind.SCRY)
-        self.seals |= {stone for stone in self.sectors.cells(self.sectors.of(cell))
-                       if stone in self.traps}  # fmt: skip
-        self.altered.add(zone)
-        self._changed = True
-        self._say(ZoneNews(cell, False, left, state.lives, event=Event.SCRIED))
-
-    def _used(self, event: Event) -> None:
-        """Note a charm used in the zone last touched."""
-        state = self.zones[self.here]
-        left = sum(1 for each in self.zone_sectors(self.here) if each not in self.solved)
-        self.altered.add(self.here)
-        self._keep_soon()
-        self._say(ZoneNews(self.touched, False, left, state.lives, event=event))

@@ -279,7 +279,7 @@ class Lock(ArcadeGame):
         Not while traps round it wait to be dealt (just after a reset).
         """
         return self.armed_at(cell) or all(
-            n in self.dissipated or n in self.traps for n in self.neighbours(cell)
+            n in self.dissipated or n in self.traps for n in self.counted(cell)
         )
 
     def cells(self) -> Iterator[Cell]:
@@ -296,15 +296,19 @@ class Lock(ArcadeGame):
                 if (nx, ny) != cell and 0 <= nx < self.size.columns and 0 <= ny < self.size.rows:
                     yield nx, ny
 
+    def counted(self, cell: Cell) -> Iterator[Cell]:
+        """Yield the stones ``cell``'s number counts: the stones round it."""
+        return self.neighbours(cell)
+
     def energy(self, cell: Cell) -> int:
-        """Return how many traps are around ``cell`` (worked out once for each stone)."""
+        """Return how many traps ``cell``'s number counts (worked out once for each stone)."""
         armed, energies = self._energies
         if armed is not self.traps:  # (newly dealt)
             energies = {}
             self._energies = (self.traps, energies)
         found = energies.get(cell)
         if found is None:
-            found = energies[cell] = sum(1 for n in self.neighbours(cell) if n in self.traps)
+            found = energies[cell] = sum(1 for n in self.counted(cell) if n in self.traps)
         return found
 
     # ----- input -----
@@ -355,7 +359,7 @@ class Lock(ArcadeGame):
         """
         if self.over or cell not in self.dissipated or not self.armed_at(cell):
             return
-        around = list(self.neighbours(cell))
+        around = list(self.counted(cell))
         if sum(1 for n in around if n in self.seals) < self.energy(cell):
             return
         for neighbour in around:
@@ -382,7 +386,7 @@ class Lock(ArcadeGame):
             self.score += 1
             self._cleared(cell)
             if self.energy(cell) == 0:
-                waiting.extend(n for n in self.neighbours(cell) if n not in self.dissipated)
+                waiting.extend(n for n in self.counted(cell) if n not in self.dissipated)
 
     def _cleared(self, cell: Cell) -> None:
         """Solve ``cell``'s sector if it was the last stone there to clear: seal its traps."""

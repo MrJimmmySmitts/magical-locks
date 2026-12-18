@@ -25,6 +25,11 @@ it worked out before then holds either way, as it never looked at those
 numbers. On a big lock that saves most of the work. Stones are numbered row by
 row (``column + row * columns``), which is quicker than pairs for the many
 boards a deal may try.
+
+A number counts the eight stones round it, unless the lock says otherwise
+(``counts``: for each stone, the stones its number counts). A number with none
+round it clears what it counts, so a stone that counts nothing (a veiled one,
+showing no number) tells nothing and clears nothing.
 """
 
 from __future__ import annotations
@@ -39,6 +44,15 @@ UNSEEN = -1  # the round of a stone not dissipated yet
 
 
 @cache
+def counted_by(counts: Neighbours) -> Neighbours:
+    """Return, for each stone, the stones whose numbers count it (``counts`` turned round)."""
+    found: list[list[int]] = [[] for _ in counts]
+    for cell, around in enumerate(counts):
+        for other in around:
+            found[other].append(cell)
+    return tuple(tuple(cells) for cells in found)
+
+
 def neighbour_table(columns: int, rows: int) -> Neighbours:
     """Return the stones round each stone of a ``columns`` by ``rows`` lock (by number)."""
     table = []
@@ -57,7 +71,8 @@ class Reasoner:
     """Plays one lock (``traps`` by number) from ``first`` by reasoning alone.
 
     ``known_open`` and ``known_traps`` are what the player knows already: stones
-    dissipated, and traps sealed (each a trap in ``traps``).
+    dissipated, and traps sealed (each a trap in ``traps``). ``counts`` says what
+    each stone's number counts (by default, the eight round it).
     """
 
     def __init__(  # noqa: PLR0917 - a lock's shape, its traps and what's known
@@ -68,9 +83,12 @@ class Reasoner:
         first: int,
         known_open: Iterable[int] = (),
         known_traps: Iterable[int] = (),
+        counts: Neighbours | None = None,
     ) -> None:
         """Set the lock out, nothing worked out yet."""
-        self.neighbours = neighbour_table(columns, rows)
+        plain = neighbour_table(columns, rows)
+        self.neighbours = plain if counts is None else counts  # what each number counts
+        self.counted_by = plain if counts is None else counted_by(counts)
         self.size = columns * rows
         self.traps = set(traps)
         self.first = first
@@ -116,13 +134,13 @@ class Reasoner:
         The numbers round either stone change, and so might ``to`` itself; the
         reasoning goes back to the start of the first round that saw any of them.
         """
-        touched = {trap, to, *self.neighbours[trap], *self.neighbours[to]}
+        touched = {trap, to, *self.counted_by[trap], *self.counted_by[to]}
         seen = [self._round_of[cell] for cell in touched if self._round_of[cell] != UNSEEN]
         self.traps.discard(trap)
         self.traps.add(to)
-        for cell in self.neighbours[trap]:
+        for cell in self.counted_by[trap]:
             self.energies[cell] -= 1
-        for cell in self.neighbours[to]:
+        for cell in self.counted_by[to]:
             self.energies[cell] += 1
         if seen:
             self._go_back(min(seen))
@@ -197,7 +215,7 @@ class Reasoner:
 
     def _changed(self, cell: int) -> None:
         """Note that the numbers round ``cell`` are worth another look."""
-        self._dirty.update(n for n in self.neighbours[cell] if self.opened[n])
+        self._dirty.update(n for n in self.counted_by[cell] if self.opened[n])
 
     def _apply(self, clear: set[int], seal: set[int]) -> bool:
         for cell in seal:

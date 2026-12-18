@@ -4,7 +4,7 @@ A vault's seed lays out the same finds every time (:func:`lay_out`), so they're
 never kept, only which have been found. Each hides in a sector and is found when
 that sector is solved (never under a trap, and a zone reset can't give it twice):
 
-* **Charms**, about two a zone in all with the rest, in turn: a **ward** (raised in
+* **Charms**, in turn, in the rest: a **ward** (raised in
   a zone, it soaks up the next trap there), a **scrying stone** (it shows the traps
   of a sector), a **heart** (a life more for a zone).
 * **Keys**: :data:`SEALED` zones stay covered, even beside a cleared zone, until
@@ -12,23 +12,35 @@ that sector is solved (never under a trap, and a zone reset can't give it twice)
   any sealed zone (never the middle one), so no key is ever behind another's door,
   and the zones that aren't sealed all join up with the middle one.
 * **Relics and lore pages** (:mod:`magicallocks.relics`), one of each in the vault,
-  kept in the arcanist's collection once found.
+  kept in the arcanist's collection once found. They're held by **guardians**.
+
+Every zone but the middle one has a **guardian sector**, dealt half as many
+traps again as a plain one (:data:`GUARDIAN_TRAPS`), and holding one of the
+zone's two finds: the relics and lore pages first, then charms. It has two
+**altered sectors** too, each marked with a rune (:mod:`magicallocks.runes`):
+Cross, Veiled and Far-sight, in turn across the vault. The middle zone has
+neither, so the start stays gentle.
 """
 
 from __future__ import annotations
 
 import random
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from magicallocks.relics import BY_KEY, RELICS
+from magicallocks.runes import RULES, Rule
 from magicallocks.vaultmap import SIDE, START, ZONES, Sector, Zone, beside, every_zone
 
 SEALED = 6
 """How many zones are sealed, each opened by a key."""
 FINDS_A_ZONE = 2
-"""The sectors with something in them, in each zone."""
+"""The sectors with something in them, in each zone (one of them its guardian)."""
+ALTERED_A_ZONE = 2
+"""The sectors with a rune on them, in each zone but the middle one."""
+GUARDIAN_TRAPS = 38
+"""The traps in a guardian sector (a plain one's share of a zone's is about 25)."""
 SALT = 7919  # (so the finds' randomness isn't the traps')
 
 
@@ -69,30 +81,50 @@ class Find:
 
 @dataclass(frozen=True)
 class Layout:
-    """Where a vault's finds are (by sector), and its sealed zones."""
+    """Where a vault's finds are (by sector), its sealed zones, guardians and runes."""
 
     finds: Mapping[Sector, Find]
     sealed: frozenset[Zone]
+    guardians: frozenset[Sector] = frozenset()
+    rules: Mapping[Sector, Rule] = field(default_factory=dict)
 
 
 def lay_out(seed: int) -> Layout:
-    """Return the finds and sealed zones of the vault dealt from ``seed``."""
+    """Return the finds, sealed zones, guardians and runes of the vault dealt from ``seed``."""
     chance = random.Random(seed * SALT + 1)  # noqa: S311 - a game's, not a secret  # nosec B311
     sealed = _sealed(chance)
-    slots = {zone: chance.sample(range(SIDE * SIDE), FINDS_A_ZONE) for zone in every_zone()}
-    places = [(zone, at) for zone, ats in slots.items() for at in ats]
-    chance.shuffle(places)
+    guardians: list[Sector] = []
+    plain: list[Sector] = []  # the other sectors with a find
+    altered: list[Sector] = []
+    for zone in every_zone():
+        if zone == START:  # (the start stays gentle: its finds, nothing else)
+            ats = chance.sample(range(SIDE * SIDE), FINDS_A_ZONE)
+            plain += [_sector(zone, at) for at in ats]
+            continue
+        ats = chance.sample(range(SIDE * SIDE), FINDS_A_ZONE + ALTERED_A_ZONE)
+        guardians.append(_sector(zone, ats[0]))  # (a guardian holds one of the finds)
+        altered += [_sector(zone, at) for at in ats[1 : 1 + ALTERED_A_ZONE]]
+        plain += [_sector(zone, at) for at in ats[1 + ALTERED_A_ZONE :]]
+    chance.shuffle(guardians)
+    chance.shuffle(plain)
+    turns = [RULES[turn % len(RULES)] for turn in range(len(altered))]  # (as many of each)
+    chance.shuffle(turns)
+    rules = dict(zip(altered, turns, strict=True))
     finds: dict[Sector, Find] = {}
-    key_places = [place for place in places if place[0] not in sealed and place[0] != START]
-    for zone, place in zip(sorted(sealed), key_places, strict=False):
-        finds[_sector(*place)] = Find(Kind.KEY, opens=zone)
-    rest = [place for place in places if _sector(*place) not in finds]
-    for relic, place in zip(RELICS, rest, strict=False):
-        finds[_sector(*place)] = Find(Kind.RELIC, relic=relic.key)
-    rest = [place for place in rest if _sector(*place) not in finds]
-    for turn, place in enumerate(rest):
-        finds[_sector(*place)] = Find(CHARMS[turn % len(CHARMS)])
-    return Layout(finds, sealed)
+    reachable = [s for s in plain if _zone(s) not in sealed and _zone(s) != START]
+    for zone, sector in zip(sorted(sealed), reachable, strict=False):
+        finds[sector] = Find(Kind.KEY, opens=zone)
+    for relic, sector in zip(RELICS, guardians, strict=False):
+        finds[sector] = Find(Kind.RELIC, relic=relic.key)
+    rest = [sector for sector in guardians + plain if sector not in finds]
+    for turn, sector in enumerate(rest):
+        finds[sector] = Find(CHARMS[turn % len(CHARMS)])
+    return Layout(finds, sealed, frozenset(guardians), rules)
+
+
+def _zone(sector: Sector) -> Zone:
+    """Return the zone ``sector`` is in."""
+    return sector[0] // SIDE, sector[1] // SIDE
 
 
 def _sector(zone: Zone, at: int) -> Sector:

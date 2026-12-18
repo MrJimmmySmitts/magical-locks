@@ -6,7 +6,8 @@ from collections.abc import Collection
 
 from magicallocks.finds import Kind
 from magicallocks.relics import BY_KEY, RELICS
-from magicallocks.vault import Event, Vault, ZoneNews
+from magicallocks.vault import Vault
+from magicallocks.vaultnews import Event, ZoneNews
 
 EVENTS = {
     Event.SOAKED: "The ward soaked up a trap",
@@ -22,6 +23,12 @@ CHARM_NAMES = {Kind.WARD: "Ward", Kind.SCRY: "Scrying stone", Kind.HEART: "Heart
 
 def zone_news_text(news: ZoneNews) -> str:
     """Return what's said in a vault's zone: a sector or the zone cleared, a find, a trap."""
+    if news.event is Event.BEAT and news.found is not None:
+        return f"Beat the clock · found {news.found.name}!"
+    if news.event is Event.TIMED_OUT:
+        lives = "" if news.lives is None else f" · {news.lives} left in this zone"
+        return ("The clock ran out · the zone's last life is gone" if news.lost
+                else f"The clock ran out · a life lost{lives}")  # fmt: skip
     if news.event is not None:
         return EVENTS[news.event]
     if news.lost:
