@@ -131,8 +131,8 @@ class DrawingTests(unittest.TestCase):
         new = shut_variants(SPEC, Arcanist(), "trinket.standard")
         self.assertEqual(new, frozenset(size.key for size in Size) - {"trinket", "ancients"},
                          "the tutorial, the trinket and the vault open")  # fmt: skip
-        won = shut_variants(SPEC, Arcanist({"trinket.zen": 3}), "trinket.standard")
-        self.assertNotIn("beginner", won, "three trinkets open the padlock")
+        won = shut_variants(SPEC, Arcanist({"trinket.zen": 10}), "trinket.standard")
+        self.assertNotIn("beginner", won, "ten trinkets open the padlock")
 
     def test_only_the_stones_in_sight_are_drawn(self) -> None:
         sketch = Recorder(seen=(2.5, 3.0, 5.0, 4.9))

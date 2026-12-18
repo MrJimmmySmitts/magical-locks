@@ -93,7 +93,7 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(spent, "A trap took the last life: the lock stays shut.")
 
     def test_the_clear_that_opens_the_next_size_says_so(self) -> None:
-        save = Save(opened={PADLOCK: 3, PADLOCK_ZEN: 1})
+        save = Save(opened={PADLOCK: 8, PADLOCK_ZEN: 1})
         said = finished_text(note(save, PADLOCK, finished(20)))
         self.assertTrue(said.endswith(" The coffer can be opened now."), said)
         again = finished_text(note(save, PADLOCK, finished(20)))
@@ -106,14 +106,14 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(arcanist_text(Progress(STEP + 1)), f"Arcanist 2 · 1/{2 * STEP} XP")
         self.assertIn("every lock", arcanist_text(Progress(xp_for(TOP))))
         save = Save(records=book({PADLOCK: 61_000, PADLOCK_ZEN: 50_000}),
-                    opened={PADLOCK: 4, PADLOCK_ZEN: 1})  # fmt: skip
+                    opened={PADLOCK: 9, PADLOCK_ZEN: 1})  # fmt: skip
         lines = record_lines(save)
         self.assertEqual(lines[0], "Trinket: none opened yet")
-        self.assertEqual(lines[1], "Padlock: 5 opened, fastest: Zen 0:50, Hardcore 1:01")
+        self.assertEqual(lines[1], "Padlock: 10 opened, fastest: Zen 0:50, Hardcore 1:01")
         self.assertEqual(lines[2], "Coffer: none opened yet")
-        self.assertEqual(lines[3], "Chest: opens after 5 more coffers")
-        self.assertEqual(lines[4], "Strongbox: opens after 8 more chests")
-        self.assertEqual(lines[-1], "Locks opened in all: 5")
+        self.assertEqual(lines[3], "Chest: opens after 8 more coffers")
+        self.assertEqual(lines[4], "Strongbox: opens after 6 more chests")
+        self.assertEqual(lines[-1], "Locks opened in all: 10")
 
 
 class KeeperTests(unittest.TestCase):
