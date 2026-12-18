@@ -34,7 +34,30 @@ class VaultDrawingTests(unittest.TestCase):
         _fill, wall = rim_colours(LIGHT)
         walls = [args for args, fill in zip(sketch.named("box"), sketch.fills("box"),
                                             strict=True) if fill == wall]  # fmt: skip
+        self.assertEqual(len(walls), 2 * 4, "the walls round and between the zones in sight")
+        whole = Recorder(points=20.0)  # (no telling what's in sight: all of it)
+        SPEC.draw(whole, Vault(1))  # type: ignore[arg-type]
+        walls = [args for args, fill in zip(whole.named("box"), whole.fills("box"),
+                                            strict=True) if fill == wall]  # fmt: skip
         self.assertEqual(len(walls), 2 * (ZONES - 1), "a wall down and across between zones")
+
+    def test_the_walls_and_sector_lines_reach_only_along_what_is_in_sight(self) -> None:
+        sketch = middle_in_sight()
+        SPEC.draw(sketch, Vault(1))  # type: ignore[arg-type]
+        _fill, wall = rim_colours(LIGHT)
+        left, top = (START[0] - 1) * ZONE, (START[1] - 1) * ZONE  # (the zones in sight)
+        right, bottom = (START[0] + 2) * ZONE, (START[1] + 2) * ZONE
+        boxes = zip(sketch.named("box"), sketch.fills("box"), strict=True)
+        for x, y, width, height in (args for args, fill in boxes if fill == wall):
+            self.assertTrue(left - 1 <= x and x + width <= right + 1, "along those in sight")
+            self.assertTrue(top - 1 <= y and y + height <= bottom + 1)
+        seen_left, seen_top = START[0] * ZONE - 2, START[1] * ZONE - 2
+        seen_right, seen_bottom = seen_left + ZONE + 4, seen_top + ZONE + 4
+        lines = sketch.named("line")
+        self.assertTrue(lines, "the sectors in sight are lined")
+        for a, b in lines:
+            self.assertTrue(seen_left <= min(a.x, b.x) and max(a.x, b.x) <= seen_right)
+            self.assertTrue(seen_top <= min(a.y, b.y) and max(a.y, b.y) <= seen_bottom)
 
     def test_the_zones_round_the_middle_are_covered_and_say_so_while_readable(self) -> None:
         sketch = middle_in_sight()

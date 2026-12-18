@@ -265,11 +265,16 @@ def _draw_sectors(sketch: Sketch, game: Lock) -> None:
     if len(sectors) == 1:
         return
     colours = sketch.colours
-    for column in range(sectors.side, game.size.columns, sectors.side):
-        sketch.line(Vec(column, 0), Vec(column, game.height), colour=colours.faint,
+    across, down = in_sight(sketch, game)  # (only the stretch in sight: a vault has dozens)
+    left, right, top, bottom = across.start, across.stop, down.start, down.stop
+    side = sectors.side
+    for column in range(
+        max(-(-left // side), 1) * side, min(right, game.size.columns - 1) + 1, side
+    ):
+        sketch.line(Vec(column, top), Vec(column, bottom), colour=colours.faint,
                     width=SECTOR_LINE)  # fmt: skip
-    for row in range(sectors.side, game.size.rows, sectors.side):
-        sketch.line(Vec(0, row), Vec(game.width, row), colour=colours.faint, width=SECTOR_LINE)
+    for row in range(max(-(-top // side), 1) * side, min(bottom, game.size.rows - 1) + 1, side):
+        sketch.line(Vec(left, row), Vec(right, row), colour=colours.faint, width=SECTOR_LINE)
     for sector in game.solved:
         left, top, width, height = sectors.box(sector)
         sketch.box(left, top, width, height, line=colours.green)
