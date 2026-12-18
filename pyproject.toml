@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "magicallocks"
-version = "0.7.2"
+version = "0.8.0"
 description = "Magical Locks: dissipate a lock's arcane energies without setting off its traps, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,9 +13,11 @@ license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits: any release in these ranges, so an app needn't wait
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
-    "arcadekit>=0.4.0,<0.5",
-    "sketchkit>=0.4.3,<0.5",
-    "arcadeshell>=0.6.5,<0.7",
+    "arcadekit>=0.4.6,<0.5",
+    "sketchkit>=0.4.6,<0.5",
+    "settingskit>=0.1.0,<0.2",
+    "menukit>=0.4.0,<0.5",
+    "arcadeshell>=0.8.0,<0.9",
     "savekit>=0.1.1,<0.2",
     "recordkit>=0.1.0,<0.2",
 ]
@@ -40,7 +42,8 @@ line-length = 99
 target-version = "py311"
 extend-include = ["*.pyw"]
 extend-exclude = ["mobile/build", "mobile/src/magicallocks", "mobile/src/arcadekit",
-                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/savekit", "mobile/src/recordkit"]
+                  "mobile/src/sketchkit", "mobile/src/arcadeshell", "mobile/src/menukit",
+                  "mobile/src/settingskit", "mobile/src/savekit", "mobile/src/recordkit"]
 
 [tool.ruff.lint]
 select = [
@@ -100,3 +103,8 @@ extend_exclude = ["tools", "packaging", "mobile", "tests"]
 
 [tool.deptry.package_module_name_map]
 PySide6-Essentials = "PySide6"
+
+[tool.deptry.per_rule_ignores]
+# arcadeshell's title menu needs them, and they're on no index: declared so the
+# tag in requirements/libs.txt installs them (and the APK's build copies them).
+DEP002 = ["menukit", "settingskit"]

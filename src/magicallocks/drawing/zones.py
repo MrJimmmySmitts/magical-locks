@@ -40,6 +40,13 @@ def draw(sketch: Sketch, game: Lock) -> None:
         _draw_zones(sketch, game, WALL, words=True)
 
 
+def distant(sketch: Sketch, game: Lock) -> None:
+    """Draw ``game`` zoomed out too far to touch: its stones plain, its zones and names as ever."""
+    plain.draw_distant(sketch, game)
+    if isinstance(game, Vault):
+        _draw_zones(sketch, game, WALL, words=True, dots=False)
+
+
 def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]) -> None:
     """Draw the map of ``game``; a vault's by sector, with its zones on it."""
     if not isinstance(game, Vault):
@@ -74,8 +81,14 @@ def _map_sectors(sketch: Sketch, game: Vault) -> None:
                        line=colours.green if solved else None)  # fmt: skip
 
 
-def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> None:
-    """Draw the covered zones' slabs, the cleared zones' rings, then the walls over them."""
+def _draw_zones(
+    sketch: Sketch, game: Vault, wall: float, *, words: bool, dots: bool = True
+) -> None:
+    """Draw the covered zones' slabs, the cleared zones' rings, then the walls over them.
+
+    ``words``: the zones' and special sectors' names, while they can be read; ``dots``:
+    the dot on each veiled stone dissipated (a stone's detail, left out far off).
+    """
     colours = sketch.colours
     fill, line = plain.rim_colours(colours)
     slab = mix(fill, colours.bg, COVER)
@@ -99,11 +112,26 @@ def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> Non
             inset = wall
             sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
                        line=colours.amber)  # fmt: skip
-    draw_marks(sketch, game, in_sight, words=words)
-    side = ZONE * ZONES
-    for at in range(ZONE, side, ZONE):  # (boxes, so a wall is as thick as the stones are big)
-        sketch.box(at - wall / 2, 0, wall, side, fill=line)
-        sketch.box(0, at - wall / 2, side, wall, fill=line)
+    draw_marks(sketch, game, in_sight, words=words, dots=words and dots)
+    _draw_walls(sketch, in_sight, wall, line)
+
+
+def _draw_walls(sketch: Sketch, zones: list[Zone], wall: float, colour: str) -> None:
+    """Draw the walls between ``zones`` (those in sight), as long as they reach.
+
+    Boxes, so a wall is as thick as the stones are big; each runs only along the
+    zones in sight, not the whole vault (most of which is out of sight).
+    """
+    if not zones:
+        return
+    across = [zone[0] for zone in zones]
+    down = [zone[1] for zone in zones]
+    left, right = min(across) * ZONE, (max(across) + 1) * ZONE
+    top, bottom = min(down) * ZONE, (max(down) + 1) * ZONE
+    for at in range(max(left, ZONE), min(right, ZONE * (ZONES - 1)) + 1, ZONE):
+        sketch.box(at - wall / 2, top, wall, bottom - top, fill=colour)
+    for at in range(max(top, ZONE), min(bottom, ZONE * (ZONES - 1)) + 1, ZONE):
+        sketch.box(left, at - wall / 2, right - left, wall, fill=colour)
 
 
 def _zones_in_sight(sketch: Sketch) -> list[Zone]:

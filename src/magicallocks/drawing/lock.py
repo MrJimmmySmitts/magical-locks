@@ -104,19 +104,21 @@ def _stone(sketch: Sketch, cell: Cell, fill: str, line: str | None = None) -> No
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, line=line, radius=0.12)
 
 
-def _draw_far(sketch: Sketch, game: Lock, across: range, down: range) -> None:
+def _draw_far(
+    sketch: Sketch, game: Lock, across: range, down: range, *, numbers: bool = True
+) -> None:
     """Draw the stones in sight as the map does, with the gaps between them as lines.
 
     Each run of alike stones along a row is one box, and the gaps are a line along
     each row and down each column: a few hundred shapes however many stones. Seals
     are amber, and after a lock stays shut its traps red; the numbers are written
-    only while they can be read.
+    only while they can be read (and never without ``numbers``).
     """
     colours = sketch.colours
     fill, _line = charged(colours)
     sprung = game.over and not game.won
     size = sketch.points(TEXT)
-    readable = size >= READABLE
+    readable = numbers and size >= READABLE
 
     def colour(cell: Cell) -> str:
         if sprung and cell in game.traps and cell not in game.seals:
@@ -187,6 +189,20 @@ def draw(sketch: Sketch, game: Lock) -> None:
         return
     colours = sketch.colours
     draw_stones(sketch, game, ((x, y) for y in down for x in across), lambda _cell: colours)
+    _draw_overlays(sketch, game)
+
+
+def draw_distant(sketch: Sketch, game: Lock) -> None:
+    """Draw the lock zoomed out too far to touch: as the map draws it, with no numbers.
+
+    The stones in sight go in runs of one colour, as far out (:func:`_draw_far`)
+    however few there are, so nothing a finger can't yet point at is drawn stone
+    by stone; the sectors and a note go over them as ever.
+    """
+    draw_rim(sketch, game)
+    sketch.frame(0, 0, game.width, game.height)
+    across, down = in_sight(sketch, game)
+    _draw_far(sketch, game, across, down, numbers=False)
     _draw_overlays(sketch, game)
 
 
@@ -265,11 +281,16 @@ def _draw_sectors(sketch: Sketch, game: Lock) -> None:
     if len(sectors) == 1:
         return
     colours = sketch.colours
-    for column in range(sectors.side, game.size.columns, sectors.side):
-        sketch.line(Vec(column, 0), Vec(column, game.height), colour=colours.faint,
+    across, down = in_sight(sketch, game)  # (only the stretch in sight: a vault has dozens)
+    left, right, top, bottom = across.start, across.stop, down.start, down.stop
+    side = sectors.side
+    for column in range(
+        max(-(-left // side), 1) * side, min(right, game.size.columns - 1) + 1, side
+    ):
+        sketch.line(Vec(column, top), Vec(column, bottom), colour=colours.faint,
                     width=SECTOR_LINE)  # fmt: skip
-    for row in range(sectors.side, game.size.rows, sectors.side):
-        sketch.line(Vec(0, row), Vec(game.width, row), colour=colours.faint, width=SECTOR_LINE)
+    for row in range(max(-(-top // side), 1) * side, min(bottom, game.size.rows - 1) + 1, side):
+        sketch.line(Vec(left, row), Vec(right, row), colour=colours.faint, width=SECTOR_LINE)
     for sector in game.solved:
         left, top, width, height = sectors.box(sector)
         sketch.box(left, top, width, height, line=colours.green)
