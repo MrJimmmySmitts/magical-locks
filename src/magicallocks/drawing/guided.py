@@ -8,7 +8,8 @@ it, a card says what the step teaches and, on its last line, how to go on
 (brighter once a touch has gone astray). The card is drawn in the lock's units,
 so it's the same on the desktop and the phone, and it zooms and moves with it.
 
-Any other lock is drawn as :func:`magicallocks.drawing.lock.draw` draws it:
+Any other lock is drawn as :func:`magicallocks.drawing.zones.draw` draws it (a vault
+walled into zones, the rest as :func:`magicallocks.drawing.lock.draw` draws them):
 :func:`draw` is the spec's drawing for every lock.
 """
 
@@ -22,6 +23,7 @@ from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing import lock as plain
+from magicallocks.drawing import zones
 from magicallocks.guided import CARD, GuidedLock
 from magicallocks.lock import Cell, Lock
 
@@ -55,7 +57,7 @@ def card_lines(words: str, columns: int) -> list[str]:
 def draw(sketch: Sketch, game: Lock) -> None:
     """Draw ``game``: a lesson under its spotlight with its card, or any other lock as it is."""
     if not isinstance(game, GuidedLock):
-        plain.draw(sketch, game)
+        zones.draw(sketch, game)
         return
     plain.draw_rim(sketch, game)
     sketch.frame(0, 0, game.width, game.height)

@@ -34,6 +34,7 @@ from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.lock import Cell, Lock, News
+from magicallocks.vault import ZoneNews
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -46,6 +47,7 @@ TRAP = 0.22  # a trap's radius, in stones
 FLARE = 0.46  # the ring round the trap that went off
 NEWS_TEXT = 0.6  # a solved sector's note, in stones
 NEWS_WIDTH = 9.0  # its band, in stones
+NEWS_CHAR = 0.32  # the band's width for each letter of a long note, in stones
 SECTOR_LINE = 2.0  # where sectors meet, in pixels
 RIM = 0.45  # the band round the lock's face, in stones
 RIM_GOLD = 0.4  # how much gold goes into it
@@ -238,7 +240,9 @@ def _draw_overlays(sketch: Sketch, game: Lock) -> None:
 
 
 def news_text(news: News) -> str:
-    """Return what's said as a sector is solved, or a trap resets the lock."""
+    """Return what's said as a sector is solved, or a trap resets the lock (or a vault's zone)."""
+    if isinstance(news, ZoneNews):
+        return zone_news_text(news)
     if not news.trap:
         return f"Sector solved · {news.sectors_left} left"
     if news.lives is None:
@@ -247,11 +251,25 @@ def news_text(news: News) -> str:
     return f"A trap went off · {lives} left"
 
 
+def zone_news_text(news: ZoneNews) -> str:
+    """Return what's said in a vault's zone: a sector or the zone cleared, or a trap."""
+    if news.lost:
+        return "The zone's last life is gone · it starts again"
+    if news.trap:
+        if news.lives is None:
+            return "A trap went off · the zone resets"
+        lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
+        return f"A trap went off · {lives} left in this zone"
+    if news.zones_left is not None:
+        return f"Zone cleared · {news.zones_left} left"
+    return f"Sector solved · {news.sectors_left} left in this zone"
+
+
 def lives_text(game: Lock) -> str:
     """Return the lives left (the score bar's own figure): ``3/5``, or ``∞`` in Zen."""
     if game.lives is None:
         return "∞"
-    return f"{game.lives}/{game.mode.lives}"
+    return f"{game.lives}/{game.most_lives}"
 
 
 def _draw_sectors(sketch: Sketch, game: Lock) -> None:
@@ -274,13 +292,15 @@ def _draw_news(sketch: Sketch, game: Lock, news: News) -> None:
     """Write the note on a band over where it happened (kept on the lock)."""
     colours = sketch.colours
     where = news.where
-    width = min(NEWS_WIDTH if not news.trap else NEWS_WIDTH + 2, game.width)
+    said = news_text(news)
+    width = min(max(NEWS_WIDTH if not news.trap else NEWS_WIDTH + 2, NEWS_CHAR * len(said)),
+                game.width)  # fmt: skip
     height = 2 * NEWS_TEXT + 0.4
     x = min(max(where[0] + 0.5 - width / 2, 0.0), game.width - width)
     y = min(max(where[1] - height - 0.5, 0.0), game.height - height)
     ring = colours.red if news.trap else colours.green
     sketch.box(x, y, width, height, fill=colours.surface, line=ring, radius=0.3)
-    sketch.text(x + width / 2, y + height / 2, news_text(news), colour=colours.text,
+    sketch.text(x + width / 2, y + height / 2, said, colour=colours.text,
                 points=sketch.points(NEWS_TEXT), bold=True)  # fmt: skip
 
 

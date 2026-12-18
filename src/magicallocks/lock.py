@@ -24,7 +24,8 @@ As in the original:
 
 What's new:
 
-* **Twelve sizes** (:class:`Size`), from the trinket to the archive: the padlock,
+* **Twelve sizes** (:class:`Size`), from the trinket to the archive, and beyond them
+  the Vault of the Ancients (:mod:`magicallocks.vault`): the padlock,
   the chest and the door are the original's three difficulties; the rest go
   between and beyond them, so each step up is a small one.
 * **Sectors.** Every lock is in sectors (:mod:`magicallocks.sectors`): the big
@@ -118,6 +119,7 @@ class Size(Enum):
     CITADEL = ("citadel", "Citadel", 64, 48, 640, 16)
     LABYRINTH = ("labyrinth", "Labyrinth", 96, 64, 1280, 16)
     ARCHIVE = ("archive", "Archive", 128, 96, 2560, 16)
+    ANCIENTS = ("ancients", "Vault of the Ancients", 576, 576, 66420, 16)
 
     def __init__(  # noqa: PLR0917 - an enum member's value, unpacked
         self, key: str, label: str, columns: int, rows: int, traps: int, sector: int
@@ -211,6 +213,16 @@ class Lock(ArcadeGame):
         """Return whether every trap is dealt (none waits for the next touch)."""
         return self.to_deal == 0
 
+    def armed_at(self, cell: Cell) -> bool:
+        """Return whether the traps round ``cell`` are dealt (in a lock, all of them are)."""
+        del cell
+        return self.armed
+
+    @property
+    def most_lives(self) -> int | None:
+        """Return the lives a lock starts with (``None``: they never run out)."""
+        return self.mode.lives
+
     @property
     def trap_count(self) -> int:
         """Return how many traps there are (dealt, or to be)."""
@@ -266,7 +278,7 @@ class Lock(ArcadeGame):
 
         Not while traps round it wait to be dealt (just after a reset).
         """
-        return self.armed or all(
+        return self.armed_at(cell) or all(
             n in self.dissipated or n in self.traps for n in self.neighbours(cell)
         )
 
@@ -309,7 +321,7 @@ class Lock(ArcadeGame):
             return
         if cell in self.dissipated:
             self.chord(cell)
-        elif alt and self.armed:
+        elif alt and self.armed_at(cell):
             self.seal(cell)
         else:
             self.dissipate(cell)
@@ -326,7 +338,7 @@ class Lock(ArcadeGame):
         """Dissipate a stone (a sealed one is left alone); spread across quiet ones."""
         if self.over or cell in self.dissipated or cell in self.seals:
             return
-        if not self.armed:
+        if not self.armed_at(cell):
             self._deal(cell)
         if cell in self.traps:
             self._spring(cell)
@@ -341,14 +353,14 @@ class Lock(ArcadeGame):
         (Too many seals means one is wrong, and clearing round it may well spring a
         trap.) Not while traps wait to be dealt: the number isn't shown.
         """
-        if self.over or cell not in self.dissipated or not self.armed:
+        if self.over or cell not in self.dissipated or not self.armed_at(cell):
             return
         around = list(self.neighbours(cell))
         if sum(1 for n in around if n in self.seals) < self.energy(cell):
             return
         for neighbour in around:
             self.dissipate(neighbour)
-            if self.over or not self.armed:  # (opened, or a trap ended or reset it)
+            if self.over or not self.armed_at(cell):  # (opened, or a trap ended or reset it)
                 return
 
     def _deal(self, first: Cell) -> None:

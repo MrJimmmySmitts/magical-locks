@@ -1,0 +1,74 @@
+"""The Vault of the Ancients drawn: a lock's stones, walled into zones (no toolkit).
+
+The stones are drawn as any lock's (:func:`magicallocks.drawing.lock.draw`); over
+them go the zones' walls, a band of the rim's tarnished gold (so a zone reads as
+a chamber of its own, which its numbers are), a cleared zone ringed in gold, and
+each zone still covered as a slab over its stones, named so while it can be read.
+The map (:func:`overview`) shows the same, small.
+"""
+
+from __future__ import annotations
+
+from sketchkit.palette import mix
+from sketchkit.sketch import Sketch
+
+from magicallocks.drawing import lock as plain
+from magicallocks.lock import Lock
+from magicallocks.vault import ZONE, ZONES, Vault, Zone
+
+WALL = 0.3  # a wall's width, in stones
+COVER = 0.5  # how much of the screen's colour goes into a covered zone's slab
+COVERED = "Covered · clear a zone beside it"
+COVERED_TEXT = 1.6  # its height, in stones
+READABLE = 11.0  # the smallest it's written, in points
+MAP_WALL = 1.0  # a wall on the map, in stones
+
+
+def draw(sketch: Sketch, game: Lock) -> None:
+    """Draw ``game``, a vault walled into zones, or any other lock as it is."""
+    plain.draw(sketch, game)
+    if isinstance(game, Vault):
+        _draw_zones(sketch, game, WALL, words=True)
+
+
+def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]) -> None:
+    """Draw the map of ``game``; a vault's with its zones on it."""
+    plain.overview(sketch, game, seen)
+    if isinstance(game, Vault):
+        _draw_zones(sketch, game, MAP_WALL, words=False)
+        left, top, width, height = seen
+        sketch.box(left, top, width, height, line=sketch.colours.primary)  # (over the walls)
+
+
+def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> None:
+    """Draw the covered zones' slabs, the cleared zones' rings, then the walls over them."""
+    colours = sketch.colours
+    fill, line = plain.rim_colours(colours)
+    slab = mix(fill, colours.bg, COVER)
+    points = sketch.points(COVERED_TEXT)
+    for zone in _zones_in_sight(sketch):
+        left, top = zone[0] * ZONE, zone[1] * ZONE
+        if game.is_covered(zone):
+            sketch.box(left, top, ZONE, ZONE, fill=slab)
+            if words and points >= READABLE:
+                sketch.text(left + ZONE / 2, top + ZONE / 2, COVERED, colour=colours.muted,
+                            points=points, bold=True)  # fmt: skip
+        elif game.zones[zone].cleared:
+            inset = wall
+            sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
+                       line=colours.amber)  # fmt: skip
+    side = ZONE * ZONES
+    for at in range(ZONE, side, ZONE):  # (boxes, so a wall is as thick as the stones are big)
+        sketch.box(at - wall / 2, 0, wall, side, fill=line)
+        sketch.box(0, at - wall / 2, side, wall, fill=line)
+
+
+def _zones_in_sight(sketch: Sketch) -> list[Zone]:
+    """Return the zones in sight (all of them, if the sketch can't say)."""
+    seen = sketch.seen()
+    if seen is None:
+        return [(across, down) for down in range(ZONES) for across in range(ZONES)]
+    left, top, right, bottom = seen
+    across = range(max(int(left // ZONE), 0), min(int(right // ZONE) + 1, ZONES))
+    down = range(max(int(top // ZONE), 0), min(int(bottom // ZONE) + 1, ZONES))
+    return [(x, y) for y in down for x in across]

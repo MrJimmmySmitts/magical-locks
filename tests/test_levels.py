@@ -25,7 +25,8 @@ LADDER = [
     ("sanctum", "Sanctum", 48, 32, 320, 16, 12),
     ("citadel", "Citadel", 64, 48, 640, 16, 12),
     ("labyrinth", "Labyrinth", 96, 64, 1280, 16, 15),
-    ("archive", "Archive", 128, 96, 2560, 16, None),
+    ("archive", "Archive", 128, 96, 2560, 16, 1),
+    ("ancients", "Vault of the Ancients", 576, 576, 66420, 16, None),
 ]
 """Every size, smallest first, with the clears that open the next: pinned by value, as
 records are kept under the keys and players climb the ladder."""
@@ -44,7 +45,7 @@ class LadderTests(unittest.TestCase):
             for size in Size
         ]  # fmt: skip
         self.assertEqual(sizes, LADDER)
-        self.assertEqual(sum(CLEARS.values()), 98, "about a hundred locks to the archive")
+        self.assertEqual(sum(CLEARS.values()), 99, "about a hundred locks to the vault")
 
     def test_each_size_is_a_little_more_crowded_with_traps(self) -> None:
         density = [size.traps / (size.columns * size.rows) for size in Size][:6]
@@ -74,7 +75,9 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(Progress(xp_for(TOP)).into, (0, 0))
 
     def test_a_bigger_lock_teaches_more(self) -> None:
-        self.assertEqual([XP[size] for size in Size], [1, 1, 2, 3, 5, 8, 15, 22, 30, 60, 120, 240])
+        self.assertEqual(
+            [XP[size] for size in Size], [1, 1, 2, 3, 5, 8, 15, 22, 30, 60, 120, 240, 4800]
+        )
 
 
 class TryingOutTests(unittest.TestCase):
@@ -112,7 +115,8 @@ class OpeningTests(unittest.TestCase):
         self.assertIsNone(opened_by(Size.PADLOCK, 3, 4))
         self.assertIs(opened_by(Size.PADLOCK, 4, 5), Size.COFFER)
         self.assertIsNone(opened_by(Size.PADLOCK, 5, 6), "only once")
-        self.assertIsNone(opened_by(Size.ARCHIVE, 0, 1), "the last opens none")
+        self.assertIs(opened_by(Size.ARCHIVE, 0, 1), Size.ANCIENTS, "one archive opens the vault")
+        self.assertIsNone(opened_by(Size.ANCIENTS, 0, 1), "the last opens none")
 
     def test_making_a_lock_closes_one_the_arcanist_cant_open(self) -> None:
         self.assertIsNone(make_lock(1, "trinket").closed)

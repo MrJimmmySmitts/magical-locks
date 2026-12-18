@@ -92,12 +92,13 @@ size opened in any mode stays open. Zen earns half the experience (at least 1).
 | Sanctum | `sanctum` | 48 by 32 | 320 | 12 |
 | Citadel | `citadel` | 64 by 48 | 640 | 12 |
 | Labyrinth | `labyrinth` | 96 by 64 | 1,280 | 15 |
-| Archive | `archive` | 128 by 96 | 2,560 | – |
+| Archive | `archive` | 128 by 96 | 2,560 | 1 |
+| Vault of the Ancients | `ancients` | 576 by 576 | 66,420 | – |
 
 Progress went too fast, above all for new players, so the ladder has small steps and
 asks for practice on each: the trinket is open from the start, and each size after it
-opens once the size before it has been opened that many times, in any mode (98 locks
-from the trinket to the archive). The trap density climbs with the size, from one stone
+opens once the size before it has been opened that many times, in any mode (99 locks
+from the trinket to the Vault of the Ancients). The trap density climbs with the size, from one stone
 in nine to the door's one in five, and stays about there beyond. A size opened once
 stays open, so a player who opened a size under the old rule, when levels opened
 sizes, keeps it.
@@ -105,7 +106,8 @@ sizes, keeps it.
 The padlock, the chest and the door are the original's difficulties, and keep their
 keys, so records kept under them carry on; no size's key ever changes. An archive is
 twelve thousand stones: an evening's play, made of 48 sectors, each a puzzle of its own.
-A new arcanist starts at the trinket.
+A new arcanist starts at the trinket. Beyond the archive, one of which opens it, is the
+[Vault of the Ancients](#the-vault-of-the-ancients): a long game, not a harder lock.
 
 While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
 
@@ -145,6 +147,35 @@ own seals (so the two are told apart at a glance), and for three seconds a note 
 that solved it says how many sectors are left. That tells the player nothing they
 couldn't have worked out, so it saves sealing by hand without making a guess of any
 lock. Solved sectors are what a reset keeps.
+
+## The Vault of the Ancients
+
+A long game, played over many evenings: 576 by 576 stones (331,776, twenty-seven
+archives), in 9 by 9 **zones** of 64 by 64, each in sixteen sectors of 16. The trap
+density is the archive's, one stone in five (820 a zone).
+
+- **Zones are chambers.** Walls of the rim's tarnished gold stand between them; a
+  stone's number counts only the traps in its zone, and a quiet patch stops at the
+  walls. So each zone is dealt as a lock of its own, on the first touch in it (`set_traps`
+  on 64 by 64: about 0.07 s on the computer), and needs no guess. Dealing the whole vault
+  at once would take minutes, and a trap next to a wall would make the zone beside it
+  part of the reasoning.
+- **Zones are uncovered as they're cleared.** The middle zone is open at the start; the
+  rest are covered, slabs that take no touch. Clearing every sector of a zone uncovers the
+  four beside it (not the corners), so the vault opens outward from the middle.
+- **Lives are a zone's**: three in Standard, one in Hardcore, no end in Zen. A trap costs
+  its zone one, and the zone resets as a lock does (its solved sectors stay; its other
+  traps are dealt again on the next touch there). The last life spent, the **zone is
+  lost**: every sector solved in it is charged again, and it starts from nothing with its
+  lives back. Nothing outside it changes, and a cleared zone stays cleared. So the vault
+  never stays shut, even in Hardcore; it opens when every zone is cleared.
+- The lives beside the time are the zone last touched. A note says what happened: a
+  sector solved (and how many are left in the zone), a zone cleared (and how many zones
+  are left), a trap (and the zone's lives left), or a zone lost.
+- Opening it earns 4,800 experience (2,400 in Zen): twenty archives' worth.
+
+Still to come: keeping a vault between sessions (it's played in one sitting for now), then
+charms, keys and lore found under its stones, and guardian and altered-rule sectors.
 
 ## The arcanist
 

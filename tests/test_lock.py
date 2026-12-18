@@ -56,7 +56,7 @@ class SizeTests(unittest.TestCase):
         self.assertEqual(
             [key for key, _name in SIZES],
             ["trinket", "beginner", "coffer", "intermediate", "strongbox", "expert", "vault",
-             "reliquary", "sanctum", "citadel", "labyrinth", "archive"],
+             "reliquary", "sanctum", "citadel", "labyrinth", "archive", "ancients"],
         )  # fmt: skip
         self.assertIs(Size.from_key("expert"), Size.DOOR)
         self.assertIs(Size.from_key("nightmare"), Size.PADLOCK)
@@ -90,7 +90,7 @@ class LockTests(unittest.TestCase):
 
     def test_the_first_stone_is_always_quiet_and_no_lock_needs_a_guess(self) -> None:
         seeds = {Size.SANCTUM: 4, Size.CITADEL: 2, Size.LABYRINTH: 1, Size.ARCHIVE: 1}
-        for size in Size:
+        for size in (size for size in Size if size is not Size.ANCIENTS):  # (a zone at a time)
             for seed in range(seeds.get(size, 15)):
                 game = Lock(seed, size)
                 first = (seed * 7 % size.columns, seed * 5 % size.rows)  # corners and edges too
