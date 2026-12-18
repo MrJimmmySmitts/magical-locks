@@ -202,6 +202,10 @@ class Vault(Lock):
         if (self._changed and since >= KEEP_STEPS) or since >= CLOCK_STEPS:
             self.kept()
 
+    def forget(self) -> None:
+        """Stop handing the vault to ``keep``: it's been abandoned."""
+        self._keep = None
+
     def kept(self) -> None:
         """Hand the vault to ``keep`` now (if there's one), as it stands."""
         self._changed = False

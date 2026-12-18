@@ -16,3 +16,4 @@ _.title  # unused attribute (src\magicallocks\phone\app.py)
 _.bgcolor  # unused attribute (src\magicallocks\phone\app.py)
 _.on_app_lifecycle_state_change  # unused attribute (src\magicallocks\phone\app.py)
 _.value  # unused attribute (src\magicallocks\phone\app.py): Flet shows a Text's value
+_.visible  # unused attribute (src\magicallocks\phone\app.py): Flet shows a control only while visible

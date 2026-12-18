@@ -194,6 +194,12 @@ cleared). A file that doesn't is put aside (`.damaged`), never deleted, and a ne
 begins, saying why. An app that brings its own arcanist without somewhere to keep vaults
 has them last as long as they're played.
 
+**Abandon vault**, beside Locks while a vault is played (and not yet open), gives it up
+for a new one. It asks first, saying what's lost (the zones cleared, the time played)
+and that it can't be undone, with No (Keep playing, on the phone) the default. Yes lets
+the vault's file go, stops the vault in play being kept (so its clock can't write it
+back), and begins a new game, which deals a new vault.
+
 Still to come: charms, keys and lore found under its stones, and guardian and
 altered-rule sectors.
 

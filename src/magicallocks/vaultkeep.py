@@ -7,7 +7,7 @@ vault hands itself over (:class:`~magicallocks.vault.Vault`), as
 :mod:`magicallocks.vaultform` writes it, and checked when read: a file too big,
 not JSON, or not a vault that adds up is put aside (``.damaged``), never deleted,
 and a new vault is started, saying why. Once a vault opens, its file goes: the
-next is a new vault.
+next is a new vault, as it is when the arcanist abandons one (:meth:`VaultFiles.forget`).
 
 A vault not yet open to the arcanist isn't read or kept.
 """
@@ -60,6 +60,13 @@ class VaultFiles:
         if why:
             self.tell(f"The kept vault was damaged ({why}), so a new one begins.")
         return found if found is not None else Vault(seed, None, mode, keep)
+
+    def forget(self, mode: Mode) -> None:
+        """Let ``mode``'s kept vault go (abandoned): the next is a new one."""
+        try:
+            self.path(mode).unlink(missing_ok=True)
+        except OSError as error:
+            self.tell(f"The vault couldn't be let go ({error.strerror or error}).")
 
     def _write(self, path: Path, vault: Vault, written: dict[str, Any]) -> None:
         """Keep ``vault`` at ``path``, or once it's open, let its file go."""

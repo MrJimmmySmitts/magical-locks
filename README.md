@@ -45,7 +45,8 @@ opens it in the banner over the play, and has a lock by its name in the list of 
 Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android. A Vault of the
 Ancients is kept beside it as you play (`vault-standard.json`, and one for each mode), and
-carries on where you left it.
+carries on where you left it; **Abandon vault** (shown while you play one) gives it up,
+after asking, and begins a new one.
 
 ## Work on it
 

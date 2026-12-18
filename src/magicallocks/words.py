@@ -12,6 +12,7 @@ from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import Save
+from magicallocks.vault import Vault
 
 
 def finished_text(done: Finished) -> str:
@@ -32,6 +33,24 @@ def finished_text(done: Finished) -> str:
     if done.opens is not None:
         said += f" The {done.opens.label.lower()} can be opened now."
     return said
+
+
+ABANDON = "Abandon vault"
+"""The button that abandons the vault in play."""
+
+
+def abandon_question(vault: Vault) -> str:
+    """Return what's asked before a vault is abandoned: what's lost, and that it's for good."""
+    cleared = sum(1 for state in vault.zones.values() if state.cleared)
+    zones = "1 cleared zone" if cleared == 1 else f"{cleared} cleared zones"
+    return (
+        f"Abandon this {vault.mode.label} vault? Its {zones} and {clock_text(vault.seconds)}"
+        " of play are lost, and a new vault begins. This can't be undone."
+    )
+
+
+ABANDONED = "The vault is abandoned. A new one begins."
+"""What's said once it is."""
 
 
 def closed_text(shut: Closed) -> str:
