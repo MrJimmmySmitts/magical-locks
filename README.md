@@ -43,7 +43,10 @@ M) shows the whole lock: tap a place to go there. A lock that isn't open yet say
 opens it in the banner over the play, and has a lock by its name in the list of sizes.
 
 Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
-`~/.local/share/magicallocks` on Linux, the app's own storage on Android.
+`~/.local/share/magicallocks` on Linux, the app's own storage on Android. A Vault of the
+Ancients is kept beside it as you play (`vault-standard.json`, and one for each mode), and
+carries on where you left it; **Abandon vault** (shown while you play one) gives it up,
+after asking, and begins a new one.
 
 ## Work on it
 
@@ -67,7 +70,8 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | `sectors` | The big locks' sectors, solved one at a time |
 | `vault` | The Vault of the Ancients: zones walled apart, dealt one at a time, uncovered as they're cleared, each with its own lives |
 | `guided`, `tutorial`, `lessons` | A lesson: a set board played a step at a time, then finished alone; the tutorial's board and steps; the lessons listed before the sizes |
-| `arcanist`, `levels` | Who's at the lock (the locks they've opened), the clears that open each size, and `make_lock()` |
+| `arcanist`, `levels` | Who's at the lock (the locks they've opened, where their vaults are kept), the clears that open each size, and `make_lock()` |
+| `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes |
 | `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones), `guided` (a lesson's spotlight and card) |

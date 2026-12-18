@@ -84,7 +84,8 @@ def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock
     """Return a new lock of ``variant``, a size and its mode (closed if not yet open).
 
     A lesson's variant is its guided lock, open to anyone, and the Vault of the
-    Ancients a :class:`~magicallocks.vault.Vault`. An unknown size is the
+    Ancients a :class:`~magicallocks.vault.Vault`: the one the arcanist keeps, if
+    they keep one (:class:`~magicallocks.arcanist.VaultKeeping`). An unknown size is the
     padlock; a size alone (``"beginner"``) is Hardcore, and an unknown mode Standard
     (:mod:`magicallocks.modes`).
     """
@@ -94,5 +95,7 @@ def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock
     size = Size.from_key(size_key(variant))
     shut = closed(size, arcanist or Arcanist())
     if size is Size.ANCIENTS:
-        return Vault(seed, shut, mode_of(variant))
+        kept = (arcanist or Arcanist()).vaults
+        mode = mode_of(variant)
+        return Vault(seed, shut, mode) if kept is None else kept.vault(seed, mode, shut)
     return Lock(seed, size, shut, mode_of(variant))

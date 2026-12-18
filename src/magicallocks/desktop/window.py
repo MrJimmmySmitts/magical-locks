@@ -3,7 +3,8 @@
 The page (the score bar, the lock, pausing, the five sizes and the fastest
 time) is arcadeshell's :class:`~arcadeshell.qt.page.GamePage`; the save is kept
 by a :class:`~magicallocks.keeper.Keeper`. Beside the title: the arcanist's
-level and experience, **Locks** (what's been opened), and the theme. What the
+level and experience, **Abandon vault** (only while a Vault of the Ancients is
+played, and asking first), **Locks** (what's been opened), and the theme. What the
 game says shows in the status bar.
 """
 
@@ -17,10 +18,11 @@ from PySide6.QtGui import QCloseEvent, QShowEvent
 from PySide6.QtWidgets import QLabel, QMainWindow, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
 from magicallocks.desktop.style import stylesheet
-from magicallocks.keeper import Keeper
+from magicallocks.keeper import Keeper, abandonable
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.spec import SPEC
-from magicallocks.words import arcanist_text, record_lines
+from magicallocks.vault import Vault
+from magicallocks.words import ABANDON, ABANDONED, abandon_question, arcanist_text, record_lines
 
 SAID_MS = 8000  # how long the status bar shows what's said
 TITLE = "Magical Locks"
@@ -51,14 +53,20 @@ class LocksWindow(QMainWindow):
         set_kind(self.locks, kind="secondary", size="small")
         self.locks.setToolTip("The locks you've opened, and your fastest times")
         self.locks.clicked.connect(lambda _checked=False: self.show_locks())
+        self.abandon = QPushButton(ABANDON)
+        set_kind(self.abandon, kind="secondary", size="small")
+        self.abandon.setToolTip("Give up this vault and begin a new one")
+        self.abandon.clicked.connect(lambda _checked=False: self.abandon_vault())
         self.theme = QPushButton("")
         set_kind(self.theme, kind="secondary", size="small")
         self.theme.clicked.connect(lambda _checked=False: self.toggle_theme())
-        for widget in (self.arcanist, self.locks, self.theme):
+        for widget in (self.arcanist, self.abandon, self.locks, self.theme):
             self.page.extras.addWidget(widget)
         self._restyle()
+        self.page.view.changed.connect(self._show_abandon)
         self.page.play(SPEC, seed)
         self.show_arcanist()
+        self._show_abandon()
 
     def quit(self) -> None:
         """Close the window (Quit, or Esc)."""
@@ -71,6 +79,26 @@ class LocksWindow(QMainWindow):
     def show_arcanist(self) -> None:
         """Show the arcanist's level and experience."""
         self.arcanist.setText(arcanist_text(self.keeper.progress))
+
+    def abandon_vault(self) -> bool:
+        """Ask, then abandon the vault in play and begin a new one; return whether it was."""
+        game = self.page.view.game
+        if not isinstance(game, Vault) or not abandonable(game):
+            return False
+        sure = QMessageBox.question(
+            self, ABANDON, abandon_question(game),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )  # fmt: skip
+        if sure != QMessageBox.StandardButton.Yes or not self.keeper.abandon_vault(game):
+            return False
+        self.page.new_game()
+        self.say(ABANDONED)
+        return True
+
+    def _show_abandon(self) -> None:
+        """Show Abandon vault only while a vault is played."""
+        self.abandon.setVisible(abandonable(self.page.view.game))
 
     def show_locks(self) -> QMessageBox:
         """Show the locks opened and the fastest times, until OK; return the box."""

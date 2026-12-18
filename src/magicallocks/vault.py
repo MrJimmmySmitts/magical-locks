@@ -19,12 +19,22 @@ in sectors of 16 as the big locks are. The rules are a lock's, with three change
   and it starts again from nothing, with its lives back. The rest of the vault is
   untouched, and a cleared zone stays cleared. The vault never stays shut: it's
   opened by clearing every zone.
+
+It's played over many sessions, so it's handed to ``keep`` as it changes
+(:mod:`magicallocks.vaultform` says how it's written): at most once every
+:data:`KEEP_STEPS` while something changes, every :data:`CLOCK_STEPS` while it's
+played anyway (so its clock loses no more than that when the game is closed), and
+at once when a zone is cleared or lost, or the vault opens. The clock starts at
+any touch, so a vault brought back from where it was kept carries on timing where
+it left off.
 """
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Iterator
+from collections.abc import Callable, Hashable, Iterator
 from dataclasses import dataclass
+
+from arcadekit.core import STEPS_A_SECOND
 
 from magicallocks.lock import NEWS_STEPS, Cell, Closed, Lock, News, Size
 from magicallocks.modes import Mode
@@ -43,6 +53,10 @@ START: Zone = (ZONES // 2, ZONES // 2)
 """The zone open from the start: the middle one."""
 ZONE_LIVES = {Mode.STANDARD: 3, Mode.ZEN: None, Mode.HARDCORE: 1}
 """Each zone's lives, by the mode (``None``: they never run out)."""
+KEEP_STEPS = STEPS_A_SECOND
+"""The least time between keeping the vault, while it changes: a second."""
+CLOCK_STEPS = 5 * STEPS_A_SECOND
+"""The most time between keeping it while it's played, changed or not (for its clock)."""
 
 
 @dataclass(frozen=True)
@@ -69,11 +83,16 @@ class ZoneState:
 class Vault(Lock):
     """The Vault of the Ancients, in a :class:`~magicallocks.modes.Mode`.
 
-    ``closed`` says what opens it (``None``: it can be opened).
+    ``closed`` says what opens it (``None``: it can be opened); ``keep`` is handed it
+    as it changes, to keep it between sessions (``None``: it isn't kept).
     """
 
     def __init__(
-        self, seed: int, closed: Closed | None = None, mode: Mode = Mode.STANDARD
+        self,
+        seed: int,
+        closed: Closed | None = None,
+        mode: Mode = Mode.STANDARD,
+        keep: Callable[[Vault], None] | None = None,
     ) -> None:
         """Start the vault: every zone quiet, the middle one open."""
         super().__init__(seed, Size.ANCIENTS, closed, mode)
@@ -83,8 +102,13 @@ class Vault(Lock):
             for across in range(ZONES)
         }
         self.uncovered: set[Zone] = {START}
+        self.here = START  # the zone last touched: its lives and traps show
         self.lives = ZONE_LIVES[mode]  # (the zone last touched: its lives show)
         self._said: tuple[ZoneNews, int] | None = None  # what happened, and when
+        self._keep = keep
+        self.altered: set[Zone] = set()  # the zones changed since it was last kept
+        self._changed = False  # since it was last kept
+        self._kept_at = 0  # the step it was last kept at
 
     # ----- what the UI reads -----
 
@@ -92,6 +116,11 @@ class Vault(Lock):
     def most_lives(self) -> int | None:
         """Return the lives each zone starts with."""
         return ZONE_LIVES[self.mode]
+
+    @property
+    def traps_left(self) -> int:
+        """Return the traps in the zone last touched, less the seals placed there."""
+        return ZONE_TRAPS - sum(1 for cell in self.zone_cells(self.here) if cell in self.seals)
 
     @property
     def zones_left(self) -> int:
@@ -155,8 +184,35 @@ class Vault(Lock):
         zone = self.zone_of(cell)
         if self.is_covered(zone):
             return
+        self.here = zone
         self.lives = self.zones[zone].lives
+        if self.closed is None:
+            self.start()  # (any touch: a vault brought back has its zones dealt already)
+        before = self.look()
         super().pointed(x, y, alt=alt)
+        if self.look() != before:
+            self._changed = True
+            self.altered.add(zone)
+        if self.over:
+            self.kept()
+
+    def update(self) -> None:
+        """Keep the vault, if it's changed and was last kept long enough ago."""
+        since = self.ticks - self._kept_at
+        if (self._changed and since >= KEEP_STEPS) or since >= CLOCK_STEPS:
+            self.kept()
+
+    def forget(self) -> None:
+        """Stop handing the vault to ``keep``: it's been abandoned."""
+        self._keep = None
+
+    def kept(self) -> None:
+        """Hand the vault to ``keep`` now (if there's one), as it stands."""
+        self._changed = False
+        self._kept_at = self.ticks
+        if self._keep is not None:
+            self._keep(self)
+        self.altered.clear()
 
     def _deal(self, first: Cell) -> None:
         """Deal the traps ``first``'s zone waits for, as a lock of its own round what's known."""
@@ -231,3 +287,6 @@ class Vault(Lock):
 
     def _say(self, news: ZoneNews) -> None:
         self._said = (news, self.ticks)
+        if news.zones_left is not None or news.lost:  # (a zone cleared or lost: keep it now)
+            self._changed = True
+            self._kept_at = -KEEP_STEPS

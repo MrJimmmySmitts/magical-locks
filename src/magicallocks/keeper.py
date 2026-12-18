@@ -23,6 +23,8 @@ from magicallocks.lessons import LESSONS, lesson_of
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
+from magicallocks.vault import Vault
+from magicallocks.vaultkeep import VaultFiles
 from magicallocks.words import finished_text
 
 if TYPE_CHECKING:
@@ -30,6 +32,11 @@ if TYPE_CHECKING:
     from arcadeshell.spec import GameSpec
     from recordkit.board import Board
     from sketchkit.palette import Palette
+
+
+def abandonable(game: ArcadeGame | None) -> bool:
+    """Return whether ``game`` is a vault in play, which the arcanist may abandon."""
+    return isinstance(game, Vault) and game.closed is None and not game.over
 
 
 class Keeper:
@@ -50,6 +57,7 @@ class Keeper:
         self.save, problem = load(path)
         if problem:
             tell(problem)
+        self.vaults = VaultFiles(path.parent, tell)  # (each mode's, beside the save)
 
     @property
     def progress(self) -> Progress:
@@ -57,9 +65,9 @@ class Keeper:
         return Progress(self.save.xp)
 
     def player(self, spec: GameSpec[Any]) -> Arcanist:
-        """Return the arcanist: the locks they've opened, by size and mode."""
+        """Return the arcanist: the locks they've opened, by size and mode, and their vaults."""
         del spec
-        return Arcanist(dict(self.save.opened))
+        return Arcanist(dict(self.save.opened), self.vaults)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the size and mode last picked; the first time, the tutorial."""
@@ -105,6 +113,17 @@ class Keeper:
         store(self.path, self.save)
         self.changed()
         return finished_text(done)
+
+    def abandon_vault(self, game: ArcadeGame | None) -> bool:
+        """Abandon ``game``, if it's a vault in play: it's no longer kept, and its file goes.
+
+        Return whether it was one (a new game then begins a new vault).
+        """
+        if not isinstance(game, Vault) or not abandonable(game):
+            return False
+        game.forget()
+        self.vaults.forget(game.mode)
+        return True
 
     def prize_earned(self, spec: GameSpec[Any]) -> str | None:
         """Keep no prizes: on its own, the game has none (its spec earns none)."""
