@@ -110,8 +110,8 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(read(self.path).size, Size.DOOR.key)
         game = self.page.view.game
         assert isinstance(game, Lock)
-        self.assertEqual(game.closed, Closed(Size.STRONGBOX, 8))
-        said = "The door won't open yet. Open 8 more strongboxes first."
+        self.assertEqual(game.closed, Closed(Size.STRONGBOX, 5))
+        said = "The door won't open yet. Open 5 more strongboxes first."
         self.assertEqual(self.page.view.note(), said, "in the banner")
         self.assertEqual(self.page.bar.best.text(), "–")
 

@@ -2,10 +2,11 @@
 
 The trinket is open from the start, and so is the Vault of the Ancients (a long
 game, not a harder lock: :data:`OPEN_FROM_START`). Each size after the trinket
-opens once the size before it has been opened :data:`CLEARS` times, in any mode,
-so a player new to the game has a few of each to learn on before the next is
-bigger. A size already opened once stays open, whatever was cleared before it (a
-player who had it under an older rule keeps it).
+opens once the size before it has been opened :data:`CLEARS` times, in any mode:
+ten of the smallest, to learn on, fewer as the locks grow, and one of each of the
+biggest, which take long enough by themselves. A size already opened once stays
+open, whatever was cleared before it (a player who had it under an older rule keeps
+it).
 
 While the game is being tried out, :data:`ALL_OPEN` opens every size to anyone.
 """
@@ -20,17 +21,17 @@ from magicallocks.modes import mode_of, size_key
 from magicallocks.vault import Vault
 
 CLEARS = {
-    Size.TRINKET: 3,
-    Size.PADLOCK: 5,
-    Size.COFFER: 5,
-    Size.CHEST: 8,
-    Size.STRONGBOX: 8,
-    Size.DOOR: 10,
-    Size.VAULT: 10,
-    Size.RELIQUARY: 10,
-    Size.SANCTUM: 12,
-    Size.CITADEL: 12,
-    Size.LABYRINTH: 15,
+    Size.TRINKET: 10,
+    Size.PADLOCK: 10,
+    Size.COFFER: 8,
+    Size.CHEST: 6,
+    Size.STRONGBOX: 5,
+    Size.DOOR: 4,
+    Size.VAULT: 3,
+    Size.RELIQUARY: 2,
+    Size.SANCTUM: 1,
+    Size.CITADEL: 1,
+    Size.LABYRINTH: 1,
 }
 """How many of each size to open, in any mode, to open the next (the archive and the vault
 open none: the vault is open from the start)."""
