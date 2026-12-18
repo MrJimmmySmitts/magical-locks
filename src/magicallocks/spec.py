@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from arcadeshell.spec import GameSpec
 
-from magicallocks.drawing.guided import draw
+from magicallocks.drawing.guided import distant, draw
 from magicallocks.drawing.lock import RIM, lives_text, traps_left
 from magicallocks.drawing.zones import overview
 from magicallocks.lessons import LESSON_VARIANTS
@@ -57,6 +57,7 @@ SPEC = GameSpec(
     name="Magical Locks",
     make=make_lock,
     draw=draw,
+    distant=distant,  # (zoomed out too far to touch: no numbers)
     icon="🔐",
     timed=True,
     ready="",

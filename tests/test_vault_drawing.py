@@ -59,6 +59,15 @@ class VaultDrawingTests(unittest.TestCase):
             self.assertTrue(seen_left <= min(a.x, b.x) and max(a.x, b.x) <= seen_right)
             self.assertTrue(seen_top <= min(a.y, b.y) and max(a.y, b.y) <= seen_bottom)
 
+    def test_too_far_out_to_touch_a_vault_keeps_its_walls_and_names(self) -> None:
+        near, far = middle_in_sight(), middle_in_sight()
+        vault = Vault(1)
+        SPEC.draw(near, vault)  # type: ignore[arg-type]
+        SPEC.drawing(too_far=True)(far, vault)  # type: ignore[arg-type]
+        _fill, wall = rim_colours(LIGHT)
+        self.assertEqual(far.fills("box").count(wall), near.fills("box").count(wall))
+        self.assertEqual(far.words().count(COVERED), 8, "the zones round it still say so")
+
     def test_the_zones_round_the_middle_are_covered_and_say_so_while_readable(self) -> None:
         sketch = middle_in_sight()
         draw(sketch, Vault(1))  # type: ignore[arg-type]

@@ -40,6 +40,13 @@ def draw(sketch: Sketch, game: Lock) -> None:
         _draw_zones(sketch, game, WALL, words=True)
 
 
+def distant(sketch: Sketch, game: Lock) -> None:
+    """Draw ``game`` zoomed out too far to touch: its stones plain, its zones and names as ever."""
+    plain.draw_distant(sketch, game)
+    if isinstance(game, Vault):
+        _draw_zones(sketch, game, WALL, words=True, dots=False)
+
+
 def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]) -> None:
     """Draw the map of ``game``; a vault's by sector, with its zones on it."""
     if not isinstance(game, Vault):
@@ -74,8 +81,14 @@ def _map_sectors(sketch: Sketch, game: Vault) -> None:
                        line=colours.green if solved else None)  # fmt: skip
 
 
-def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> None:
-    """Draw the covered zones' slabs, the cleared zones' rings, then the walls over them."""
+def _draw_zones(
+    sketch: Sketch, game: Vault, wall: float, *, words: bool, dots: bool = True
+) -> None:
+    """Draw the covered zones' slabs, the cleared zones' rings, then the walls over them.
+
+    ``words``: the zones' and special sectors' names, while they can be read; ``dots``:
+    the dot on each veiled stone dissipated (a stone's detail, left out far off).
+    """
     colours = sketch.colours
     fill, line = plain.rim_colours(colours)
     slab = mix(fill, colours.bg, COVER)
@@ -99,7 +112,7 @@ def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> Non
             inset = wall
             sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
                        line=colours.amber)  # fmt: skip
-    draw_marks(sketch, game, in_sight, words=words)
+    draw_marks(sketch, game, in_sight, words=words, dots=words and dots)
     _draw_walls(sketch, in_sight, wall, line)
 
 

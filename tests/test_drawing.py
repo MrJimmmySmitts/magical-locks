@@ -19,6 +19,8 @@ from magicallocks.drawing.lock import (
     solved_seal,
     traps_left,
 )
+from magicallocks.lessons import LESSON_VARIANTS
+from magicallocks.levels import make_lock
 from magicallocks.lock import Closed, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK, LIGHT
@@ -159,6 +161,29 @@ class DrawingTests(unittest.TestCase):
         draw(tiny, game)  # type: ignore[arg-type]
         self.assertEqual(tiny.words(), [], "too small to read: not written")
         self.assertIn(LIGHT.amber, tiny.fills("box"), "the seal, amber")
+
+    def test_too_far_out_to_touch_the_stones_are_drawn_plainly_with_no_numbers(self) -> None:
+        game = Lock(1, Size.SANCTUM)
+        game.dissipate((20, 16))
+        sealed = next(c for c in game.cells() if c not in game.dissipated and c[0] >= 10 <= c[1])
+        game.seal(sealed)
+        near = (10.0, 10.0, 30.0, 24.0)  # (a few hundred stones in sight: near, stone by stone)
+        close = Recorder(seen=near, points=20.0)
+        draw(close, game)  # type: ignore[arg-type]
+        self.assertTrue(close.words(), "near, the numbers are written")
+        far = Recorder(seen=near, points=20.0)
+        SPEC.drawing(too_far=True)(far, game)  # type: ignore[arg-type]
+        self.assertEqual(far.words(), [], "too far out to touch: no numbers, however readable")
+        self.assertLess(len(far.named("box")), len(close.named("box")), "runs, not stones")
+        self.assertIn(LIGHT.amber, far.fills("box"), "the seal still shows, amber")
+        self.assertIs(SPEC.drawing(too_far=False), SPEC.draw)
+
+    def test_a_lesson_too_far_out_to_touch_is_drawn_as_ever(self) -> None:
+        lesson = make_lock(1, LESSON_VARIANTS[0][0])
+        near, far = Recorder(points=20.0), Recorder(points=20.0)
+        SPEC.draw(near, lesson)  # type: ignore[arg-type]
+        SPEC.drawing(too_far=True)(far, lesson)  # type: ignore[arg-type]
+        self.assertEqual(far.marks, near.marks, "its spotlight and card stay")
 
     def test_far_out_a_solved_sectors_traps_are_sealed_dimly(self) -> None:
         game = Lock(1, Size.ARCHIVE)

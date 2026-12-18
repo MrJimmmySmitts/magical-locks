@@ -48,6 +48,14 @@ def dimmed(colours: Palette) -> Palette:
     return dataclasses.replace(colours, **faded)
 
 
+def distant(sketch: Sketch, game: Lock) -> None:
+    """Draw ``game`` zoomed out too far to touch: a lesson as ever, any other lock plainly."""
+    if isinstance(game, GuidedLock):
+        draw(sketch, game)  # (a lesson is small: its spotlight and card stay)
+        return
+    zones.distant(sketch, game)
+
+
 def card_lines(words: str, columns: int) -> list[str]:
     """Return ``words`` broken into the lines a card ``columns`` stones wide holds."""
     room = columns - 2 * CARD_MARGIN - 0.6

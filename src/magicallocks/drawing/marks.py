@@ -23,8 +23,13 @@ READABLE = 11.0  # the smallest a name is written, in points
 INSET = 0.25  # a special sector's outline, in from its edges (in stones)
 
 
-def draw_marks(sketch: Sketch, game: Vault, zones: list[tuple[int, int]], *, words: bool) -> None:
-    """Outline and name the special sectors in ``zones`` (not covered, not solved)."""
+def draw_marks(
+    sketch: Sketch, game: Vault, zones: list[tuple[int, int]], *, words: bool, dots: bool = True
+) -> None:
+    """Outline and name the special sectors in ``zones`` (not covered, not solved).
+
+    ``dots``: a veiled sector's dissipated stones get their dots (as ``words`` has it).
+    """
     colours = sketch.colours
     layout = game.hoard.layout
     label = sketch.points(LABEL)
@@ -51,7 +56,7 @@ def draw_marks(sketch: Sketch, game: Vault, zones: list[tuple[int, int]], *, wor
                         name = f"{name} · {seconds // 60}:{seconds % 60:02d}"
                     sketch.text(left + SECTOR / 2, top + LABEL, name, colour=colour,
                                 points=label, bold=True)  # fmt: skip
-                if rule is Rule.VEILED and words:
+                if rule is Rule.VEILED and words and dots:
                     _veiled_dots(sketch, game, sector)
 
 

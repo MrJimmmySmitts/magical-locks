@@ -19,7 +19,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MOBILE = ROOT / "mobile"
-PACKAGES = ("magicallocks", "arcadekit", "sketchkit", "arcadeshell", "savekit", "recordkit")
+PACKAGES = (
+    "magicallocks",
+    "arcadekit",
+    "sketchkit",
+    "settingskit",
+    "menukit",
+    "arcadeshell",
+    "savekit",
+    "recordkit",
+)
 LEFT_OUT = shutil.ignore_patterns("__pycache__", "*.pyc", "qt", "desktop")
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 RELEASE, AAB, COPY_ONLY = "--release", "--aab", "--copy-only"
