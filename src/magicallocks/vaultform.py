@@ -1,0 +1,211 @@
+"""A Vault of the Ancients as it's kept between sessions, and read back, checked (no toolkit).
+
+A vault is played over many evenings, so it's kept as it stands: its seed and
+time, the zones uncovered and the one last played, and each zone touched so far:
+its lives, the traps it waits to deal, whether it's cleared, and its stones.
+A zone's stones are one byte each (:class:`Stone`), 4,096 of them, compressed and
+written as text: a few hundred bytes a zone where a list of stones would be tens of kilobytes. The
+sectors solved aren't kept; they're worked out again (a sector is solved when
+none of its stones is left but traps).
+
+Read back, a form is hostile until checked (:func:`from_form`): its shape and
+sizes, each zone's stones (decompressed no further than a zone's worth, so a
+small file can't unpack into a huge one), and that it all adds up (each zone's
+traps and traps to deal make :data:`~magicallocks.vault.ZONE_TRAPS`; a seal only
+on a stone still charged; a cleared zone wholly cleared). Anything else is
+refused with :class:`~savekit.check.DamagedError`, saying why.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import zlib
+from collections.abc import Callable, Mapping
+from enum import IntEnum
+from typing import Any
+
+from savekit import check
+from savekit.check import DamagedError
+
+from magicallocks.lock import Closed
+from magicallocks.modes import Mode
+from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault, Zone
+
+VERSION = 1
+MOST_TICKS = 10**12  # far beyond any time played
+MOST_SEED = 2**63
+STONES = ZONE * ZONE  # in a zone
+LONGEST_STONES = 64 * 1024  # a zone's stones, written: a few hundred bytes, at worst a few kB
+
+
+class Stone(IntEnum):
+    """What a stone is, as it's kept: one byte."""
+
+    CHARGED = 0
+    SEALED = 1  # charged, with a seal on it
+    DISSIPATED = 2
+    TRAP = 3  # dealt, not sealed
+    SEALED_TRAP = 4
+
+
+def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return ``vault`` as JSON can hold it: only the zones touched so far.
+
+    ``written`` is the zones as last written: then only the zones changed since
+    (:attr:`~magicallocks.vault.Vault.altered`) are written again, and ``written``
+    is brought up to date (a zone takes about a millisecond; a vault far into its
+    play, a hundred).
+    """
+    zones = written if written is not None else {}
+    for zone in vault.altered if written is not None else vault.zones:
+        key = f"{zone[0]},{zone[1]}"
+        zones.pop(key, None)
+        state = vault.zones[zone]
+        stones = _stones(vault, zone)
+        fresh = state.to_deal == ZONE_TRAPS and state.lives == ZONE_LIVES[vault.mode]
+        if fresh and not any(stones):
+            continue
+        zones[key] = {
+            "lives": state.lives,
+            "to_deal": state.to_deal,
+            "cleared": state.cleared,
+            "stones": base64.b64encode(zlib.compress(stones, 9)).decode("ascii"),
+        }
+    return {
+        "version": VERSION,
+        "seed": vault.seed,
+        "ticks": vault.ticks,
+        "uncovered": sorted([list(zone) for zone in vault.uncovered]),
+        "here": list(vault.here),
+        "zones": dict(zones),
+    }
+
+
+def _stones(vault: Vault, zone: Zone) -> bytes:
+    """Return ``zone``'s stones, a byte each, row by row."""
+    codes = bytearray(STONES)
+    for at, cell in enumerate(vault.zone_cells(zone)):
+        sealed = cell in vault.seals
+        if cell in vault.traps:
+            codes[at] = Stone.SEALED_TRAP if sealed else Stone.TRAP
+        elif cell in vault.dissipated:
+            codes[at] = Stone.DISSIPATED
+        elif sealed:
+            codes[at] = Stone.SEALED
+    return bytes(codes)
+
+
+def from_form(
+    data: object,
+    mode: Mode,
+    closed: Closed | None = None,
+    keep: Callable[[Vault], None] | None = None,
+) -> Vault:
+    """Return the vault ``data`` holds, in ``mode``, checked (handed to ``keep`` as it changes).
+
+    Raises:
+        DamagedError: if it isn't a vault of this version that adds up.
+    """
+    if not isinstance(data, Mapping):
+        raise DamagedError("not a vault")
+    if data.get("version") != VERSION:
+        raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
+    seed = check.whole(data.get("seed"), "seed", MOST_SEED)
+    ticks = check.whole(data.get("ticks", 0), "ticks", MOST_TICKS)
+    vault = Vault(seed, closed, mode, keep)
+    vault.random.seed(seed * 1_000_003 + ticks)  # (not the deals a new vault of the seed makes)
+    vault.uncovered = _uncovered(data)
+    zones = data.get("zones", {})
+    if not isinstance(zones, Mapping) or len(zones) > ZONES * ZONES:
+        raise DamagedError("zones isn't a table of at most every zone")
+    for key, kept in zones.items():
+        _restore(vault, _zone(key), kept)
+    vault.to_deal = sum(state.to_deal for state in vault.zones.values())
+    vault.score = len(vault.dissipated)
+    vault.ticks = ticks
+    vault.here = _pair(data.get("here", list(START)))
+    vault.lives = vault.zones[vault.here].lives
+    for sector in vault.sectors:
+        stones = vault.sectors.cells(sector)
+        if all(cell in vault.dissipated or cell in vault.traps for cell in stones):
+            vault.solved.add(sector)
+    return vault
+
+
+def _uncovered(data: Mapping[str, Any]) -> set[Zone]:
+    """Return the zones uncovered: real zones, the middle one among them."""
+    found = check.items(data, "uncovered", ZONES * ZONES)
+    uncovered = {_pair(item) for item in found}
+    if START not in uncovered:
+        raise DamagedError("the middle zone isn't uncovered")
+    return uncovered
+
+
+def _zone(key: object) -> Zone:
+    """Return the zone a key such as ``"4,5"`` names."""
+    if not isinstance(key, str) or len(key) > 8:  # ("8,8", and room to spare)
+        raise DamagedError("a zone's key isn't short text")
+    return _pair(key.split(","))
+
+
+def _pair(item: object) -> Zone:
+    """Return the zone ``item`` (two whole numbers, or their digits) names, if it's a real one."""
+    if not isinstance(item, list | tuple) or len(item) != 2:  # (across and down)
+        raise DamagedError("a zone isn't two numbers")
+    across, down = (int(part) if isinstance(part, str) and part.isdigit() else part
+                    for part in item)  # fmt: skip
+    return (check.whole(across, "zone", ZONES - 1), check.whole(down, "zone", ZONES - 1))
+
+
+def _restore(vault: Vault, zone: Zone, kept: object) -> None:
+    """Put ``kept``, one zone's form, into ``vault``, if it adds up."""
+    if not isinstance(kept, Mapping):
+        raise DamagedError("a zone isn't a table")
+    state = vault.zones[zone]
+    most = ZONE_LIVES[vault.mode]
+    lives = kept.get("lives")
+    if most is None:
+        if lives is not None:
+            raise DamagedError("a zone has lives in Zen")
+    else:
+        state.lives = check.whole(lives, "lives", most)
+        if state.lives == 0:
+            raise DamagedError("a zone has no lives left")
+    state.to_deal = check.whole(kept.get("to_deal"), "to_deal", ZONE_TRAPS)
+    cleared = kept.get("cleared")
+    if not isinstance(cleared, bool):
+        raise DamagedError("cleared isn't true or false")
+    state.cleared = cleared
+    stones = _unpack(kept.get("stones"))
+    traps = set()
+    for code, cell in zip(stones, vault.zone_cells(zone), strict=True):
+        if code in {Stone.TRAP, Stone.SEALED_TRAP}:
+            traps.add(cell)
+        elif code == Stone.DISSIPATED:
+            vault.dissipated.add(cell)
+        if code in {Stone.SEALED, Stone.SEALED_TRAP}:
+            vault.seals.add(cell)
+    vault.traps = vault.traps | traps
+    if len(traps) + state.to_deal != ZONE_TRAPS:
+        raise DamagedError("a zone's traps don't add up")
+    charged = any(code in {Stone.CHARGED, Stone.SEALED} for code in stones)
+    if cleared and (state.to_deal or charged):
+        raise DamagedError("a zone said to be cleared isn't")
+
+
+def _unpack(text: object) -> bytes:
+    """Return a zone's stones from their text, a byte each, every one a :class:`Stone`."""
+    if not isinstance(text, str) or len(text) > LONGEST_STONES:
+        raise DamagedError("a zone's stones aren't text of a zone's size")
+    try:
+        packed = base64.b64decode(text, validate=True)
+        unpacking = zlib.decompressobj()
+        stones = unpacking.decompress(packed, STONES + 1)  # (no further than a zone's worth)
+    except (binascii.Error, zlib.error) as error:
+        raise DamagedError(f"a zone's stones can't be read ({error})") from error
+    if len(stones) != STONES or unpacking.unconsumed_tail:
+        raise DamagedError("a zone's stones aren't a zone's worth")
+    if max(stones) > max(Stone):
+        raise DamagedError("a stone is none of the kinds")
+    return stones

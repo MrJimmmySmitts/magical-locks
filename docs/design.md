@@ -174,8 +174,28 @@ density is the archive's, one stone in five (820 a zone).
   are left), a trap (and the zone's lives left), or a zone lost.
 - Opening it earns 4,800 experience (2,400 in Zen): twenty archives' worth.
 
-Still to come: keeping a vault between sessions (it's played in one sitting for now), then
-charms, keys and lore found under its stones, and guardian and altered-rule sectors.
+**Kept between sessions.** A vault is played over many evenings, so it's kept as it's
+played, one for each mode, and picking it again (or New game) carries on where it was:
+the same stones, each zone's lives, the zone last played and the clock. It's handed over
+at most once a second while it changes, every five seconds while it's played anyway (so
+closing the game loses no more than that of its clock), and at once when a zone is
+cleared or lost; once it opens, the next is a new vault. A zone's 4,096 stones are a byte
+each, compressed: about a kilobyte a zone, so a vault far into its play is under a
+hundred, and only the zones changed since the last time are packed again (a millisecond
+each). A vault not yet open is neither read nor kept.
+
+Where it's kept is the arcanist's (`VaultKeeping`): on its own, the game keeps each in a
+file of its own beside the save (`vault-standard.json`, `vault-zen.json`,
+`vault-hardcore.json`), so the save stays small and a damaged vault never costs the
+records. Read back, it's hostile until checked (`vaultform`): its size and shape, each
+zone's stones unpacked no further than a zone's worth, and that it adds up (each zone's
+traps and traps to deal make 820, a seal only on a charged stone, a cleared zone wholly
+cleared). A file that doesn't is put aside (`.damaged`), never deleted, and a new vault
+begins, saying why. An app that brings its own arcanist without somewhere to keep vaults
+has them last as long as they're played.
+
+Still to come: charms, keys and lore found under its stones, and guardian and
+altered-rule sectors.
 
 ## The arcanist
 
@@ -231,4 +251,6 @@ fastest openings, each with its time (to the millisecond) and the day (a recordk
 `RecordBook` under `records`). An older save reads as Hardcore's, and one from before
 the records, which kept only the fastest opening of each, as a board with that opening
 on it (no date: "earlier"). It's checked as it's
-read; a damaged one is put aside as `save.json.damaged`, never deleted.
+read; a damaged one is put aside as `save.json.damaged`, never deleted. Each mode's
+Vault of the Ancients is kept in a file of its own beside it (see
+[The Vault of the Ancients](#the-vault-of-the-ancients)).
