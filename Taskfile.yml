@@ -5,7 +5,11 @@
 version: "3"
 
 vars:
-  PYTHON: '{{.PYTHON | default "python"}}'
+  # The game's own virtual environment (.venv, made by `task setup`): games pinned to
+  # different kits releases never share one Python. Where there's none (CI), python.
+  VENV_PYTHON: '{{if eq OS "windows"}}.venv/Scripts/python.exe{{else}}.venv/bin/python{{end}}'
+  PYTHON:
+    sh: 'if [ -f "{{.VENV_PYTHON}}" ]; then echo "{{.VENV_PYTHON}}"; else echo python; fi'
 
 env:
   PYTHONUTF8: "1"
@@ -19,17 +23,26 @@ tasks:
       - task --list
 
   setup:
-    desc: Install the game editable, the libraries at their pinned tag, and the tools
+    desc: Install (in the game's own .venv, made if need be) the game editable, the libraries at their pinned tag, and the tools
     cmds:
-      - "{{.PYTHON}} -m pip install -r requirements/dev.txt"
+      - task: venv
+      - "{{.VENV_PYTHON}} -m pip install -r requirements/dev.txt"
+
+  venv:
+    desc: Make the game's own virtual environment (.venv), if it has none
+    status:
+      - test -f "{{.VENV_PYTHON}}"
+    cmds:
+      - '{{.BASE_PYTHON | default "python"}} -m venv .venv'
 
   setup:kits:
     desc: Install the libraries editable from alloworld-kits beside this repository, to change both
     vars:
       KITS: '{{.KITS | default "../../AlloWorldKits/alloworld-kits"}}'
     cmds:
+      - task: venv
       - >-
-        {{.PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
+        {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
         -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit -e {{.KITS}}/recordkit
 
   fix:
