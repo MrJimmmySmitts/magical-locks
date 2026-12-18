@@ -63,6 +63,11 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
+GitHub Actions (`.github/workflows/checks.yml`) runs `task check` on Linux for a pull
+request (not a draft, and not one that changes only docs), and nothing again on merge.
+Windows and the known-vulnerability check run every Monday and by hand (Actions,
+Checks, Run workflow): `task check` on your own computer is the real gate.
+
 ### Layout of the `magicallocks` package
 
 | Module | What's in it |
