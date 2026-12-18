@@ -191,3 +191,19 @@ class SaveDirTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelicSaveTests(unittest.TestCase):
+    def test_the_relics_found_are_kept_and_an_older_save_has_none(self) -> None:
+        save = Save(relics=["relic-02", "lore-11"])
+        self.assertEqual(Save.from_dict(json.loads(json.dumps(save.to_dict()))).relics,
+                         ["relic-02", "lore-11"])  # fmt: skip
+        older = save.to_dict()
+        del older["relics"]
+        self.assertEqual(Save.from_dict(older).relics, [])
+
+    def test_relics_that_arent_real_are_refused(self) -> None:
+        for relics in (["relic-99"], ["'; DROP TABLE relics; --"], "relic-01", [1],
+                       ["relic-01"] * 100):  # fmt: skip
+            with self.subTest(relics=relics), self.assertRaises(DamagedError):
+                Save.from_dict({**Save().to_dict(), "relics": relics})

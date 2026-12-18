@@ -15,7 +15,7 @@ A vault not yet open to the arcanist isn't read or kept.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
 
@@ -32,10 +32,20 @@ MOST_BYTES = 2 * 1024 * 1024  # a vault cleared to its edges is a few hundred ki
 class VaultFiles:
     """The vaults kept in ``folder``; what goes wrong is said to ``tell``."""
 
-    def __init__(self, folder: Path, tell: Callable[[str], None]) -> None:
-        """Keep the vaults in ``folder`` (made when the first is written)."""
+    def __init__(
+        self,
+        folder: Path,
+        tell: Callable[[str], None],
+        relics: Callable[[Collection[str]], None] = lambda _found: None,
+    ) -> None:
+        """Keep the vaults in ``folder`` (made when the first is written).
+
+        ``relics`` hears the relics found in a vault each time it's kept, for the
+        arcanist's collection.
+        """
         self.folder = folder
         self.tell = tell
+        self.relics = relics
 
     def path(self, mode: Mode) -> Path:
         """Return the file ``mode``'s vault is kept in."""
@@ -75,6 +85,7 @@ class VaultFiles:
 
     def _write(self, path: Path, vault: Vault, written: dict[str, Any]) -> None:
         """Keep ``vault`` at ``path``, or once it's open, let its file go."""
+        self.relics(vault.hoard.relics)
         try:
             if vault.won:
                 path.unlink(missing_ok=True)

@@ -158,3 +158,25 @@ class FileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CollectionTests(unittest.TestCase):
+    def test_relics_found_in_a_kept_vault_join_the_collection_for_good(self) -> None:
+        from magicallocks.keeper import Keeper
+        from magicallocks.palette import DARK
+        from magicallocks.save import NAME, read
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / NAME
+        keeper = Keeper(path, DARK, lambda _said: None)
+        vault = keeper.vaults.vault(1, Mode.STANDARD, None)
+        relic = next(s for s, f in vault.hoard.layout.finds.items() if f.relic)
+        vault.hoard.find(relic)
+        vault.kept()
+        key = vault.hoard.layout.finds[relic].relic
+        self.assertEqual(read(path).relics, [key])
+        keeper.abandon_vault(vault)
+        self.assertEqual(read(path).relics, [key], "abandoning the vault keeps its relics")
+        keeper.collect({key})
+        self.assertEqual(read(path).relics, [key], "never twice")

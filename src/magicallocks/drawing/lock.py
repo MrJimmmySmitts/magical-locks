@@ -35,6 +35,7 @@ from sketchkit.sketch import Sketch
 
 from magicallocks.lock import Cell, Lock, News
 from magicallocks.vault import ZoneNews
+from magicallocks.vaultwords import zone_news_text
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -249,20 +250,6 @@ def news_text(news: News) -> str:
         return "A trap went off · the lock resets"
     lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
     return f"A trap went off · {lives} left"
-
-
-def zone_news_text(news: ZoneNews) -> str:
-    """Return what's said in a vault's zone: a sector or the zone cleared, or a trap."""
-    if news.lost:
-        return "The zone's last life is gone · it starts again"
-    if news.trap:
-        if news.lives is None:
-            return "A trap went off · the zone resets"
-        lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
-        return f"A trap went off · {lives} left in this zone"
-    if news.zones_left is not None:
-        return f"Zone cleared · {news.zones_left} left"
-    return f"Sector solved · {news.sectors_left} left in this zone"
 
 
 def lives_text(game: Lock) -> str:
