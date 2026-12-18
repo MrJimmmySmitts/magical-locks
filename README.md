@@ -88,7 +88,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card) |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |

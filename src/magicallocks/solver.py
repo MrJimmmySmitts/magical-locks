@@ -53,6 +53,7 @@ def counted_by(counts: Neighbours) -> Neighbours:
     return tuple(tuple(cells) for cells in found)
 
 
+@cache
 def neighbour_table(columns: int, rows: int) -> Neighbours:
     """Return the stones round each stone of a ``columns`` by ``rows`` lock (by number)."""
     table = []
@@ -186,10 +187,15 @@ class Reasoner:
         return not (self.opened[cell] or self.sealed[cell])
 
     def _unknown(self, cell: int) -> list[int]:
-        return [n for n in self.neighbours[cell] if self._charged(n)]
+        opened, sealed = (
+            self.opened,
+            self.sealed,
+        )  # (inlined: dealing a zone calls it millions of times)
+        return [n for n in self.neighbours[cell] if not (opened[n] or sealed[n])]
 
     def _need(self, cell: int) -> int:
-        return self.energies[cell] - sum(self.sealed[n] for n in self.neighbours[cell])
+        sealed = self.sealed
+        return self.energies[cell] - sum(sealed[n] for n in self.neighbours[cell])
 
     def _open(self, start: int) -> None:
         waiting = deque([start])
@@ -205,7 +211,7 @@ class Reasoner:
                 self.active.add(cell)
                 self._dirty.add(cell)
             else:
-                waiting.extend(n for n in self.neighbours[cell] if self._charged(n))
+                waiting.extend(self._unknown(cell))
 
     def _seal(self, cell: int) -> None:
         if self._charged(cell):
@@ -215,7 +221,8 @@ class Reasoner:
 
     def _changed(self, cell: int) -> None:
         """Note that the numbers round ``cell`` are worth another look."""
-        self._dirty.update(n for n in self.counted_by[cell] if self.opened[n])
+        opened = self.opened
+        self._dirty.update(n for n in self.counted_by[cell] if opened[n])
 
     def _apply(self, clear: set[int], seal: set[int]) -> bool:
         for cell in seal:

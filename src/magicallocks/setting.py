@@ -99,20 +99,30 @@ def _mend(
 
     A trap goes out of sight if there's room there; if not (stuck at the very
     end), anywhere but the quiet patch and what's known, and the reasoning goes
-    back further.
+    back further. A safe stone that no number can count (shut in by traps and
+    veiled stones, as in a zone's corner) is freed by moving a trap beside it, so
+    the stone the trap leaves counts it.
     """
     for _move in range(MENDS):
         if reasoner.solve():
             return True
         border, unseen = reasoner.stuck()
         movable = [cell for cell in border if cell in traps]
+        shut_in: set[int] = set()
+        if not movable:  # (nothing it can see to move: safe stones only traps count)
+            shut_in = {cell for cell in unseen if cell not in reasoner.traps}
+            movable = sorted({c for cell in shut_in for c in reasoner.counted_by[cell]} & traps)
         if not movable:
             return False
         trap = chance.choice(movable)
         within = trap in region  # (a trap stays in its region, or out of it)
-        free = [c for c in unseen if c not in reasoner.traps and (c in region) == within] or [
+        free = [
+            c for c in unseen
+            if c not in reasoner.traps and c not in shut_in and (c in region) == within
+        ] or [
             c for c in spaces
-            if c not in reasoner.traps and c not in border and (c in region) == within
+            if c not in reasoner.traps and c not in border and c not in shut_in
+            and (c in region) == within
         ]  # fmt: skip
         if not free:
             return False
