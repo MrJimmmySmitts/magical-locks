@@ -1,10 +1,11 @@
 """Which locks an arcanist can open: each size by clearing the one before it (no toolkit).
 
-The trinket is open from the start. Each size after it opens once the size
-before it has been opened :data:`CLEARS` times, in any mode, so a player new to
-the game has a few of each to learn on before the next is bigger. A size
-already opened once stays open, whatever was cleared before it (a player
-who had it under an older rule keeps it).
+The trinket is open from the start, and so is the Vault of the Ancients (a long
+game, not a harder lock: :data:`OPEN_FROM_START`). Each size after the trinket
+opens once the size before it has been opened :data:`CLEARS` times, in any mode,
+so a player new to the game has a few of each to learn on before the next is
+bigger. A size already opened once stays open, whatever was cleared before it (a
+player who had it under an older rule keeps it).
 
 While the game is being tried out, :data:`ALL_OPEN` opens every size to anyone.
 """
@@ -30,11 +31,11 @@ CLEARS = {
     Size.SANCTUM: 12,
     Size.CITADEL: 12,
     Size.LABYRINTH: 15,
-    Size.ARCHIVE: 1,
 }
-"""How many of each size to open, in any mode, to open the next (the vault opens none).
-
-One archive opens the Vault of the Ancients: it's a long game, not a harder lock."""
+"""How many of each size to open, in any mode, to open the next (the archive and the vault
+open none: the vault is open from the start)."""
+OPEN_FROM_START = frozenset({Size.TRINKET, Size.ANCIENTS})
+"""The sizes anyone can open: the first, and the Vault of the Ancients."""
 ALL_OPEN = False
 """Every size open whatever's been cleared, for trying the game out (False: by :data:`CLEARS`)."""
 
@@ -62,7 +63,7 @@ def cleared(size: Size, arcanist: Arcanist) -> int:
 def closed(size: Size, arcanist: Arcanist) -> Closed | None:
     """Return what stops ``arcanist`` opening a lock of ``size`` (``None``: nothing does)."""
     first = before(size)
-    if ALL_OPEN or first is None or cleared(size, arcanist):
+    if ALL_OPEN or first is None or size in OPEN_FROM_START or cleared(size, arcanist):
         return None
     more = CLEARS[first] - cleared(first, arcanist)
     return Closed(first, more) if more > 0 else None
@@ -75,7 +76,9 @@ def opened_by(size: Size, count_before: int, count_after: int) -> Size | None:
     opens the next size.
     """
     following = after(size)
-    if following is None or not count_before < CLEARS[size] <= count_after:
+    if following is None or following in OPEN_FROM_START:
+        return None
+    if not count_before < CLEARS[size] <= count_after:
         return None
     return following
 

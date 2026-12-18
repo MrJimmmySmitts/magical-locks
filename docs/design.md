@@ -106,8 +106,8 @@ sizes, keeps it.
 The padlock, the chest and the door are the original's difficulties, and keep their
 keys, so records kept under them carry on; no size's key ever changes. An archive is
 twelve thousand stones: an evening's play, made of 48 sectors, each a puzzle of its own.
-A new arcanist starts at the trinket. Beyond the archive, one of which opens it, is the
-[Vault of the Ancients](#the-vault-of-the-ancients): a long game, not a harder lock.
+A new arcanist starts at the trinket. The [Vault of the Ancients](#the-vault-of-the-ancients)
+is open from the start too: a long game, not a harder lock.
 
 While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
 
