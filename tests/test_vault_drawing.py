@@ -11,6 +11,7 @@ from magicallocks.drawing.zones import COVERED, READABLE, draw, overview
 from magicallocks.palette import LIGHT
 from magicallocks.spec import SPEC
 from magicallocks.vault import START, ZONE, ZONES, Vault
+from magicallocks.vaultmap import SECTOR, SIDE
 
 
 def middle_in_sight(points: float = 20.0) -> Recorder:
@@ -59,6 +60,24 @@ class VaultDrawingTests(unittest.TestCase):
         overview(sketch, Vault(1), (0.0, 0.0, 40.0, 30.0))  # type: ignore[arg-type]
         self.assertNotIn(COVERED, sketch.words())
         self.assertEqual(sketch.named("box")[-1], (0.0, 0.0, 40.0, 30.0), "the view, on top")
+
+    def test_the_map_is_drawn_by_sector_not_stone_so_it_stays_small(self) -> None:
+        # (A stone is under a pixel on the map: drawn stone by stone, a vault deep into
+        # play was tens of thousands of shapes, too many for the phone to send.)
+        vault = Vault(1)
+        cell = (START[0] * ZONE + 31, START[1] * ZONE + 31)
+        vault.pointed(*cell, alt=False)
+        sketch = Recorder(points=20.0)
+        overview(sketch, vault, (0.0, 0.0, 40.0, 30.0))  # type: ignore[arg-type]
+        self.assertLess(len(sketch.named("box")), 400, "a few hundred boxes, not thousands")
+        played = [args for args in sketch.named("box")
+                  if args[2:] == (SECTOR, SECTOR)]  # fmt: skip
+        self.assertEqual(len(played), SIDE * SIDE, "the zone in play, sector by sector")
+        for zone in vault.zones:
+            vault.zones[zone].cleared = True
+        cleared = Recorder(points=20.0)
+        overview(cleared, vault, (0.0, 0.0, 40.0, 30.0))  # type: ignore[arg-type]
+        self.assertLess(len(cleared.named("box")), 400, "a cleared zone is one box")
 
 
 if __name__ == "__main__":

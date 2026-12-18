@@ -24,6 +24,12 @@ class NeighbourTests(unittest.TestCase):
         self.assertEqual(table[11], (6, 7, 10))
 
 
+class TableTests(unittest.TestCase):
+    def test_each_shape_s_table_is_worked_out_once(self) -> None:
+        # (Every deal asks for it; working it out each time cost a vault zone 45 ms.)
+        self.assertIs(neighbour_table(64, 64), neighbour_table(64, 64))
+
+
 class ReasonerTests(unittest.TestCase):
     def test_a_lock_of_singles_opens_with_every_trap_found(self) -> None:
         traps = cells(5, (4, 0))

@@ -165,6 +165,29 @@ class DealTests(unittest.TestCase):
         self.assertEqual(len(traps), 90)
         self.assertEqual(sum(1 for t in traps if t in set(region)), 20)
 
+    def test_a_stone_only_traps_count_is_freed_by_mending_not_a_new_deal(self) -> None:
+        # (A zone's corner in a Veiled sector can shut a safe stone in behind traps and
+        # veiled stones; dealing the whole zone again for it made the slowest deals.)
+        from unittest import mock
+
+        from magicallocks import setting
+
+        made = mock.Mock(wraps=setting.Reasoner)
+        touches = [
+            (1, (8, 2), (526, 168)),
+            (1, (4, 7), (260, 484)),
+            (1, (4, 2), (309, 182)),
+            (1, (4, 0), (298, 7)),
+            (0, (8, 7), (530, 504)),
+        ]  # (each dealt twice before)
+        for seed, zone, first in touches:
+            vault = Vault(seed)
+            vault.uncovered.add(zone)  # (as if one beside it were cleared)
+            with mock.patch.object(setting, "Reasoner", made):
+                vault.pointed(*first, alt=False)
+            self.assertEqual(vault.zones[zone].to_deal, 0, "dealt")
+        self.assertEqual(made.call_count, len(touches), "each zone dealt once, and mended")
+
 
 class PlayTests(unittest.TestCase):
     def test_a_veiled_stone_shows_nothing_and_spreads_nothing(self) -> None:

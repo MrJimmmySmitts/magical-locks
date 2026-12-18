@@ -7,7 +7,9 @@ each zone still covered as a slab over its stones, named so while it can be read
 sealed one, waiting for its key, tinted violet), and a zone with a ward raised ringed
 in the primary colour. The guardians and runes are marked over the stones
 (:mod:`magicallocks.drawing.marks`).
-The map (:func:`overview`) shows the same, small.
+The map (:func:`overview`) shows the same, small, drawn by sector rather than by
+stone (a stone is under a pixel there): a zone not yet played or cleared is one
+box, and a zone in play a box for each sector, lighter as more of it is opened.
 """
 
 from __future__ import annotations
@@ -39,12 +41,37 @@ def draw(sketch: Sketch, game: Lock) -> None:
 
 
 def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]) -> None:
-    """Draw the map of ``game``; a vault's with its zones on it."""
-    plain.overview(sketch, game, seen)
-    if isinstance(game, Vault):
-        _draw_zones(sketch, game, MAP_WALL, words=False)
-        left, top, width, height = seen
-        sketch.box(left, top, width, height, line=sketch.colours.primary)  # (over the walls)
+    """Draw the map of ``game``; a vault's by sector, with its zones on it."""
+    if not isinstance(game, Vault):
+        plain.overview(sketch, game, seen)
+        return
+    _map_sectors(sketch, game)
+    _draw_zones(sketch, game, MAP_WALL, words=False)
+    left, top, width, height = seen
+    sketch.box(left, top, width, height, line=sketch.colours.primary)  # (over the walls)
+
+
+def _map_sectors(sketch: Sketch, game: Vault) -> None:
+    """Draw the vault's ground on the map: a box a zone, or a sector in a zone in play."""
+    colours = sketch.colours
+    side, border = ZONE * ZONES, plain.BORDER
+    sketch.box(-border, -border, side + 2 * border, side + 2 * border,
+               line=colours.faint, fill=colours.border, radius=border)  # fmt: skip
+    dark = mix(colours.faint, colours.purple, plain.GLOW)  # (as a lock's map has it)
+    for zone, state in game.zones.items():
+        left, top = zone[0] * ZONE, zone[1] * ZONE
+        if game.is_covered(zone):
+            continue  # (its slab goes over it)
+        if state.cleared or state.to_deal:
+            sketch.box(left, top, ZONE, ZONE, fill=colours.surface if state.cleared else dark)
+            continue
+        for sector in game.zone_sectors(zone):
+            cells = list(game.sectors.cells(sector))
+            opened = sum(cell in game.dissipated for cell in cells) / len(cells)
+            solved = sector in game.solved
+            fill = colours.surface if solved else mix(dark, colours.surface, opened)
+            sketch.box(*game.sectors.box(sector), fill=fill,
+                       line=colours.green if solved else None)  # fmt: skip
 
 
 def _draw_zones(sketch: Sketch, game: Vault, wall: float, *, words: bool) -> None:
