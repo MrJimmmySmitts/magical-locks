@@ -35,16 +35,20 @@ class Hoard:
         self.earned = 0  # charms earned by beating timed sectors' clocks
 
     def earn(self) -> Find:
-        """Earn a charm for beating a clock (a ward, a scrying stone, a heart, in turn)."""
-        kind = CHARMS[self.earned % len(CHARMS)]
+        """Earn a charm for beating a clock (a ward, a scrying stone, ..., in turn)."""
+        charms = self.layout.charms
+        kind = charms[self.earned % len(charms)]
         self.earned += 1
         self.charms[kind] += 1
         return Find(kind)
 
     def earned_of(self, kind: Kind) -> int:
         """Return how many charms of ``kind`` beating clocks has earned."""
-        turn = CHARMS.index(kind)
-        return self.earned // len(CHARMS) + (1 if turn < self.earned % len(CHARMS) else 0)
+        charms = self.layout.charms
+        if kind not in charms:
+            return 0
+        turn = charms.index(kind)
+        return self.earned // len(charms) + (1 if turn < self.earned % len(charms) else 0)
 
     @property
     def keys(self) -> frozenset[Zone]:

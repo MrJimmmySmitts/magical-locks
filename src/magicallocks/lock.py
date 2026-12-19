@@ -65,7 +65,7 @@ from magicallocks.sectors import Sector, Sectors
 from magicallocks.setting import set_traps
 
 Cell = tuple[int, int]
-NEWS_STEPS = 3 * STEPS_A_SECOND  # how long a note over the lock shows
+NEWS_STEPS = 3 * STEPS_A_SECOND // 2  # how long a note over the lock shows (3 s was too long)
 
 
 class Shape(Protocol):

@@ -10,10 +10,12 @@ one of each of the biggest. Open from the start, beside
 them, is the **Vault of the Ancients**, a long game of 331,776 stones in 81 walled zones, uncovered from
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Its sectors hide charms (a ward
-against a trap, a scrying stone that shows a sector's traps, a heart for a life more),
+against a trap, a scrying stone that shows a sector's traps, a heart for a life more, a
+dowsing rod that seals a trap the numbers already prove),
 keys to six sealed zones, and relics and lore pages for your collection. Every zone past
 the middle has a guardian sector (more traps, and the relics) and two sectors marked with
-runes: Cross, Veiled, Far-sight, or Timed (solve it within 90 seconds). Play in Standard (five lives: a trap resets what you haven't
+runes: Cross, Veiled, Far-sight, or Timed (solve it within 90 seconds); the middle zone
+has one each of the first three. Play in Standard (five lives: a trap resets what you haven't
 solved), Zen (no end of lives) or Hardcore (one trap and it stays shut). The rules are
 Minesweeper's, and no lock needs a guess: the first stone always opens a quiet patch,
 and the traps are dealt so that reasoning alone opens the rest.
@@ -87,6 +89,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `vaultnews`, `vaultcharms` | What a vault says just after something happens; using the charms carried (part of the vault) |
 | `vaultwords` | What a vault says over its stones, its charms' buttons, and the collection |
 | `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |
+| `dowsing` | The traps the numbers in sight prove, one number or two at a time: what a dowsing rod seals |
 | `vaultuse` | Using a charm and abandoning a vault, the rules every Charms and Abandon vault button follows (the game's or an app's) |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes |

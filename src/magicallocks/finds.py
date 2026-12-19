@@ -6,7 +6,9 @@ that sector is solved (never under a trap, and a zone reset can't give it twice)
 
 * **Charms**, in turn, in the rest: a **ward** (raised in
   a zone, it soaks up the next trap there), a **scrying stone** (it shows the traps
-  of a sector), a **heart** (a life more for a zone).
+  of a sector), a **heart** (a life more for a zone), a **dowsing rod** (it seals a
+  trap the numbers shown prove: :mod:`magicallocks.dowsing`). A vault laid out
+  before the dowsing rod (:attr:`Layout.version` 1) deals the first three, as it did.
 * **Keys**: :data:`SEALED` zones stay covered, even beside a cleared zone, until
   their key is found. Each key hides in a zone that can be reached without opening
   any sealed zone (never the middle one), so no key is ever behind another's door,
@@ -18,8 +20,14 @@ Every zone but the middle one has a **guardian sector**, dealt half as many
 traps again as a plain one (:data:`GUARDIAN_TRAPS`), and holding one of the
 zone's two finds: the relics and lore pages first, then charms. It has two
 **altered sectors** too, each marked with a rune (:mod:`magicallocks.runes`):
-Cross, Veiled and Far-sight, in turn across the vault. The middle zone has
-neither, so the start stays gentle.
+Cross, Veiled, Far-sight and Timed, in turn across the vault. The middle zone
+has no guardian, so the start stays gentle, but it has three runes
+(:data:`START_RULES`): one each of Cross, Veiled and Far-sight, never Timed, so
+each way of counting is met before the first zone is cleared and no clock costs
+a life there. A vault begun before that (:attr:`Layout.version` 1) has none in
+the middle, as it was dealt: its layout is the seed's, never kept, so it's laid
+out as it was. The middle's runes are placed by randomness of their own, so the
+rest of a vault is laid out the same either way.
 """
 
 from __future__ import annotations
@@ -39,6 +47,10 @@ FINDS_A_ZONE = 2
 """The sectors with something in them, in each zone (one of them its guardian)."""
 ALTERED_A_ZONE = 2
 """The sectors with a rune on them, in each zone but the middle one."""
+START_RULES = (Rule.CROSS, Rule.VEILED, Rule.FAR)
+"""The runes in the middle zone (a layout of version 2 on): no clock at the start."""
+LAYOUT = 2
+"""The layout new vaults are dealt (1: no runes in the middle zone)."""
 GUARDIAN_TRAPS = 38
 """The traps in a guardian sector (a plain one's share of a zone's is about 25)."""
 SALT = 7919  # (so the finds' randomness isn't the traps')
@@ -50,12 +62,15 @@ class Kind(Enum):
     WARD = "ward"
     SCRY = "scry"
     HEART = "heart"
+    DOWSE = "dowse"
     KEY = "key"
     RELIC = "relic"
 
 
-CHARMS = (Kind.WARD, Kind.SCRY, Kind.HEART)
+CHARMS = (Kind.WARD, Kind.SCRY, Kind.HEART, Kind.DOWSE)
 """The charms, carried until used."""
+CHARMS_OF = {1: CHARMS[:3], 2: CHARMS}
+"""The charms dealt in turn in a layout of each version (1: before the dowsing rod)."""
 
 
 @dataclass(frozen=True)
@@ -75,6 +90,7 @@ class Find:
             Kind.WARD: "a ward",
             Kind.SCRY: "a scrying stone",
             Kind.HEART: "a heart",
+            Kind.DOWSE: "a dowsing rod",
             Kind.KEY: "a key to a sealed zone",
         }[self.kind]
 
@@ -87,10 +103,20 @@ class Layout:
     sealed: frozenset[Zone]
     guardians: frozenset[Sector] = frozenset()
     rules: Mapping[Sector, Rule] = field(default_factory=dict)
+    version: int = LAYOUT  # (1: no runes in the middle zone, nor dowsing rods)
+
+    @property
+    def charms(self) -> tuple[Kind, ...]:
+        """Return the charms found and earned in turn in this layout."""
+        return CHARMS_OF[self.version]
 
 
-def lay_out(seed: int) -> Layout:
-    """Return the finds, sealed zones, guardians and runes of the vault dealt from ``seed``."""
+def lay_out(seed: int, version: int = LAYOUT) -> Layout:
+    """Return the finds, sealed zones, guardians and runes of the vault dealt from ``seed``.
+
+    ``version`` is the layout's: 1 has no runes in the middle zone and no dowsing
+    rods (vaults begun before they were added are laid out as they were).
+    """
     chance = random.Random(seed * SALT + 1)  # noqa: S311 - a game's, not a secret  # nosec B311
     sealed = _sealed(chance)
     guardians: list[Sector] = []
@@ -110,6 +136,8 @@ def lay_out(seed: int) -> Layout:
     turns = [RULES[turn % len(RULES)] for turn in range(len(altered))]  # (as many of each)
     chance.shuffle(turns)
     rules = dict(zip(altered, turns, strict=True))
+    if version >= 2:  # (by randomness of their own: the rest is laid out as before)
+        rules |= _start_rules(seed, set(plain))
     finds: dict[Sector, Find] = {}
     reachable = [s for s in plain if _zone(s) not in sealed and _zone(s) != START]
     for zone, sector in zip(sorted(sealed), reachable, strict=False):
@@ -117,9 +145,17 @@ def lay_out(seed: int) -> Layout:
     for relic, sector in zip(RELICS, guardians, strict=False):
         finds[sector] = Find(Kind.RELIC, relic=relic.key)
     rest = [sector for sector in guardians + plain if sector not in finds]
+    charms = CHARMS_OF[version]
     for turn, sector in enumerate(rest):
-        finds[sector] = Find(CHARMS[turn % len(CHARMS)])
-    return Layout(finds, sealed, frozenset(guardians), rules)
+        finds[sector] = Find(charms[turn % len(charms)])
+    return Layout(finds, sealed, frozenset(guardians), rules, version)
+
+
+def _start_rules(seed: int, finds: set[Sector]) -> dict[Sector, Rule]:
+    """Return the middle zone's runes: :data:`START_RULES`, in sectors without a find."""
+    chance = random.Random(seed * SALT + 2)  # noqa: S311 - a game's, not a secret  # nosec B311
+    free = [s for s in (_sector(START, at) for at in range(SIDE * SIDE)) if s not in finds]
+    return dict(zip(chance.sample(free, len(START_RULES)), START_RULES, strict=True))
 
 
 def _zone(sector: Sector) -> Zone:

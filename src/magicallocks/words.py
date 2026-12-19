@@ -8,11 +8,13 @@ from arcadeshell.spec import join_variant
 from magicallocks.arcanist import Arcanist
 from magicallocks.ledger import Finished, fastest
 from magicallocks.levels import closed
-from magicallocks.lock import Closed, Lock, Size
+from magicallocks.lock import Closed, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import Save
 from magicallocks.vault import Vault
+from magicallocks.vaultnews import ZoneNews
+from magicallocks.vaultwords import zone_news_text
 
 
 def finished_text(done: Finished) -> str:
@@ -56,6 +58,29 @@ ABANDONED = "The vault is abandoned. A new one begins."
 def closed_text(shut: Closed) -> str:
     """Return what opens a closed size, such as ``opens after 3 more padlocks``."""
     return f"opens after {shut.more} more {shut.before.named(shut.more)}"
+
+
+def says(game: Lock) -> str:
+    """Return the banner's words over the play: a closed lock's, or what just happened.
+
+    It's arcadeshell's ``says``, shown in the middle of the screen (the spec's
+    ``centred_notes``), so a sector solved or a trap is seen wherever the player is
+    looking and at any zoom, for a moment (:data:`~magicallocks.lock.NEWS_STEPS`).
+    """
+    news = game.news
+    return closed_note(game) or ("" if news is None else news_text(news))
+
+
+def news_text(news: News) -> str:
+    """Return what's said as a sector is solved, or a trap resets the lock (or a vault's zone)."""
+    if isinstance(news, ZoneNews):
+        return zone_news_text(news)
+    if not news.trap:
+        return f"Sector solved · {news.sectors_left} left"
+    if news.lives is None:
+        return "A trap went off · the lock resets"
+    lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
+    return f"A trap went off · {lives} left"
 
 
 def closed_note(game: Lock) -> str:

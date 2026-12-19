@@ -13,10 +13,10 @@ there's only the screen, never anything like a stone.
 
 A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
 is ringed in green with its traps sealed by the lock (a dimmer star than the
-player's own seals), and for a moment a note over the stone
-that solved it says how many are left (:func:`news_text`); so does a note over
-the stone where a trap went off and reset the lock. Until the traps of a reset
-are dealt, a number that counts some of them isn't shown.
+player's own seals); what happened is said in the banner, in the middle of the
+screen (:func:`magicallocks.words.says`), not drawn here. Until the traps of a
+reset are dealt, a number that counts some of them isn't shown: the stone has a
+small ring instead (:data:`WAITING`), so it isn't taken for a quiet one.
 
 Only the stones in sight are drawn (:meth:`~sketchkit.sketch.Sketch.seen`): an
 archive has twelve thousand, and a phone shows a few hundred. The map
@@ -33,9 +33,7 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
-from magicallocks.lock import Cell, Lock, News
-from magicallocks.vaultnews import ZoneNews
-from magicallocks.vaultwords import zone_news_text
+from magicallocks.lock import Cell, Lock
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -46,9 +44,7 @@ BORDER = 0.75  # round the map, in stones
 GLOW = 0.22  # how much violet goes into a charged stone
 TRAP = 0.22  # a trap's radius, in stones
 FLARE = 0.46  # the ring round the trap that went off
-NEWS_TEXT = 0.6  # a solved sector's note, in stones
-NEWS_WIDTH = 9.0  # its band, in stones
-NEWS_CHAR = 0.32  # the band's width for each letter of a long note, in stones
+WAITING = 0.16  # the ring on a stone whose number waits for a reset's traps to be dealt
 SECTOR_LINE = 2.0  # where sectors meet, in pixels
 RIM = 0.45  # the band round the lock's face, in stones
 RIM_GOLD = 0.4  # how much gold goes into it
@@ -218,8 +214,11 @@ def draw_stones(
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
             _stone(sketch, cell, colours.surface)
+            if not game.told(cell):  # (not a quiet stone: its number waits for the deal)
+                sketch.circle(Vec(*middle), WAITING, line=colours.muted)
+                continue
             energy = game.energy(cell)
-            if energy and game.told(cell):
+            if energy:
                 colour = energy_colour(energy, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
         elif sprung and cell in game.traps and cell not in game.seals:
@@ -249,23 +248,8 @@ def draw_rim(sketch: Sketch, game: Lock) -> None:
 
 
 def _draw_overlays(sketch: Sketch, game: Lock) -> None:
-    """Draw what goes over the stones: the sectors, a note, and a closed lock's words."""
+    """Draw what goes over the stones: where sectors meet, and the solved ones' rings."""
     _draw_sectors(sketch, game)
-    news = game.news
-    if news is not None:
-        _draw_news(sketch, game, news)
-
-
-def news_text(news: News) -> str:
-    """Return what's said as a sector is solved, or a trap resets the lock (or a vault's zone)."""
-    if isinstance(news, ZoneNews):
-        return zone_news_text(news)
-    if not news.trap:
-        return f"Sector solved · {news.sectors_left} left"
-    if news.lives is None:
-        return "A trap went off · the lock resets"
-    lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
-    return f"A trap went off · {lives} left"
 
 
 def lives_text(game: Lock) -> str:
@@ -294,22 +278,6 @@ def _draw_sectors(sketch: Sketch, game: Lock) -> None:
     for sector in game.solved:
         left, top, width, height = sectors.box(sector)
         sketch.box(left, top, width, height, line=colours.green)
-
-
-def _draw_news(sketch: Sketch, game: Lock, news: News) -> None:
-    """Write the note on a band over where it happened (kept on the lock)."""
-    colours = sketch.colours
-    where = news.where
-    said = news_text(news)
-    width = min(max(NEWS_WIDTH if not news.trap else NEWS_WIDTH + 2, NEWS_CHAR * len(said)),
-                game.width)  # fmt: skip
-    height = 2 * NEWS_TEXT + 0.4
-    x = min(max(where[0] + 0.5 - width / 2, 0.0), game.width - width)
-    y = min(max(where[1] - height - 0.5, 0.0), game.height - height)
-    ring = colours.red if news.trap else colours.green
-    sketch.box(x, y, width, height, fill=colours.surface, line=ring, radius=0.3)
-    sketch.text(x + width / 2, y + height / 2, said, colour=colours.text,
-                points=sketch.points(NEWS_TEXT), bold=True)  # fmt: skip
 
 
 def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import unittest
 
-from magicallocks.drawing.lock import lives_text, news_text
+from magicallocks.drawing.lock import lives_text
 from magicallocks.levels import make_lock
 from magicallocks.lock import Size
 from magicallocks.modes import Mode
+from magicallocks.runes import counts_table
+from magicallocks.setting import quiet_patch
 from magicallocks.solver import Reasoner
 from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault, ZoneNews
+from magicallocks.words import news_text
 
 MIDDLE = (START[0] * ZONE + 30, START[1] * ZONE + 30)
 
@@ -38,7 +41,7 @@ def clear_zone(vault: Vault, zone: tuple[int, int]) -> None:
 class ShapeTests(unittest.TestCase):
     def test_the_vault_is_as_agreed(self) -> None:
         self.assertEqual((ZONE, ZONES, ZONE_TRAPS, START), (64, 9, 820, (4, 4)))
-        self.assertEqual(ZONE_LIVES, {Mode.STANDARD: 3, Mode.ZEN: None, Mode.HARDCORE: 1})
+        self.assertEqual(ZONE_LIVES, {Mode.STANDARD: 5, Mode.ZEN: None, Mode.HARDCORE: 1})
         size = Size.ANCIENTS
         self.assertEqual((size.columns, size.rows), (ZONE * ZONES, ZONE * ZONES))
         self.assertEqual(size.traps, ZONE_TRAPS * ZONES * ZONES)
@@ -74,7 +77,14 @@ class ZoneTests(unittest.TestCase):
             left, top = START[0] * ZONE, START[1] * ZONE
             local = [x - left + (y - top) * ZONE for x, y in vault.traps]
             start = MIDDLE[0] - left + (MIDDLE[1] - top) * ZONE
-            self.assertTrue(Reasoner(ZONE, ZONE, local, start).solve(), f"seed {seed}")
+            rules = vault.hoard.layout.rules
+            side = ZONE // vault.sectors.side
+            table = counts_table({(s[0] % side, s[1] % side): rules[s]
+                                  for s in vault.zone_sectors(START) if s in rules})  # fmt: skip
+            first = (start % ZONE, start // ZONE)
+            patch = [x + y * ZONE for x, y in quiet_patch(ZONE, ZONE, first, table)]
+            reasoner = Reasoner(ZONE, ZONE, local, start, patch, (), table)
+            self.assertTrue(reasoner.solve(), f"seed {seed}: no guess, runes and all")
 
     def test_walls_stop_the_numbers_and_the_spreading(self) -> None:
         vault = Vault(1)
@@ -126,13 +136,13 @@ class LivesTests(unittest.TestCase):
         theirs = {cell for cell in vault.dissipated if vault.zone_of(cell) == beside}
         trap = next(cell for cell in sorted(vault.traps) if vault.zone_of(cell) == START)
         vault.point(trap[0] + 0.5, trap[1] + 0.5, alt=False)
-        self.assertEqual((vault.zones[START].lives, vault.lives), (2, 2))
-        self.assertEqual(vault.zones[beside].lives, 3, "the zone beside keeps its lives")
+        self.assertEqual((vault.zones[START].lives, vault.lives), (4, 4))
+        self.assertEqual(vault.zones[beside].lives, 5, "the zone beside keeps its lives")
         self.assertEqual({c for c in vault.dissipated if vault.zone_of(c) == beside}, theirs)
         self.assertFalse(any(vault.zone_of(cell) == START for cell in vault.dissipated))
         self.assertFalse(vault.armed_at(MIDDLE), "its traps wait for the next touch")
-        self.assertEqual(lives_text(vault), "2/3")
-        self.assertEqual(news_text(vault.news), "A trap went off · 2 lives left in this zone")  # type: ignore[arg-type]
+        self.assertEqual(lives_text(vault), "4/5")
+        self.assertEqual(news_text(vault.news), "A trap went off · 4 lives left in this zone")  # type: ignore[arg-type]
         vault.dissipate(MIDDLE)
         self.assertEqual(len(vault.traps), 2 * ZONE_TRAPS, "dealt again, as many")
 
@@ -155,12 +165,12 @@ class LivesTests(unittest.TestCase):
             if cell not in vault.traps:
                 vault.dissipate(cell)
         elsewhere = (START[0] * ZONE + 60, START[1] * ZONE + 60)  # (outside the solved sector)
-        for _life in range(3):
+        for _life in range(5):
             vault.dissipate(elsewhere)  # (dealt again)
             vault.dissipate(a_trap(vault))
         self.assertNotIn(sector, vault.solved)
         self.assertEqual((vault.dissipated, vault.traps, vault.seals), (set(), frozenset(), set()))
-        self.assertEqual(vault.zones[START].lives, 3, "it starts again with its lives back")
+        self.assertEqual(vault.zones[START].lives, 5, "it starts again with its lives back")
         self.assertEqual(vault.to_deal, Size.ANCIENTS.traps)
         self.assertFalse(vault.over)
         self.assertEqual(news_text(vault.news), "The zone's last life is gone · it starts again")  # type: ignore[arg-type]

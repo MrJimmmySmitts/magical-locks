@@ -44,15 +44,15 @@ def picked(variant: str, opened: Mapping[str, int]) -> bool:
 def use_charm(game: ArcadeGame | None, kind: Kind) -> str:
     """Use a charm of ``kind`` in ``game``, if it's a vault in play; return what to say.
 
-    A ward or a heart says so over the stones when it's used (nothing to say
-    here); a scrying stone held up says to touch a stone.
+    A ward, a heart or a dowsing rod says so over the stones when it's used
+    (nothing to say here); a scrying stone held up says to touch a stone.
     """
     if not isinstance(game, Vault) or not in_play(game):
         return ""
     if kind is Kind.SCRY:
         return SCRYING if game.hold_scrying() else NOT_USED[kind]
-    used = game.raise_ward() if kind is Kind.WARD else game.mend()
-    return "" if used else NOT_USED[kind]
+    use = {Kind.WARD: game.raise_ward, Kind.HEART: game.mend, Kind.DOWSE: game.dowse}[kind]
+    return "" if use() else NOT_USED[kind]
 
 
 def abandon(game: ArcadeGame | None, vaults: VaultKeeping | None) -> bool:

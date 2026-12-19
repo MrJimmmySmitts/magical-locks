@@ -11,7 +11,15 @@ from savekit.check import DamagedError
 from test_drawing import Recorder
 
 from magicallocks.drawing.zones import draw
-from magicallocks.finds import ALTERED_A_ZONE, CHARMS, GUARDIAN_TRAPS, Kind, lay_out
+from magicallocks.finds import (
+    ALTERED_A_ZONE,
+    CHARMS,
+    GUARDIAN_TRAPS,
+    LAYOUT,
+    START_RULES,
+    Kind,
+    lay_out,
+)
 from magicallocks.modes import Mode
 from magicallocks.relics import RELICS
 from magicallocks.runes import RULES, Rule, counted, counts_table, reach, veiled
@@ -113,11 +121,38 @@ class LayoutTests(unittest.TestCase):
             others = set(every_zone()) - {START}
             self.assertEqual(set(guardians), others, seed)
             self.assertEqual(set(guardians.values()), {1})
-            self.assertEqual(set(runes), others)
-            self.assertEqual(set(runes.values()), {ALTERED_A_ZONE})
+            self.assertEqual(set(runes), others | {START})
+            self.assertEqual({runes[zone] for zone in others}, {ALTERED_A_ZONE})
             self.assertFalse(layout.guardians & set(layout.rules), "a guardian has no rune")
-            kinds = collections.Counter(layout.rules.values())
-            self.assertEqual(set(kinds.values()), {len(layout.rules) // len(RULES)}, "even")
+            outside = [rule for s, rule in layout.rules.items() if zone_of_sector(s) != START]
+            kinds = collections.Counter(outside)
+            self.assertEqual(set(kinds.values()), {len(outside) // len(RULES)}, "even")
+
+    def test_the_middle_zone_has_one_of_each_rune_but_timed_and_no_guardian(self) -> None:
+        self.assertEqual(START_RULES, (Rule.CROSS, Rule.VEILED, Rule.FAR))
+        for seed in range(6):
+            layout = lay_out(seed)
+            middle = {s: rule for s, rule in layout.rules.items() if zone_of_sector(s) == START}
+            self.assertEqual(sorted(middle.values(), key=RULES.index), list(START_RULES))
+            self.assertFalse(set(middle) & set(layout.finds), "never where a find is")
+
+    def test_a_vault_of_the_old_layout_has_no_middle_runes_and_the_rest_the_same(self) -> None:
+        for seed in range(6):
+            old, new = lay_out(seed, 1), lay_out(seed)
+            self.assertEqual((old.version, new.version), (1, LAYOUT))
+            self.assertFalse([s for s in old.rules if zone_of_sector(s) == START])
+            outside = {s: r for s, r in new.rules.items() if zone_of_sector(s) != START}
+            self.assertEqual(old.rules, outside, "the rest laid out as it was")
+            self.assertEqual((set(old.finds), old.sealed, old.guardians),
+                             (set(new.finds), new.sealed, new.guardians))  # fmt: skip
+            lasting = {Kind.KEY, Kind.RELIC}
+            kept_old = {s: f for s, f in old.finds.items() if f.kind in lasting}
+            kept_new = {s: f for s, f in new.finds.items() if f.kind in lasting}
+            self.assertEqual(kept_old, kept_new, "the keys and relics where they were")
+            charms = {f.kind for f in old.finds.values()} - lasting
+            self.assertEqual(charms, set(CHARMS[:3]),
+                             "the old layout's charms: no dowsing rods")  # fmt: skip
+            self.assertIn(Kind.DOWSE, {f.kind for f in new.finds.values()})
 
     def test_the_relics_are_held_by_guardians_and_keys_never(self) -> None:
         for seed in range(6):
@@ -224,7 +259,7 @@ class TimedTests(unittest.TestCase):
         news = vault.news
         assert isinstance(news, ZoneNews)
         self.assertEqual(news.event, Event.TIMED_OUT)
-        self.assertEqual(vault.zones[self.zone].lives, 2)
+        self.assertEqual(vault.zones[self.zone].lives, 4)
         self.assertNotIn(self.sector, vault.clocks.due, "forgotten: it starts again when touched")
         self.assertIn("The clock ran out", zone_news_text(news))
 

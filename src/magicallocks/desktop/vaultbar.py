@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING
 from arcadeshell.qt.style import set_kind
 from PySide6.QtWidgets import QMessageBox, QPushButton
 
-from magicallocks.finds import CHARMS as CHARM_KINDS
 from magicallocks.vault import Vault
 from magicallocks.vaultuse import abandon, in_play, use_charm
 from magicallocks.vaultwords import CHARMS, RELICS_BUTTON, charm_label, charms_text, relic_lines
@@ -88,7 +87,7 @@ class VaultButtons:
         box.setWindowTitle(CHARMS)
         box.setText(charms_text(game))
         uses = {}
-        for kind in CHARM_KINDS:
+        for kind in game.hoard.layout.charms:
             button = box.addButton(charm_label(game, kind), QMessageBox.ButtonRole.ActionRole)
             button.setEnabled(game.hoard.ready(kind))
             uses[button] = kind

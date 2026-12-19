@@ -68,8 +68,9 @@ first touch, and opens a patch. The new deal needs no guess from what's known: t
 solved sectors and that patch (`set_traps` with `known_open` and `known_traps`, the
 reasoner starting from them). Until it's dealt, a solved stone's number that counts
 some of the stones waiting isn't shown, since the traps it would count aren't there
-yet, and chording waits too. A note over the stone where the trap went off says how
-many lives are left; the clock runs on. A lock of one sector (the eight smaller sizes)
+yet, and chording waits too: such a stone has a small grey ring instead of a number,
+so it isn't taken for a quiet one (an empty stone is plain). A note says how many lives
+are left; the clock runs on. A lock of one sector (the eight smaller sizes)
 starts again from nothing, as no sector of it is solved until the lock is open.
 
 The records are kept for each size in each mode. Hardcore keeps the keys every lock was
@@ -143,8 +144,8 @@ a sanctum, 48 in an archive), each a chest's size, so each is a puzzle of its ow
 versions of the game. Faint lines show where they meet. Once every stone in a sector
 that isn't a trap is dissipated, the sector is **solved**: it's ringed in green (on the
 map too), its traps are sealed by the lock, each with a dimmer star than the player's
-own seals (so the two are told apart at a glance), and for three seconds a note over the stone
-that solved it says how many sectors are left. That tells the player nothing they
+own seals (so the two are told apart at a glance), and for a second and a half a note
+says how many sectors are left. That tells the player nothing they
 couldn't have worked out, so it saves sealing by hand without making a guess of any
 lock. Solved sectors are what a reset keeps.
 
@@ -163,7 +164,8 @@ density is the archive's, one stone in five (820 a zone).
 - **Zones are uncovered as they're cleared.** The middle zone is open at the start; the
   rest are covered, slabs that take no touch. Clearing every sector of a zone uncovers the
   four beside it (not the corners), so the vault opens outward from the middle.
-- **Lives are a zone's**: three in Standard, one in Hardcore, no end in Zen. A trap costs
+- **Lives are a zone's**: five in Standard (three until 0.9), one in Hardcore, no end
+  in Zen. A zone kept with fewer keeps them until it's lost, when it starts again with five. A trap costs
   its zone one, and the zone resets as a lock does (its solved sectors stay; its other
   traps are dealt again on the next touch there). The last life spent, the **zone is
   lost**: every sector solved in it is charged again, and it starts from nothing with its
@@ -224,20 +226,44 @@ and solved again gives nothing more):
   * a **scrying stone**, held up, makes the next touch show its sector's traps
     instead of dissipating (a zone not yet dealt says to touch it first, and keeps the
     stone); held up again, it's put down unspent;
-  * a **heart** gives the zone last touched a life more, even past its first three
-    (Zen's zones have no lives, so it can't be used there).
+  * a **heart** gives the zone last touched a life more, even past its first five
+    (Zen's zones have no lives, so it can't be used there). Read back, a zone's lives
+    past its first may be no more than the hearts used gave (before 0.9 a vault with a
+    heart's life was refused as damaged, and put aside);
+  * a **dowsing rod** seals one trap the numbers in sight already prove, the one
+    nearest the stone last touched in the zone last touched (`dowsing`). It reasons as
+    the player would, from the numbers shown, not from the traps it knows: one number
+    with as many unknown stones round it as the traps it needs, or two numbers sharing
+    stones, where one needs as many traps beyond the other as it has stones the other
+    doesn't count. A stone the lock has shown (a solved sector's) is known; the
+    player's own seals aren't trusted. So it saves a step of reasoning and never tells
+    what couldn't be worked out. With nothing proven yet, it says so and is kept.
 
-Each find is said over the stones as it's found ("Sector solved · found a ward!"), and
+Each find is said as it's found ("Sector solved · found a ward!"), and
 the vault is kept at once. The vault's form (version 2) keeps the sectors found, the
 charms carried and the wards raised, checked as they're read back: a find only where
 one is hidden, and no more of a charm carried and raised than were found. A version 1
 vault, kept before the finds, reads as one with nothing found.
 
+**Layouts.** Where things are is the seed's, never kept, so a change to how a vault is
+laid out (`finds.lay_out`) would move what's under a vault already played. So the
+layout has a version of its own (`Layout.version`): 1 before 0.9, 2 since, with three
+runes in the middle zone and dowsing rods among the charms (a ward, a scrying stone, a
+heart, a rod, in turn). The middle's runes are placed by randomness of their own, so the
+rest of a vault is laid out the same either way. A new vault is written as version 3 of
+the form; a vault of layout 1 stays version 2, and reads back laid out as it was
+(`tests/fixtures/vault_v2.json`, written by 0.8.1). Abandon it, or open it, and the
+next is laid out anew.
+
 ### Guardians and runes
 
-Every zone but the middle one (the start stays gentle) has three special sectors,
-laid out by the seed with the finds (`finds`), and outlined over the stones while
-they're unsolved, named at the top while the name can be read (`drawing/marks`):
+Every zone but the middle one has three special sectors, laid out by the seed with
+the finds (`finds`), and outlined over the stones while they're unsolved, named at the
+top while the name can be read (`drawing/marks`). The middle zone has no guardian, so
+the start stays gentle, but three runes, one each of Cross, Veiled and Far-sight (never
+Timed: no clock costs a life before the first zone is cleared), so a new vault shows
+each way of counting from the start; with none there, a player saw no rune until a
+zone was cleared:
 
 * A **guardian** (outlined in red) is dealt 38 traps where a plain sector has about
   25 (the zone keeps its 820: the rest have fewer), and holds one of the zone's two
@@ -252,7 +278,8 @@ they're unsolved, named at the top while the name can be read (`drawing/marks`):
   * **Far-sight**: numbers count the 24 stones within two steps, up to 24.
   * **Timed**: plain numbers, but once a stone in it is dissipated a clock starts
     (`vaultclocks`; in Standard and Hardcore, not Zen), shown by its name: solve the
-    sector in 90 seconds for a charm (a ward, a scrying stone, a heart, in turn), or
+    sector in 90 seconds for a charm (a ward, a scrying stone, a heart, a dowsing rod,
+    in turn), or
     the zone loses a life as for a trap, and the sector's clock starts again when next
     touched. It runs in the game's steps, so pausing stops it.
 
@@ -290,7 +317,14 @@ theme's main colour, 2 green, 3 red, ...; each differs in both themes). A seal i
 amber star (✦); a trap is a violet dot, and the one that went off a red stone with a
 flare round it. The themes are violet: light and dark, the dark first.
 
-Big locks don't fit on a screen: drag to move round, and pinch to zoom (on the phone)
+**Notes** (a sector solved, a trap, a find, a charm used) show for a second and a half,
+in the banner in the middle of the screen, wherever the view is and at any zoom
+(arcadeshell's `centred_notes`, with a closed lock's words: `words.says`). They were
+drawn over the stone where it happened, for three seconds: lingering, and missed
+whenever that stone was out of sight.
+
+Big locks don't fit on a screen: drag to move round (on the computer, a press that
+moves 12 pixels; at 6 a click that slipped moved the view), and pinch to zoom (on the phone)
 or turn the wheel (on the computer). **The edge** has to be plain: on the phone, a
 player only found it by finding they couldn't drag any further. So the lock is set in
 a rim of tarnished gold, unlike any stone and the screen behind, and the view moves
@@ -312,6 +346,28 @@ of the play, but on the phone it took about two thirds of each frame's work, and
 it was too small to steer by on an archive.
 
 Lives left show beside the time: `3/5`, `∞` in Zen, `1/1` in Hardcore.
+
+## Ideas: a roguelike mode
+
+Not built: a design to settle first. A run against a countdown: clearing a sector
+adds time and offers a choice of upgrades, each with a downside to weigh against it.
+
+- **The clock.** A run starts with a little time (a minute?) and counts down; clearing
+  a sector adds some (more for a bigger or harder one). At nothing, the run ends.
+- **Upgrades, each with a catch.** At each sector cleared (or every few), pick one of
+  two or three. For example:
+  * a life more, but the clock runs faster;
+  * more time for each sector, but more traps in the next;
+  * fewer traps in the next sectors, but less time for each;
+  * a charm (a ward, a dowsing rod), but the next sector is a rune's;
+  * more experience for the run, but a life less.
+- **What it's played on.** An endless lock of sectors dealt as they're reached (as the
+  vault's zones are), or a ladder of locks, each bigger than the last?
+- **Questions.** Is a run seeded, so a day's run is the same for everyone (a record
+  board for it)? Do lives carry from sector to sector, or come with upgrades only? What
+  does a run earn (experience by sectors cleared?), and is its record the sectors
+  cleared, the time survived, or a score? Do Zen and Hardcore apply, or is it a mode of
+  its own? Does it keep between sessions, as the vault does, or is a run one sitting?
 
 ## The save
 

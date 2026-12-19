@@ -1,4 +1,4 @@
-"""Using the charms carried in a Vault of the Ancients: a ward, a scrying stone, a heart.
+"""Using the charms carried in a Vault of the Ancients: a ward, a scrying stone, a heart, a rod.
 
 :class:`CharmsInHand` is the part of :class:`~magicallocks.vault.Vault` that uses
 the charms in its :class:`~magicallocks.hoard.Hoard`, each when the player
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from magicallocks.dowsing import nearest_trap
 from magicallocks.finds import Kind
 from magicallocks.lock import Cell, Lock
 from magicallocks.vaultnews import Event, ZoneNews
@@ -24,7 +25,10 @@ if TYPE_CHECKING:
 
 
 class CharmsInHand(Lock):
-    """A vault's charms, used: :meth:`raise_ward`, :meth:`hold_scrying`, :meth:`mend`."""
+    """A vault's charms, used: a ward, a scrying stone, a heart and a dowsing rod.
+
+    (:meth:`raise_ward`, :meth:`hold_scrying`, :meth:`mend`, :meth:`dowse`.)
+    """
 
     if TYPE_CHECKING:  # (the vault's own, set by it)
         hoard: Hoard
@@ -39,6 +43,9 @@ class CharmsInHand(Lock):
 
         def zone_sectors(self, zone: Zone) -> Iterator[Sector]:
             """Yield the sectors of ``zone``."""
+
+        def zone_cells(self, zone: Zone) -> Iterator[Cell]:
+            """Yield the stones of ``zone``."""
 
         def _say(self, news: ZoneNews) -> None: ...
         def _keep_soon(self) -> None: ...
@@ -64,6 +71,26 @@ class CharmsInHand(Lock):
         state.lives += 1
         self.lives = state.lives
         self._used(Event.MENDED)
+        return True
+
+    def dowse(self) -> bool:
+        """Seal a trap the numbers prove with a dowsing rod; return whether one was.
+
+        It looks in the zone last touched, for the proven trap nearest the stone last
+        touched (:func:`magicallocks.dowsing.nearest_trap`); a rod that finds none is
+        kept.
+        """
+        if not self._can_use() or self.hoard.charms[Kind.DOWSE] <= 0:
+            return False
+        trap = nearest_trap(self, self.zone_cells(self.here), self.touched)
+        if trap is None or not self.hoard.spend(Kind.DOWSE):
+            return False
+        self.seals.add(trap)
+        state = self.zones[self.here]
+        left = sum(1 for each in self.zone_sectors(self.here) if each not in self.solved)
+        self.altered.add(self.here)
+        self._keep_soon()
+        self._say(ZoneNews(trap, False, left, state.lives, event=Event.DOWSED))
         return True
 
     def _can_use(self) -> bool:

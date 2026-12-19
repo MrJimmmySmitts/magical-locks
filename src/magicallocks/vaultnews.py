@@ -24,6 +24,7 @@ class Event(Enum):
     UNDEALT = "undealt"  # a scrying stone touched a zone not dealt yet
     WARDED = "warded"  # a ward was raised
     MENDED = "mended"  # a heart gave a life
+    DOWSED = "dowsed"  # a dowsing rod sealed a trap the numbers prove
 
 
 @dataclass(frozen=True)
