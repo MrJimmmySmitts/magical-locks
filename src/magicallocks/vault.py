@@ -41,7 +41,7 @@ from dataclasses import dataclass
 
 from arcadekit.core import STEPS_A_SECOND
 
-from magicallocks.finds import GUARDIAN_TRAPS, lay_out
+from magicallocks.finds import GUARDIAN_TRAPS, LAYOUT, lay_out
 from magicallocks.hoard import Hoard
 from magicallocks.lock import NEWS_STEPS, Cell, Closed, Size
 from magicallocks.modes import Mode
@@ -58,7 +58,7 @@ __all__ = ["START", "ZONE", "ZONES", "Event", "Zone", "ZoneNews"]
 
 ZONE_TRAPS = 820
 """The traps in each zone: about one stone in five, as in the archive."""
-ZONE_LIVES = {Mode.STANDARD: 3, Mode.ZEN: None, Mode.HARDCORE: 1}
+ZONE_LIVES = {Mode.STANDARD: 5, Mode.ZEN: None, Mode.HARDCORE: 1}
 """Each zone's lives, by the mode (``None``: they never run out)."""
 KEEP_STEPS = STEPS_A_SECOND
 """The least time between keeping the vault, while it changes: a second."""
@@ -88,8 +88,13 @@ class Vault(CharmsInHand):
         closed: Closed | None = None,
         mode: Mode = Mode.STANDARD,
         keep: Callable[[Vault], None] | None = None,
+        layout: int = LAYOUT,
     ) -> None:
-        """Start the vault: every zone quiet, the middle one open."""
+        """Start the vault: every zone quiet, the middle one open.
+
+        ``layout`` is the version of :func:`~magicallocks.finds.lay_out` it's laid out by
+        (an older vault read back keeps its own).
+        """
         super().__init__(seed, Size.ANCIENTS, closed, mode)
         self.zones = {
             (across, down): ZoneState(ZONE_LIVES[mode])
@@ -99,7 +104,7 @@ class Vault(CharmsInHand):
         self.uncovered: set[Zone] = {START}
         self.here = START  # the zone last touched: its lives and traps show
         self.touched: Cell = (START[0] * ZONE + ZONE // 2, START[1] * ZONE + ZONE // 2)
-        self.hoard = Hoard(lay_out(seed))  # what's hidden, found and carried
+        self.hoard = Hoard(lay_out(seed, layout))  # what's hidden, found and carried
         self.clocks = Clocks()  # the timed sectors' clocks running
         self.lives = ZONE_LIVES[mode]  # (the zone last touched: its lives show)
         self._said: tuple[ZoneNews, int] | None = None  # what happened, and when

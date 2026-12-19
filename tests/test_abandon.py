@@ -226,9 +226,9 @@ class PhoneTests(unittest.TestCase):
         assert dialog is not None
         column = dialog.content
         uses = list(column.controls[1:])  # type: ignore[union-attr]
-        self.assertEqual([use.disabled for use in uses], [True, True, False])
+        self.assertEqual([use.disabled for use in uses], [True, True, False, True])
         uses[2].on_click(None)
-        self.assertEqual(vault.zones[START].lives, 4, "the heart gave a life")
+        self.assertEqual(vault.zones[START].lives, 6, "the heart gave a life")
         relics, _close = dialog.actions or []
         self.assertIsNotNone(relics.on_click(None))  # type: ignore[attr-defined]
 

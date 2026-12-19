@@ -13,7 +13,6 @@ from magicallocks.drawing.lock import (
     draw,
     energy_colour,
     lives_text,
-    news_text,
     overview,
     rim_colours,
     solved_seal,
@@ -25,7 +24,7 @@ from magicallocks.lock import Closed, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.spec import SPEC
-from magicallocks.words import closed_note
+from magicallocks.words import closed_note, news_text, says
 
 CORNER = frozenset({(0, 0), (1, 0), (0, 1), (8, 4)})
 
@@ -245,9 +244,9 @@ class SectorDrawingTests(unittest.TestCase):
         sketch = Recorder()
         draw(sketch, walled_sanctum())  # type: ignore[arg-type]
         rings = [kwargs for kind, _, kwargs in sketch.marks if kwargs.get("line") == LIGHT.green]
-        self.assertEqual(len(rings), 4 + 1, "four solved sectors, and the note's band")
+        self.assertEqual(len(rings), 4, "four solved sectors (the note is the banner's)")
 
-    def test_a_solved_sectors_traps_are_sealed_dimly_and_a_note_says_whats_left(self) -> None:
+    def test_a_solved_sectors_traps_are_sealed_dimly_and_the_banner_says_whats_left(self) -> None:
         sketch = Recorder()
         game = walled_sanctum()
         draw(sketch, game)  # type: ignore[arg-type]
@@ -259,8 +258,10 @@ class SectorDrawingTests(unittest.TestCase):
         self.assertEqual(stars, [dim], "the trap in a solved sector: the lock's own seal")
         self.assertNotEqual(dim, sketch.colours.amber, "told apart from the player's seals")
         said = news_text(News((0, 31), False, 2, 1))
-        self.assertIn(said, sketch.words())
         self.assertEqual(said, "Sector solved · 2 left")
+        self.assertEqual(says(game), said, "in the banner, in the middle of the screen")
+        self.assertNotIn(said, sketch.words(), "not on the stones")
+        self.assertTrue(SPEC.centred_notes)
 
     def test_a_reset_says_the_lives_left(self) -> None:
         self.assertEqual(news_text(News((0, 0), True, 6, 4)), "A trap went off · 4 lives left")

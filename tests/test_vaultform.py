@@ -7,6 +7,7 @@ import copy
 import json
 import unittest
 import zlib
+from pathlib import Path
 from typing import Any
 
 from savekit.check import DamagedError
@@ -152,7 +153,7 @@ class HostileTests(unittest.TestCase):
         self.refused({**self.form, "zones": {str(n): {} for n in range(100)}})
 
     def test_lives_out_of_range(self) -> None:
-        for lives in (0, 4, -1, None, "3"):
+        for lives in (0, 6, -1, None, "3"):  # (6: past the first five, with no heart used)
             self.refused(self.changed(lives=lives))
         self.assertIn("Zen", self.refused(self.form, Mode.ZEN), "lives in Zen")
 
@@ -194,12 +195,54 @@ class FindsKeptTests(unittest.TestCase):
         self.vault.hoard.warded = {START}
         self.form = through_json(to_form(self.vault))
 
+    def test_a_hearts_life_past_the_first_is_kept_but_no_more_than_hearts_gave(self) -> None:
+        vault = played()
+        hoard = vault.hoard
+        hearts = [s for s, find in hoard.layout.finds.items() if find.kind is Kind.HEART][:2]
+        hoard.found |= set(hearts)
+        hoard.charms[Kind.HEART] = 2
+        before = vault.zones[vault.here].lives or 0
+        self.assertTrue(vault.mend() and vault.mend(), "two hearts given")
+        lives = vault.zones[vault.here].lives
+        self.assertEqual(lives, before + 2)
+        self.assertGreater(before + 2, 5, "past the first five")
+        form = through_json(to_form(vault))
+        self.assertEqual(from_form(form, Mode.STANDARD).zones[vault.here].lives, lives,
+                         "a vault with a heart's life reads back (it was put aside)")  # fmt: skip
+        key = f"{vault.here[0]},{vault.here[1]}"
+        finds = hoard.layout.finds
+        used = (sum(1 for s in hoard.found if finds[s].kind is Kind.HEART)
+                + hoard.earned_of(Kind.HEART) - hoard.charms[Kind.HEART])  # fmt: skip
+        form["zones"][key]["lives"] = 5 + used + 1  # (one more than the hearts used gave)
+        with self.assertRaises(DamagedError):
+            from_form(form, Mode.STANDARD)
+
     def test_the_finds_found_charms_carried_and_wards_raised_are_kept(self) -> None:
         back = from_form(self.form, Mode.STANDARD)
         self.assertEqual(back.hoard.found, self.vault.hoard.found)
         self.assertEqual(back.hoard.charms, self.vault.hoard.charms)
         self.assertEqual(back.hoard.warded, {START})
         self.assertFalse(back.hoard.scrying, "a scrying stone held up isn't kept")
+
+    def test_a_vault_kept_before_the_middle_runes_and_rods_keeps_its_layout(self) -> None:
+        # (vault_v2.json was written by 0.8.1, before both: a seed's layout is never kept)
+        kept = json.loads((Path(__file__).parent / "fixtures" / "vault_v2.json").read_text())
+        self.assertEqual(kept["version"], 2)
+        back = from_form(kept, Mode.STANDARD)
+        layout = back.hoard.layout
+        self.assertEqual(layout.version, 1)
+        middle = [s for s in layout.rules if (s[0] // 4, s[1] // 4) == START]
+        self.assertFalse(middle, "no runes in the middle, as it was dealt")
+        self.assertNotIn(Kind.DOWSE, {find.kind for find in layout.finds.values()})
+        self.assertEqual(back.hoard.found, {(18, 18), (19, 17)})
+        self.assertEqual(back.hoard.charms[Kind.SCRY], 1)
+        self.assertEqual(back.hoard.charms[Kind.HEART], 1)
+        self.assertEqual(back.zones[(START[0] + 1, START[1])].lives, 2, "its lives, as kept")
+        again = through_json(to_form(back))
+        self.assertEqual(again["version"], 2, "and it's written so")
+        self.assertEqual(from_form(again, Mode.STANDARD).dissipated, back.dissipated)
+        self.assertEqual(self.form["version"], 3, "a new vault: the new layout")
+        self.assertEqual(from_form(self.form, Mode.STANDARD).hoard.layout.version, 2)
 
     def test_a_vault_kept_before_the_finds_reads_with_nothing_found(self) -> None:
         old = {key: value for key, value in self.form.items()

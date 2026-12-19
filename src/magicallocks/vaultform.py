@@ -36,8 +36,14 @@ from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault
 from magicallocks.vaultclocks import TIMED_STEPS
 from magicallocks.vaultmap import SIDE, Sector
 
-VERSION = 2
-VERSIONS = (1, VERSION)  # (1: before the finds, read as nothing found)
+VERSION = 3
+VERSIONS = (1, 2, VERSION)  # (1: before the finds, read as nothing found)
+LAYOUTS = {1: 1, 2: 1, 3: 2}
+"""The layout (:func:`~magicallocks.finds.lay_out`) of a vault kept in each version: before
+3, none had runes in the middle zone, and a vault keeps the layout it was begun with, so
+one of the old layout is still written as version 2 (:data:`WRITTEN_AS`)."""
+WRITTEN_AS = {1: 2, 2: VERSION}
+"""The version a vault of each layout is written in."""
 MOST_TICKS = 10**12  # far beyond any time played
 MOST_SEED = 2**63
 STONES = ZONE * ZONE  # in a zone
@@ -78,7 +84,7 @@ def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, An
             "stones": base64.b64encode(zlib.compress(stones, 9)).decode("ascii"),
         }
     return {
-        "version": VERSION,
+        "version": WRITTEN_AS[vault.hoard.layout.version],
         "seed": vault.seed,
         "ticks": vault.ticks,
         "uncovered": sorted([list(zone) for zone in vault.uncovered]),
@@ -123,7 +129,7 @@ def from_form(
         raise DamagedError(f"version {data.get('version')!r}, not one of {VERSIONS}")
     seed = check.whole(data.get("seed"), "seed", MOST_SEED)
     ticks = check.whole(data.get("ticks", 0), "ticks", MOST_TICKS)
-    vault = Vault(seed, closed, mode, keep)
+    vault = Vault(seed, closed, mode, keep, LAYOUTS[data["version"]])
     vault.random.seed(seed * 1_000_003 + ticks)  # (not the deals a new vault of the seed makes)
     vault.uncovered = _uncovered(data)
     zones = data.get("zones", {})
@@ -148,10 +154,12 @@ def from_form(
 def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
     """Put the finds found, charms carried and wards raised into ``vault``, if they add up.
 
-    No more of a charm is carried, raised or not, than its kind has been found.
+    No more of a charm is carried, raised or not, than its kind has been found, and
+    the zones have no more lives past their first than the hearts used gave them.
     """
     hoard = vault.hoard
     finds = hoard.layout.finds
+    hearts_used = 0
     for item in check.items(data, "found", len(finds)):
         sector = _sector(item)
         if sector not in finds:
@@ -168,6 +176,13 @@ def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
         raised = len(hoard.warded) if kind is Kind.WARD else 0
         if hoard.charms[kind] + raised > found:
             raise DamagedError(f"more {kind.value} charms than were found")
+        if kind is Kind.HEART:
+            hearts_used = found - hoard.charms[kind]
+    most = ZONE_LIVES[vault.mode]
+    if most is not None:
+        given = sum(max((state.lives or 0) - most, 0) for state in vault.zones.values())
+        if given > hearts_used:
+            raise DamagedError("the zones have more lives than hearts gave them")
 
 
 def _restore_clocks(vault: Vault, data: Mapping[str, Any]) -> None:
@@ -230,7 +245,8 @@ def _restore(vault: Vault, zone: Zone, kept: object) -> None:
         if lives is not None:
             raise DamagedError("a zone has lives in Zen")
     else:
-        state.lives = check.whole(lives, "lives", most)
+        # (a heart gives a life past the first: checked against the hearts used, with the hoard)
+        state.lives = check.whole(lives, "lives", most + len(vault.hoard.layout.finds))
         if state.lives == 0:
             raise DamagedError("a zone has no lives left")
     state.to_deal = check.whole(kept.get("to_deal"), "to_deal", ZONE_TRAPS)

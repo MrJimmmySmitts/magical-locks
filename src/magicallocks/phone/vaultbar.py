@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING
 import flet as ft
 from arcadeshell.flet.help import show_help
 
-from magicallocks.finds import CHARMS as CHARM_KINDS
 from magicallocks.finds import Kind
 from magicallocks.vault import Vault
 from magicallocks.vaultuse import abandon, in_play, use_charm
@@ -73,7 +72,7 @@ class VaultButtons:
                 disabled=not game.hoard.ready(kind),
                 on_click=lambda _e, kind=kind: self.use(game, kind),
             )
-            for kind in CHARM_KINDS
+            for kind in game.hoard.layout.charms
         ]
         dialog = ft.AlertDialog(
             title=ft.Text(CHARMS),

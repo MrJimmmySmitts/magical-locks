@@ -95,7 +95,7 @@ class FindingTests(unittest.TestCase):
         self.assertEqual(news.found, find)
         self.assertIn(f"found {find.name}", zone_news_text(news))
         before = dict(vault.hoard.charms)
-        for _life in range(3):  # (the zone lost: the sector charged again)
+        for _life in range(5):  # (the zone lost: the sector charged again)
             vault.dissipate((START[0] * ZONE + 1, START[1] * ZONE + 1))
             vault.dissipate(a_trap(vault))
         self.assertNotIn(sector, vault.solved)
@@ -127,14 +127,14 @@ class CharmTests(unittest.TestCase):
         opened = set(vault.dissipated)
         trap = a_trap(vault)
         vault.point(trap[0] + 0.5, trap[1] + 0.5, alt=False)
-        self.assertEqual(vault.lives, 3, "no life lost")
+        self.assertEqual(vault.lives, 5, "no life lost")
         self.assertEqual(vault.dissipated, opened, "no reset")
         self.assertIn(trap, vault.seals, "the trap is shown")
         news = vault.news
         assert news is not None
         self.assertEqual(news.event, Event.SOAKED)
         vault.dissipate(a_trap(vault))
-        self.assertEqual(vault.lives, 2, "the ward is gone")
+        self.assertEqual(vault.lives, 4, "the ward is gone")
 
     def test_a_scrying_stone_shows_a_sectors_traps(self) -> None:
         vault = touched()
@@ -164,11 +164,11 @@ class CharmTests(unittest.TestCase):
         self.assertEqual(news.event, Event.UNDEALT)
         self.assertEqual((vault.hoard.charms[Kind.SCRY], vault.hoard.scrying), (1, True))
 
-    def test_a_heart_gives_a_life_even_past_the_first_three_but_not_in_zen(self) -> None:
+    def test_a_heart_gives_a_life_even_past_the_first_five_but_not_in_zen(self) -> None:
         vault = touched()
         vault.hoard.charms[Kind.HEART] = 1
         self.assertTrue(vault.mend())
-        self.assertEqual((vault.lives, vault.zones[START].lives), (4, 4))
+        self.assertEqual((vault.lives, vault.zones[START].lives), (6, 6))
         self.assertFalse(vault.mend(), "none left")
         zen = touched(Mode.ZEN)
         zen.hoard.charms[Kind.HEART] = 1

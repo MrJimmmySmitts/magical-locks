@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from arcadekit.core import Phase, replay
+from arcadekit.core import STEPS_A_SECOND, Phase, replay
 
 from magicallocks.lock import NEWS_STEPS, SIZES, Closed, Lock, News, Size
 from magicallocks.modes import Mode
@@ -244,12 +244,15 @@ class SectorTests(unittest.TestCase):
         self.assertFalse(game.revealed((5, 5)), "not a trap")
         self.assertEqual(game.news, News((4, 4), False, len(game.sectors) - 1, 1))
 
-    def test_the_note_goes_after_a_few_seconds(self) -> None:
+    def test_the_note_goes_after_a_second_and_a_half(self) -> None:
         game = sanctum(WALLED)
         game.dissipate((0, 31))  # a quiet patch: the whole left of the wall
         self.assertIsNotNone(game.news)
-        for _ in range(NEWS_STEPS):
+        self.assertEqual(NEWS_STEPS, STEPS_A_SECOND * 3 // 2, "3 s was too long")
+        for _ in range(NEWS_STEPS - 1):
             game.step()
+        self.assertIsNotNone(game.news)
+        game.step()
         self.assertIsNone(game.news)
 
     def test_a_patch_across_sectors_solves_each_it_clears(self) -> None:
@@ -308,6 +311,25 @@ class ModeTests(unittest.TestCase):
         self.assertEqual(game.score, len(game.dissipated))
         self.assertEqual(game.news, News((20, 3), True, 5, 4))
         self.assertIs(game.phase, Phase.PLAYING, "the clock runs on")
+
+    def test_after_a_reset_a_stone_whose_number_waits_is_ringed_not_left_blank(self) -> None:
+        from test_drawing import Recorder
+
+        from magicallocks.drawing.lock import WAITING, draw
+
+        game = cleared_one_sector(Mode.STANDARD)
+        game.dissipate((33, 5))  # one of the wall: it resets
+        waiting = {cell for cell in game.dissipated if not game.told(cell)}
+        self.assertIn((15, 5), waiting)
+        sketch = Recorder()
+        draw(sketch, game)  # type: ignore[arg-type]
+        rings = {(round(centre.x - 0.5), round(centre.y - 0.5))
+                 for centre, radius in sketch.named("circle") if radius == WAITING}  # fmt: skip
+        self.assertEqual(rings, waiting, "each stone whose number waits, and no other")
+        game.point(30.5, 20.5, alt=True)  # (dealt: the numbers show again)
+        sketch = Recorder()
+        draw(sketch, game)  # type: ignore[arg-type]
+        self.assertFalse([r for _c, r in sketch.named("circle") if r == WAITING])
 
     def test_after_a_reset_the_next_touch_is_quiet_and_deals_what_needs_no_guess(self) -> None:
         game = cleared_one_sector(Mode.STANDARD)

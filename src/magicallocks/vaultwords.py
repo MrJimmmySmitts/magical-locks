@@ -15,9 +15,15 @@ EVENTS = {
     Event.UNDEALT: "Touch this zone once before scrying it",
     Event.WARDED: "A ward is raised in this zone",
     Event.MENDED: "A heart gives this zone a life",
+    Event.DOWSED: "The dowsing rod found a trap · it's sealed",
 }
 """What's said when a charm does something."""
-CHARM_NAMES = {Kind.WARD: "Ward", Kind.SCRY: "Scrying stone", Kind.HEART: "Heart"}
+CHARM_NAMES = {
+    Kind.WARD: "Ward",
+    Kind.SCRY: "Scrying stone",
+    Kind.HEART: "Heart",
+    Kind.DOWSE: "Dowsing rod",
+}
 """Each charm's name, on its button."""
 
 
@@ -62,6 +68,11 @@ def charms_text(vault: Vault) -> str:
         "Ward: raise it in the zone you're in; it soaks up the next trap there.",
         "Scrying stone: hold it up, then touch a stone; its sector's traps are shown.",
         "Heart: a life more for the zone you're in.",
+        (
+            "Dowsing rod: seals a trap the numbers already prove, near where you are."
+            if Kind.DOWSE in hoard.layout.charms
+            else ""
+        ),  # (none in a vault laid out before)
         f"Keys found: {len(hoard.keys)} of {len(hoard.layout.sealed)}.",
         warded,
     ]
@@ -87,6 +98,7 @@ NOT_USED = {
     Kind.WARD: "No ward to raise, or one is raised in this zone already.",
     Kind.SCRY: "The scrying stone is put down.",
     Kind.HEART: "No heart to give, or this zone has no lives to mend.",
+    Kind.DOWSE: "The numbers in sight prove no trap yet: the dowsing rod is kept.",
 }
 """What's said when a charm isn't used (or a scrying stone is put down)."""
 SCRYING = "Touch a stone: its sector's traps will be shown."

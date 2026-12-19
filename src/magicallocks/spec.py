@@ -20,7 +20,7 @@ from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES
 from magicallocks.modes import MODES
 from magicallocks.runes import RULES, TELLS
-from magicallocks.words import closed_note, is_closed
+from magicallocks.words import is_closed, says
 
 CONTROLS = (
     "First click opens  ·  click to seal a trap  ·  hold the click to dissipate  ·"
@@ -74,7 +74,8 @@ SPEC = GameSpec(
     tap_flags=True,
     zooms=True,
     edge=RIM,  # (the rim, kept on screen when the lock fits)
-    says=closed_note,  # (a closed lock, in the banner: readable at any zoom)
+    says=says,  # (a closed lock, or what just happened: readable at any zoom)
+    centred_notes=True,  # (in the middle of the screen, wherever the lock's moved to)
     shut=is_closed,  # (a lock by a closed size's name in the list)
     overview=overview,
     look=lambda game: game.look(),  # (its own: a lesson's step shows too)
