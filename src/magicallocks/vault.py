@@ -117,8 +117,13 @@ class Vault(CharmsInHand):
 
     @property
     def traps_left(self) -> int:
-        """Return the traps in the zone last touched, less the seals placed there."""
-        return ZONE_TRAPS - sum(1 for cell in self.zone_cells(self.here) if cell in self.seals)
+        """Return the traps in the zone last touched, less the seals placed there.
+
+        Counted over the seals, not the zone's 4,096 stones: it's the score bar's
+        figure, asked every frame.
+        """
+        here = self.here
+        return ZONE_TRAPS - sum(1 for cell in self.seals if self.zone_of(cell) == here)
 
     @property
     def zones_left(self) -> int:
