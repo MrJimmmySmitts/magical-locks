@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
@@ -91,30 +92,39 @@ class DesktopTests(unittest.TestCase):
             from PySide6.QtWidgets import QApplication
         except ImportError:  # the desktop is optional
             self.skipTest("PySide6 isn't installed")
-        from magicallocks.desktop.window import LocksWindow
+        from arcadeshell.qt.app import GameWindow
+
+        from magicallocks.desktop.main import DESKTOP
+        from magicallocks.desktop.vaultbar import VaultButtons
 
         self.app = QApplication.instance() or QApplication([])
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.window = LocksWindow(saved(Path(folder.name)), seed=1)
+        self.window = GameWindow(DESKTOP, saved(Path(folder.name)), seed=1)
         self.addCleanup(self.window.close)
         self.window.show()
         self.app.processEvents()
+        self.window.play()  # (from the title menu)
+        host = self.window.host
+        assert isinstance(host, Keeper)
+        bar = host.bar
+        assert isinstance(bar, VaultButtons)
+        self.bar = bar
 
     def answer(self, yes: bool) -> bool:
         from PySide6.QtWidgets import QMessageBox
 
         button = QMessageBox.StandardButton.Yes if yes else QMessageBox.StandardButton.No
         with mock.patch.object(QMessageBox, "question", return_value=button) as asked:
-            done = self.window.vault.abandon_vault()
+            done = self.bar.abandon_vault()
         asked.assert_called_once()
         return done
 
     def test_the_button_shows_only_while_a_vault_is_played(self) -> None:
-        self.assertFalse(self.window.vault.abandon.isHidden())
+        self.assertFalse(self.bar.abandon.isHidden())
         self.window.page.pick("trinket.standard")
-        self.assertTrue(self.window.vault.abandon.isHidden())
-        self.assertFalse(self.window.vault.abandon_vault(), "no vault, nothing asked")
+        self.assertTrue(self.bar.abandon.isHidden())
+        self.assertFalse(self.bar.abandon_vault(), "no vault, nothing asked")
 
     def test_no_keeps_the_vault_and_yes_begins_a_new_one(self) -> None:
         vault = self.window.page.view.game
@@ -137,17 +147,17 @@ class DesktopTests(unittest.TestCase):
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
         vault.hoard.charms[Kind.WARD] = 1
-        self.assertFalse(self.window.vault.charms.isHidden())
+        self.assertFalse(self.bar.charms.isHidden())
         with mock.patch.object(QMessageBox, "exec"):
-            box = self.window.vault.show_charms()
+            box = self.bar.show_charms()
         assert box is not None
         buttons = {button.text(): button.isEnabled() for button in box.buttons()}
         self.assertEqual(buttons["Ward (1)"], True)
         self.assertEqual((buttons["Scrying stone (0)"], buttons["Heart (0)"]), (False, False))
         self.assertIn("Relics", buttons)
         self.window.page.pick("trinket.standard")
-        self.assertTrue(self.window.vault.charms.isHidden())
-        self.assertIsNone(self.window.vault.show_charms())
+        self.assertTrue(self.bar.charms.isHidden())
+        self.assertIsNone(self.bar.show_charms())
 
     def test_choosing_a_charm_uses_it(self) -> None:
         from PySide6.QtWidgets import QMessageBox
@@ -161,13 +171,13 @@ class DesktopTests(unittest.TestCase):
             QMessageBox, "clickedButton",
             lambda box: next(b for b in box.buttons() if b.text().startswith("Scrying")),
         ):  # fmt: skip
-            self.window.vault.show_charms()
+            self.bar.show_charms()
         self.assertTrue(vault.hoard.scrying)
         self.assertEqual(self.window.statusBar().currentMessage(), SCRYING)
         with mock.patch.object(QMessageBox, "exec"), mock.patch.object(
             QMessageBox, "clickedButton", lambda box: box.buttons()[3]
         ):  # fmt: skip
-            self.window.vault.show_charms()  # (Relics)
+            self.bar.show_charms()  # (Relics)
 
 
 class PhoneTests(unittest.TestCase):
@@ -176,36 +186,44 @@ class PhoneTests(unittest.TestCase):
             import flet as ft
         except ImportError:  # the phone's screen is optional on the desktop
             self.skipTest("Flet isn't installed")
-        from magicallocks.phone.app import PhoneHost, build
+        from magicallocks.phone.app import build
 
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.page = mock.MagicMock()
         self.page.platform_brightness = ft.Brightness.DARK
-        self.screen = build(self.page, saved(self.folder), seed=1)
-        host = self.screen.host
-        assert isinstance(host, PhoneHost)
-        self.host = host
+        self.phone = build(self.page, saved(self.folder), seed=1)
+        self.screen = self.phone.play()  # (from the title menu)
+        self.bar = self.bar_of(self.phone)
+
+    def bar_of(self, phone: Any) -> Any:
+        from magicallocks.phone.vaultbar import VaultButtons
+
+        keeper = phone.host.host
+        assert isinstance(keeper, Keeper)
+        assert isinstance(keeper.bar, VaultButtons)
+        return keeper.bar
 
     def test_the_button_shows_only_for_an_open_vault(self) -> None:
         from magicallocks.phone.app import build
 
-        self.assertTrue(self.host.vault.abandon.visible)
-        self.host.remember_variant(self.screen.spec, "trinket.standard")
-        self.assertFalse(self.host.vault.abandon.visible)
+        self.assertTrue(self.bar.abandon.visible)
+        self.phone.host.remember_variant(self.screen.spec, "trinket.standard")
+        self.assertFalse(self.bar.abandon.visible)
         new = self.folder / "new"
         new.mkdir()
         path = new / NAME
         store(path, Save(size=VAULT, taught=True))  # (nothing opened yet: it's open anyway)
-        other = build(self.page, path, seed=1).host
-        self.assertTrue(other.vault.abandon.visible)  # type: ignore[attr-defined]
+        other = build(self.page, path, seed=1)
+        other.play()
+        self.assertTrue(self.bar_of(other).abandon.visible)
 
     def test_it_asks_and_abandon_begins_a_new_vault(self) -> None:
         vault = self.screen.play.game
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
-        dialog = self.host.vault.ask_abandon()
+        dialog = self.bar.ask_abandon()
         assert dialog is not None
         self.page.show_dialog.assert_called_with(dialog)
         keep_playing, abandon = dialog.actions or []
@@ -221,8 +239,8 @@ class PhoneTests(unittest.TestCase):
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
         vault.hoard.charms[Kind.HEART] = 1
-        self.assertTrue(self.host.vault.charms.visible)
-        dialog = self.host.vault.show_charms()
+        self.assertTrue(self.bar.charms.visible)
+        dialog = self.bar.show_charms()
         assert dialog is not None
         column = dialog.content
         uses = list(column.controls[1:])  # type: ignore[union-attr]
@@ -234,8 +252,8 @@ class PhoneTests(unittest.TestCase):
 
     def test_with_no_vault_in_play_nothing_is_asked(self) -> None:
         self.screen.new_game("trinket.standard")
-        self.assertIsNone(self.host.vault.ask_abandon())
-        self.assertIsNone(self.host.vault.show_charms())
+        self.assertIsNone(self.bar.ask_abandon())
+        self.assertIsNone(self.bar.show_charms())
 
 
 if __name__ == "__main__":

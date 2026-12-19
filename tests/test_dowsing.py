@@ -68,18 +68,24 @@ class VaultTests(unittest.TestCase):
         vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)
         vault.hoard.charms[Kind.DOWSE] = 1
         before = set(vault.seals)
+        proven = proven_traps(vault, vault.zone_cells(START))
         self.assertEqual(use_charm(vault, Kind.DOWSE), "")
         sealed = vault.seals - before
         self.assertEqual(len(sealed), 1)
         (trap,) = sealed
         self.assertIn(trap, vault.traps)
         self.assertEqual(vault.zone_of(trap), START)
-        self.assertIn(trap, proven_traps(vault, vault.zone_cells(START)), "proven")
+        self.assertIn(trap, proven, "proven")
+        self.assertIn(trap, vault.locked, "sealed for good")
+        vault.seal(trap)
+        self.assertIn(trap, vault.seals, "its seal can't be taken off")
+        self.assertNotIn(trap, proven_traps(vault, vault.zone_cells(START)), "known now")
         self.assertEqual(vault.hoard.charms[Kind.DOWSE], 0, "spent")
         news = vault.news
         assert news is not None
         self.assertEqual((news.event, news.where), (Event.DOWSED, trap))
-        self.assertEqual(zone_news_text(news), "The dowsing rod found a trap · it's sealed")
+        said = "The dowsing rod found a trap · it's sealed for good"
+        self.assertEqual(zone_news_text(news), said)
         self.assertEqual(use_charm(vault, Kind.DOWSE), NOT_USED[Kind.DOWSE], "none left")
 
     def test_a_rod_with_nothing_to_find_is_kept(self) -> None:

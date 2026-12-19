@@ -1,0 +1,165 @@
+"""Tests for the title menu (no toolkit): what it offers, where each item goes, the settings."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from arcadeshell.app import PLAY, Frame
+from menukit.menu import Menu
+from menukit.options import OptionsScreen
+from menukit.reading import Reading
+from menukit.screen import Push, Quit
+
+from magicallocks.keeper import Keeper
+from magicallocks.lock import Size
+from magicallocks.modes import Mode
+from magicallocks.palette import DARK
+from magicallocks.relics import RELICS
+from magicallocks.save import NAME, Save, read, store
+from magicallocks.settings import FULL_SCREEN, LIGHT_THEME, THEME, settings_path
+from magicallocks.spec import SPEC
+from magicallocks.title import CARRY_ON, kept_vault, title
+from magicallocks.vaultwords import relic_lines
+from magicallocks.words import record_lines
+
+DESKTOP_ITEMS = [CARRY_ON, "Play", "Tutorial", "Locks", "Relics", "Settings", "Quit"]
+OPENED = {"archive.standard": 1}  # (an archive opened: the vault is open)
+CHEST_ZEN = f"{Size.CHEST.key}.zen"
+PADLOCK = f"{Size.PADLOCK.key}.standard"
+
+
+@dataclass
+class Window:
+    """Where the title is shown, noting what it's asked to do."""
+
+    full: list[bool] = field(default_factory=list)
+    light: list[bool] = field(default_factory=list)
+
+    def frame(self, *, touch: bool = False) -> Frame:
+        return Frame(touch=touch, full_screen=self.full.append, light=self.light.append)
+
+
+class TitleTests(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / NAME
+        self.said: list[str] = []
+
+    def keeper(self, save: Save | None = None) -> Keeper:
+        if save is not None:
+            store(self.path, save)
+        return Keeper(self.path, DARK, self.said.append)
+
+    def menu(self, keeper: Keeper, frame: Frame) -> Menu:
+        screen = title(keeper, frame).screen
+        assert isinstance(screen, Menu)
+        return screen
+
+    def press(self, menu: Menu, label: str) -> object:
+        return next(item for item in menu.items if item.label == label).act()
+
+    def test_the_desktop_has_every_item_and_a_phone_no_settings_or_quit(self) -> None:
+        keeper = self.keeper()
+        menu = self.menu(keeper, Window().frame())
+        self.assertEqual([item.label for item in menu.items], DESKTOP_ITEMS)
+        self.assertEqual(menu.title, "Magical Locks")
+        self.assertEqual(menu.subtitle, "Arcanist 1 · 0/3 XP")
+        self.assertFalse(menu.items[0].enabled, "no vault kept")
+        self.assertEqual(menu.leave, Quit())
+        phone = self.menu(keeper, Window().frame(touch=True))
+        self.assertEqual([item.label for item in phone.items], DESKTOP_ITEMS[:5])
+
+    def test_carry_on_plays_the_vault_kept_in_the_mode_last_played(self) -> None:
+        keeper = self.keeper(Save(size="trinket.standard", opened=OPENED, taught=True))
+        self.assertIsNone(kept_vault(keeper), "open, but none kept yet")
+        keeper.vaults.path(Mode.STANDARD).write_text("{}", encoding="utf-8")
+        picked: list[str] = []
+        keeper.picking = picked.append
+        menu = self.menu(keeper, Window().frame())
+        self.assertTrue(menu.items[0].enabled)
+        self.assertEqual(self.press(menu, CARRY_ON), Quit(PLAY))
+        self.assertEqual(read(self.path).size, "ancients.standard", "remembered")
+        self.assertEqual(keeper.variant(SPEC), "ancients.standard")
+        self.assertEqual(picked, ["ancients.standard"], "the vault's buttons hear it")
+
+    def test_a_zen_player_carries_on_their_zen_vault(self) -> None:
+        keeper = self.keeper(Save(size="trinket.zen", opened=OPENED, taught=True))
+        keeper.vaults.path(Mode.ZEN).write_text("{}", encoding="utf-8")
+        self.assertEqual(kept_vault(keeper), "ancients.zen")
+        keeper.vaults.path(Mode.ZEN).unlink()
+        keeper.vaults.path(Mode.STANDARD).write_text("{}", encoding="utf-8")
+        self.assertIsNone(kept_vault(keeper), "another mode's vault isn't this one")
+
+    def test_play_opens_the_size_last_picked_and_tutorial_the_lesson_once(self) -> None:
+        keeper = self.keeper(Save(size=CHEST_ZEN, taught=True))
+        menu = self.menu(keeper, Window().frame())
+        self.assertEqual(self.press(menu, "Play"), Quit(PLAY))
+        self.assertEqual(keeper.variant(SPEC), CHEST_ZEN)
+        self.assertEqual(self.press(menu, "Tutorial"), Quit(PLAY))
+        self.assertEqual(keeper.variant(SPEC), "tutorial.standard")
+        self.assertEqual(keeper.playing, "tutorial.standard")
+        self.assertEqual(keeper.variant(SPEC), CHEST_ZEN, "only the once")
+        self.assertEqual(read(self.path).size, CHEST_ZEN, "a lesson isn't remembered")
+
+    def test_locks_and_relics_are_pages_to_read(self) -> None:
+        keeper = self.keeper(Save(opened={PADLOCK: 3}, relics=[RELICS[0].key], taught=True))
+        menu = self.menu(keeper, Window().frame())
+        for label, lines in (("Locks", record_lines(keeper.save)),
+                             ("Relics", relic_lines(keeper.save.relics))):  # fmt: skip
+            move = self.press(menu, label)
+            assert isinstance(move, Push)
+            page = move.screen
+            assert isinstance(page, Reading)
+            self.assertEqual((page.title, page.lines), (label, lines))
+
+    def test_the_settings_go_to_the_window_and_are_kept(self) -> None:
+        keeper = self.keeper()
+        window = Window()
+        menu = self.menu(keeper, window.frame())
+        self.assertEqual((window.full, window.light), ([False], []), "dark: as a window starts")
+        move = self.press(menu, "Settings")
+        assert isinstance(move, Push)
+        options = move.screen
+        assert isinstance(options, OptionsScreen)
+        self.assertEqual(options.keys, (THEME, FULL_SCREEN))
+        keeper.settings.step(THEME, 1)
+        keeper.settings.step(FULL_SCREEN, 1)
+        self.assertEqual((window.full, window.light), ([False, True], [True]))
+        kept = json.loads(settings_path(self.path).read_text(encoding="utf-8"))["values"]
+        self.assertEqual((kept[THEME], kept[FULL_SCREEN]), (LIGHT_THEME, True))
+        again = Window()
+        self.menu(keeper, again.frame())
+        self.assertEqual((again.full, again.light), ([], []), "only the first time")
+
+    def test_a_kept_light_theme_and_full_screen_apply_at_once(self) -> None:
+        first = self.keeper()
+        first.settings.set(THEME, LIGHT_THEME)
+        first.settings.set(FULL_SCREEN, True)
+        window = Window()
+        self.menu(self.keeper(), window.frame())
+        self.assertEqual((window.full, window.light), ([True], [True]))
+
+    def test_settings_changed_before_any_title_go_nowhere(self) -> None:
+        keeper = self.keeper()
+        keeper.settings.step(FULL_SCREEN, 1)
+        self.assertTrue(keeper.settings[FULL_SCREEN])
+
+    def test_damaged_settings_are_put_aside_and_said(self) -> None:
+        settings_path(self.path).write_text('{"theme": "Purple"; DROP TABLE', encoding="utf-8")
+        keeper = self.keeper()
+        self.assertEqual(keeper.settings[THEME], "Dark")
+        self.assertTrue(any("settings were damaged" in said for said in self.said))
+        wrong = {"sheet": "magicallocks", "version": 1, "values": {THEME: "Purple"}}
+        settings_path(self.path).write_text(json.dumps(wrong), encoding="utf-8")
+        self.assertEqual(self.keeper().settings[THEME], "Dark", "a theme there isn't")
+        settings_path(self.path).write_bytes(b"{" * 2_000_000)
+        self.assertEqual(self.keeper().settings[FULL_SCREEN], False, "far too big")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,11 +11,12 @@ from magicallocks.vaultnews import Event, ZoneNews
 
 EVENTS = {
     Event.SOAKED: "The ward soaked up a trap",
-    Event.SCRIED: "Scried · the sector's traps are shown",
+    Event.SCRIED: "Scried · a trap is found and sealed for good",
+    Event.NONE_SCRIED: "No hidden trap in this sector · the scrying stone is kept",
     Event.UNDEALT: "Touch this zone once before scrying it",
     Event.WARDED: "A ward is raised in this zone",
     Event.MENDED: "A heart gives this zone a life",
-    Event.DOWSED: "The dowsing rod found a trap · it's sealed",
+    Event.DOWSED: "The dowsing rod found a trap · it's sealed for good",
 }
 """What's said when a charm does something."""
 CHARM_NAMES = {
@@ -66,10 +67,10 @@ def charms_text(vault: Vault) -> str:
     warded = "A ward is raised in this zone." if vault.here in hoard.warded else ""
     lines = [
         "Ward: raise it in the zone you're in; it soaks up the next trap there.",
-        "Scrying stone: hold it up, then touch a stone; its sector's traps are shown.",
+        "Scrying stone: hold it up, then touch a stone; a trap in its sector is found.",
         "Heart: a life more for the zone you're in.",
         (
-            "Dowsing rod: seals a trap the numbers already prove, near where you are."
+            "Dowsing rod: finds a trap the numbers already prove, near where you are."
             if Kind.DOWSE in hoard.layout.charms
             else ""
         ),  # (none in a vault laid out before)
@@ -101,5 +102,5 @@ NOT_USED = {
     Kind.DOWSE: "The numbers in sight prove no trap yet: the dowsing rod is kept.",
 }
 """What's said when a charm isn't used (or a scrying stone is put down)."""
-SCRYING = "Touch a stone: its sector's traps will be shown."
+SCRYING = "Touch a stone: a trap in its sector will be found."
 """What's said as a scrying stone is held up."""

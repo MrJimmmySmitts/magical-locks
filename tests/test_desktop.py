@@ -1,4 +1,4 @@
-"""Tests for the desktop window (Qt, offscreen): playing, the arcanist, Locks and the theme."""
+"""Tests for the desktop window (Qt, offscreen): playing, the arcanist, Locks, the theme."""
 
 from __future__ import annotations
 
@@ -30,7 +30,9 @@ PADLOCK = f"{Size.PADLOCK.key}.standard"  # picked last, and opened once
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
 class WindowTests(unittest.TestCase):
     def setUp(self) -> None:
-        from magicallocks.desktop.window import LocksWindow
+        from arcadeshell.qt.app import GameWindow
+
+        from magicallocks.desktop.main import DESKTOP
 
         self.app = QApplication.instance() or QApplication([])
         self._dir = tempfile.TemporaryDirectory()
@@ -38,18 +40,19 @@ class WindowTests(unittest.TestCase):
         self.path = Path(self._dir.name) / NAME
         store(self.path, Save(xp=xp_for(2) + 1, size=PADLOCK, records=book({PADLOCK: 75_000}),
                               opened={PADLOCK: 1}, taught=True))  # fmt: skip
-        self.window = LocksWindow(self.path, seed=1)
+        self.window = GameWindow(DESKTOP, self.path, seed=1)
         self.addCleanup(self.window.close)
         self.window.show()
         self.app.processEvents()
+        self.window.play()  # (from the title menu)
         self.page = self.window.page
 
     def test_it_opens_at_the_padlock_with_the_arcanist_and_the_fastest(self) -> None:
         self.assertIsInstance(self.page.view.game, Lock)
         self.assertIn("Magical Locks", self.page.title.text())
-        self.assertEqual(self.window.arcanist.text(), "Arcanist 2 · 1/6 XP")
+        self.assertEqual(self.window.level.text(), "Arcanist 2 · 1/6 XP")
         self.assertEqual(self.page.bar.best.text(), "1:15")
-        self.assertIs(self.window.keeper.colours, DARK)
+        self.assertIs(self.window.host.colours, DARK)
 
     def test_an_opened_lock_is_kept_and_said(self) -> None:
         game = self.page.view.game
@@ -62,7 +65,7 @@ class WindowTests(unittest.TestCase):
         self.page.view.tick(0.1)
         self.assertIn("your fastest in Standard yet!", self.window.statusBar().currentMessage())
         self.assertLess(times(read(self.path))[PADLOCK], 75_000)
-        self.assertEqual(self.window.arcanist.text(), "Arcanist 2 · 2/6 XP")
+        self.assertEqual(self.window.level.text(), "Arcanist 2 · 2/6 XP")
 
     def test_the_mouse_plays_as_a_finger_does(self) -> None:
         from arcadeshell.qt.view import HOLD_MS
@@ -117,11 +120,11 @@ class WindowTests(unittest.TestCase):
 
     def test_locks_and_the_theme(self) -> None:
         with mock.patch.object(QMessageBox, "exec", return_value=0):
-            box = self.window.show_locks()
+            box = self.window.show_records()
         self.assertIn("Padlock: 1 opened, fastest: Standard 1:15", box.text())
         self.assertEqual(self.window.theme.text(), "Light")
         self.window.theme.click()
-        self.assertIs(self.window.keeper.colours, LIGHT)
+        self.assertIs(self.window.host.colours, LIGHT)
         self.assertEqual(self.window.theme.text(), "Dark")
         self.assertFalse(self.page.view.grab().isNull(), "it draws in the light theme")
 
@@ -149,9 +152,10 @@ class WindowTests(unittest.TestCase):
         self.assertFalse(play.mapping)
         self.assertTrue(self.window.isVisible(), "Esc closed the map, not the window")
 
-    def test_esc_closes_it(self) -> None:
+    def test_esc_goes_back_to_the_title(self) -> None:
         QTest.keyPress(self.page, Qt.Key.Key_Escape)
-        self.assertFalse(self.window.isVisible())
+        self.assertTrue(self.window.isVisible())
+        self.assertIs(self.window.stack.currentWidget(), self.window.menu)
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -167,8 +171,8 @@ class MainTests(unittest.TestCase):
                 mock.patch.object(QApplication, "exec", return_value=0),
             ):
                 self.assertEqual(starting.main(["--light", "--seed", "3"]), 0)
-        chosen = starting.options(["--seed", "5"])
-        self.assertEqual((chosen.light, chosen.seed), (False, 5))
+            settings = Path(folder) / "settings.json"
+            self.assertFalse(settings.exists(), "written only once one's changed")
 
 
 if __name__ == "__main__":

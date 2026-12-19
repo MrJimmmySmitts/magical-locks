@@ -10,8 +10,9 @@ one of each of the biggest. Open from the start, beside
 them, is the **Vault of the Ancients**, a long game of 331,776 stones in 81 walled zones, uncovered from
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Its sectors hide charms (a ward
-against a trap, a scrying stone that shows a sector's traps, a heart for a life more, a
-dowsing rod that seals a trap the numbers already prove),
+against a trap, a scrying stone that finds a trap in a sector, a heart for a life more, a
+dowsing rod that finds a trap the numbers already prove; a trap a charm finds is sealed
+for good),
 keys to six sealed zones, and relics and lore pages for your collection. Every zone past
 the middle has a guardian sector (more traps, and the relics) and two sectors marked with
 runes: Cross, Veiled, Far-sight, or Timed (solve it within 90 seconds); the middle zone
@@ -34,7 +35,13 @@ which imports it. The design: [docs/design.md](docs/design.md).
 - **Android:** install the APK from the releases (allow installing from your browser
   or files app when asked).
 
-New to it? The first time the game opens it starts at the **Tutorial**, first in the
+It opens on its title menu: **Carry on the vault** (the Vault of the Ancients you kept,
+in the mode you last played), **Play** (the size you last picked), **Tutorial**,
+**Locks** (what you've opened, and your fastest times), **Relics** (what you've found),
+and on the computer **Settings** (the theme, full screen) and **Quit**. Esc or the Menu
+button goes back to it from a lock.
+
+New to it? The first time you press Play it starts at the **Tutorial**, first in the
 list of sizes: a lock of its own, shown a step at a time under a spotlight (a card says
 what each step teaches, and waits for you to do it on the lit stone), then yours to
 finish. It counts toward nothing and never ends in a loss.
@@ -43,13 +50,13 @@ The computer and the phone play the same way. The first click (or tap) dissipate
 that, click a stone to seal it (either button) and hold the click (or press and hold) to
 dissipate it, and click a number to clear round it once it has as many seals. On the
 computer, double-click a finished lock (or press Enter) to play again; Space pauses; Esc
-quits. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you can drag
+goes back to the title menu. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you can drag
 past its edge until the edge is in the middle of the screen, and a gold rim shows where
 the lock ends. A lock that fits the screen at a size to tap doesn't zoom at all. Map (or
 M) shows the whole lock: tap a place to go there. A lock that isn't open yet says what
 opens it in the banner over the play, and has a lock by its name in the list of sizes.
 
-Your progress is kept in `save.json`: `%APPDATA%\MagicalLocks` on Windows,
+Your progress is kept in `save.json` (the settings beside it, in `settings.json`): `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android. A Vault of the
 Ancients is kept beside it as you play (`vault-standard.json`, and one for each mode), and
 carries on where you left it; **Abandon vault** (shown while you play one) gives it up,
@@ -64,7 +71,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | --- | --- |
 | Once | `task setup` (the game editable, the libraries at their tag, the tools) |
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
-| While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save), `task phone` (the phone's screen in a window) |
+| While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save in `.preview/`), `task preview:charms` (the same, with one more of each charm in every mode's vault), `task phone` (the phone's screen in a window) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
 
@@ -96,16 +103,19 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
-| `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save |
-| `desktop/` | The Qt window: `style`, `window`, `main`, and `vaultbar` (Charms and Abandon vault, for any game page) |
-| `phone/` | The Flet app: `app`, and `vaultbar` (Charms and Abandon vault, for any game screen) |
+| `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
+| `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
+| `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
+| `desktop/` | The Qt app: `main` (arcadeshell's window, with the vault's buttons), and `vaultbar` (Charms and Abandon vault, for any game page) |
+| `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the vault's buttons), and `vaultbar` (Charms and Abandon vault, for any game screen) |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app
 takes a kits fix without waiting for this game) and pinned by tag in
 `requirements/libs.txt`, the one tested here: `arcadekit` (the game
 core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
-the phone, and the records popped up after a win), `savekit` (the save: where it's
+the phone, the app's frame, and the records popped up after a win), `menukit` (the
+title menu), `settingskit` (the settings), `savekit` (the save: where it's
 kept, written whole, checked when read) and `recordkit` (the records: a top 10 of the
 fastest openings of each size in each mode).
 

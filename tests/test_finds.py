@@ -8,7 +8,7 @@ import unittest
 from magicallocks.finds import CHARMS, FINDS_A_ZONE, SEALED, Find, Kind, lay_out
 from magicallocks.modes import Mode
 from magicallocks.relics import RELICS
-from magicallocks.vault import START, ZONE, ZONES, Event, Vault, ZoneNews
+from magicallocks.vault import START, ZONE, ZONE_TRAPS, ZONES, Event, Vault, ZoneNews
 from magicallocks.vaultmap import SIDE, Sector, Zone, beside, every_zone, zone_sectors
 from magicallocks.vaultwords import relic_lines, zone_news_text
 
@@ -130,13 +130,14 @@ class CharmTests(unittest.TestCase):
         self.assertEqual(vault.lives, 5, "no life lost")
         self.assertEqual(vault.dissipated, opened, "no reset")
         self.assertIn(trap, vault.seals, "the trap is shown")
+        self.assertIn(trap, vault.locked, "sealed for good")
         news = vault.news
         assert news is not None
         self.assertEqual(news.event, Event.SOAKED)
         vault.dissipate(a_trap(vault))
         self.assertEqual(vault.lives, 4, "the ward is gone")
 
-    def test_a_scrying_stone_shows_a_sectors_traps(self) -> None:
+    def test_a_scrying_stone_finds_one_trap_of_the_sector_for_good(self) -> None:
         vault = touched()
         self.assertFalse(vault.hold_scrying(), "none carried")
         vault.hoard.charms[Kind.SCRY] = 1
@@ -146,12 +147,59 @@ class CharmTests(unittest.TestCase):
         vault.hold_scrying()
         far = (START[0] * ZONE + 60, START[1] * ZONE + 60)
         sector = vault.sectors.of(far)
+        before = set(vault.seals)
         vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
-        traps = {c for c in vault.sectors.cells(sector) if c in vault.traps}
-        self.assertTrue(traps)
-        self.assertLessEqual(traps, vault.seals)
+        found = vault.seals - before
+        self.assertEqual(len(found), 1, "one trap, not the sector's")
+        (trap,) = found
+        self.assertEqual((trap in vault.traps, vault.sectors.of(trap)), (True, sector))
+        self.assertEqual(vault.locked, {trap})
+        self.assertTrue(vault.revealed(trap), "shown as the lock shows a solved sector's")
+        vault.seal(trap)
+        self.assertIn(trap, vault.seals, "its seal can't be taken off")
         self.assertNotIn(far, vault.dissipated, "the touch scried, it didn't dissipate")
         self.assertEqual((vault.hoard.charms[Kind.SCRY], vault.hoard.scrying), (0, False))
+        news = vault.news
+        assert isinstance(news, ZoneNews)
+        self.assertEqual(zone_news_text(news), "Scried · a trap is found and sealed for good")
+
+    def test_scrying_finds_a_trap_not_sealed_yet_and_keeps_the_stone_if_none(self) -> None:
+        vault = touched()
+        far = (START[0] * ZONE + 60, START[1] * ZONE + 60)
+        traps = sorted(c for c in vault.sectors.cells(vault.sectors.of(far)) if c in vault.traps)
+        for trap in traps[1:]:
+            vault.seal(trap)  # (the arcanist's own seals, on all but one)
+        vault.hoard.charms[Kind.SCRY] = len(traps) + 1
+        vault.hold_scrying()
+        vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
+        self.assertEqual(vault.locked, {traps[0]}, "the one not sealed")
+        for _ in traps[1:]:
+            vault.hold_scrying()
+            vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
+        self.assertEqual(vault.locked, set(traps), "then those sealed by hand")
+        vault.hold_scrying()
+        vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
+        news = vault.news
+        assert isinstance(news, ZoneNews)
+        self.assertEqual(news.event, Event.NONE_SCRIED)
+        self.assertEqual((vault.hoard.charms[Kind.SCRY], vault.hoard.scrying), (1, False))
+
+    def test_a_life_lost_keeps_the_traps_found_and_losing_the_zone_doesnt(self) -> None:
+        vault = touched()
+        found = a_trap(vault)
+        vault.lock_trap(found)
+        vault.dissipate(a_trap(vault))
+        self.assertEqual(vault.lives, 4)
+        self.assertIn(found, vault.locked)
+        self.assertEqual((found in vault.traps, found in vault.seals), (True, True))
+        vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)  # (dealt again round it)
+        self.assertIn(found, vault.traps, "the rest were dealt round it")
+        self.assertEqual(sum(1 for c in vault.traps if vault.zone_of(c) == START),
+                         ZONE_TRAPS, "no more traps than a zone has")  # fmt: skip
+        while vault.zones[START].lives != 5 or found in vault.locked:
+            vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)
+            vault.dissipate(a_trap(vault))
+        self.assertEqual(vault.locked, set(), "the zone was lost, and them with it")
 
     def test_scrying_a_zone_not_dealt_says_so_and_keeps_the_stone(self) -> None:
         vault = touched()

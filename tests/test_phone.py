@@ -39,13 +39,14 @@ class PhoneTests(unittest.TestCase):
         store(self.path, Save(xp=4, size=PADLOCK, records=book({PADLOCK: 90_000}),
                               opened={PADLOCK: 1}, taught=True))  # fmt: skip
         self.page = stand_in()
-        self.screen = build(self.page, self.path, seed=1)
+        self.phone = build(self.page, self.path, seed=1)
+        self.screen = self.phone.play()  # (from the title menu)
         self.screen.play.width, self.screen.play.height = 360.0, 560.0
         self.host: object = self.screen.host
 
     def test_it_fills_the_page_and_starts_its_clock(self) -> None:
         self.page.add.assert_called_once()
-        self.page.run_task.assert_called_once()
+        self.assertEqual(self.page.run_task.call_count, 2, "the title's clock, then the game's")
         self.assertEqual(self.page.title, "Magical Locks")
         self.assertEqual(self.page.bgcolor, DARK.bg)
         self.assertIsInstance(self.screen.play.game, Lock)
@@ -53,12 +54,12 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(self.screen.status.value, "5/5", "the lives left")
 
     def test_the_arcanist_and_locks_beside_the_title(self) -> None:
-        from magicallocks.phone.app import PhoneHost
+        from arcadeshell.flet.app import PhoneHost
 
         host = self.host
         assert isinstance(host, PhoneHost)
-        self.assertEqual(host.arcanist.value, "Arcanist 2 · 1/6 XP")
-        dialog = host.show_locks()
+        self.assertEqual(host.level.value, "Arcanist 2 · 1/6 XP")
+        dialog = host.show_records()
         self.page.show_dialog.assert_called_with(dialog)
 
     def test_an_opened_lock_is_kept_and_said(self) -> None:
@@ -81,16 +82,18 @@ class PhoneTests(unittest.TestCase):
         lifecycle(SimpleNamespace(state=ft.AppLifecycleState.PAUSE))
         self.assertTrue(self.screen.play.paused)
         lifecycle(SimpleNamespace(state=ft.AppLifecycleState.RESUME))
-        self.assertEqual(self.page.run_task.call_count, 2, "the clock again")
+        self.assertEqual(self.page.run_task.call_count, 3, "the clock again")
 
     def test_a_light_phone_gets_the_light_theme(self) -> None:
-        from magicallocks.phone.app import PhoneHost, main
+        from arcadeshell.flet.app import PhoneHost
+
+        from magicallocks.phone.app import PHONE, main
 
         page = stand_in(light=True)
         with mock.patch.dict("os.environ", {"MAGICALLOCKS_HOME": self._dir.name}):
             main(page)
         self.assertEqual(page.bgcolor, LIGHT.bg)
-        self.assertIsInstance(PhoneHost(page, self.path).colours, type(LIGHT))
+        self.assertIs(PhoneHost(page, PHONE, self.path).colours, LIGHT)
 
 
 if __name__ == "__main__":

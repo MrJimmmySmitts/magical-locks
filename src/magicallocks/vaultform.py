@@ -58,6 +58,7 @@ class Stone(IntEnum):
     DISSIPATED = 2
     TRAP = 3  # dealt, not sealed
     SEALED_TRAP = 4
+    LOCKED_TRAP = 5  # sealed for good: a charm found it
 
 
 def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -103,7 +104,9 @@ def _stones(vault: Vault, zone: Zone) -> bytes:
     codes = bytearray(STONES)
     for at, cell in enumerate(vault.zone_cells(zone)):
         sealed = cell in vault.seals
-        if cell in vault.traps:
+        if cell in vault.locked:
+            codes[at] = Stone.LOCKED_TRAP
+        elif cell in vault.traps:
             codes[at] = Stone.SEALED_TRAP if sealed else Stone.TRAP
         elif cell in vault.dissipated:
             codes[at] = Stone.DISSIPATED
@@ -154,12 +157,14 @@ def from_form(
 def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
     """Put the finds found, charms carried and wards raised into ``vault``, if they add up.
 
-    No more of a charm is carried, raised or not, than its kind has been found, and
-    the zones have no more lives past their first than the hearts used gave them.
+    No more of a charm is carried, raised or not, than its kind has been found; the
+    zones have no more lives past their first than the hearts used gave them; and no
+    more traps are sealed for good than charms that find one were used (each finds one).
     """
     hoard = vault.hoard
     finds = hoard.layout.finds
     hearts_used = 0
+    finders_used = 0  # (wards, scrying stones and dowsing rods: each finds a trap)
     for item in check.items(data, "found", len(finds)):
         sector = _sector(item)
         if sector not in finds:
@@ -178,6 +183,10 @@ def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
             raise DamagedError(f"more {kind.value} charms than were found")
         if kind is Kind.HEART:
             hearts_used = found - hoard.charms[kind]
+        else:
+            finders_used += found - hoard.charms[kind] - raised
+    if len(vault.locked) > finders_used:
+        raise DamagedError("more traps are sealed for good than charms found them")
     most = ZONE_LIVES[vault.mode]
     if most is not None:
         given = sum(max((state.lives or 0) - most, 0) for state in vault.zones.values())
@@ -257,11 +266,13 @@ def _restore(vault: Vault, zone: Zone, kept: object) -> None:
     stones = _unpack(kept.get("stones"))
     traps = set()
     for code, cell in zip(stones, vault.zone_cells(zone), strict=True):
-        if code in {Stone.TRAP, Stone.SEALED_TRAP}:
+        if code in {Stone.TRAP, Stone.SEALED_TRAP, Stone.LOCKED_TRAP}:
             traps.add(cell)
+        if code == Stone.LOCKED_TRAP:
+            vault.locked.add(cell)
         elif code == Stone.DISSIPATED:
             vault.dissipated.add(cell)
-        if code in {Stone.SEALED, Stone.SEALED_TRAP}:
+        if code in {Stone.SEALED, Stone.SEALED_TRAP, Stone.LOCKED_TRAP}:
             vault.seals.add(cell)
     vault.traps = vault.traps | traps
     if len(traps) + state.to_deal != ZONE_TRAPS:

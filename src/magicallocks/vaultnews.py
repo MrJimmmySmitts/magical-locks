@@ -20,7 +20,8 @@ class Event(Enum):
     SOAKED = "soaked"  # a ward soaked up a trap
     TIMED_OUT = "timed out"  # a timed sector's clock ran out
     BEAT = "beat"  # a timed sector solved in time (its charm in ``found``)
-    SCRIED = "scried"  # a sector's traps were shown
+    SCRIED = "scried"  # a scrying stone found a trap
+    NONE_SCRIED = "none scried"  # a scrying stone found no trap left to find
     UNDEALT = "undealt"  # a scrying stone touched a zone not dealt yet
     WARDED = "warded"  # a ward was raised
     MENDED = "mended"  # a heart gave a life

@@ -217,6 +217,29 @@ class FindsKeptTests(unittest.TestCase):
         with self.assertRaises(DamagedError):
             from_form(form, Mode.STANDARD)
 
+    def test_the_traps_charms_found_are_kept_but_no_more_than_charms_used(self) -> None:
+        vault = played()
+        hoard = vault.hoard
+        stones = [s for s, find in hoard.layout.finds.items() if find.kind is Kind.SCRY][:1]
+        hoard.found |= set(stones)
+        hoard.charms[Kind.SCRY] = 1
+        start = next(c for c in vault.zone_cells(BESIDE)
+                     if c not in vault.dissipated and c not in vault.seals)  # fmt: skip
+        vault.point(start[0] + 0.5, start[1] + 0.5, alt=False)  # (the zone dealt again)
+        hidden = next(c for c in sorted(vault.traps) if not vault.revealed(c))
+        self.assertTrue(vault.hold_scrying())
+        vault.point(hidden[0] + 0.5, hidden[1] + 0.5, alt=False)
+        self.assertEqual(len(vault.locked), 1)
+        back = from_form(through_json(to_form(vault)), Mode.STANDARD)
+        self.assertEqual(back.locked, vault.locked)
+        self.assertLessEqual(back.locked, back.seals & back.traps)
+        back.seal(next(iter(back.locked)))
+        self.assertEqual(back.locked, back.seals & back.locked, "still sealed for good")
+        more = next(c for c in sorted(vault.traps) if c not in vault.locked)
+        vault.lock_trap(more)  # (sealed for good with no charm used)
+        with self.assertRaises(DamagedError):
+            from_form(through_json(to_form(vault)), Mode.STANDARD)
+
     def test_the_finds_found_charms_carried_and_wards_raised_are_kept(self) -> None:
         back = from_form(self.form, Mode.STANDARD)
         self.assertEqual(back.hoard.found, self.vault.hoard.found)

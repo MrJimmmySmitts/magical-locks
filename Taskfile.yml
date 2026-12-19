@@ -114,6 +114,15 @@ tasks:
     cmds:
       - "{{.PYTHON}} -m magicallocks {{.CLI_ARGS}}"
 
+  preview:charms:
+    desc: As preview, with one more of each charm in every mode's vault (to try them at once)
+    env:
+      MAGICALLOCKS_HOME: .preview
+      QT_QPA_PLATFORM: ""
+    cmds:
+      - "{{.PYTHON}} tools/preview_charms.py"
+      - "{{.PYTHON}} -m magicallocks {{.CLI_ARGS}}"
+
   phone:
     desc: Play the phone's screen in a desktop window (Flet), with a throwaway save
     env:

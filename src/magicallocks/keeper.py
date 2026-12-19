@@ -5,7 +5,9 @@ opened, which open bigger ones), the size and mode last picked, the
 records in that mode (a top 10 of the fastest openings), and each finished lock
 noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
-``tell`` (the screen's status bar, or a message on the phone).
+``tell`` (the screen's status bar, or a message on the phone). It keeps the settings
+too (:mod:`magicallocks.settings`), and what the title menu asked for: the next game's
+size (:attr:`Keeper.start`) and where it was shown (:attr:`Keeper.frame`).
 """
 
 from __future__ import annotations
@@ -14,8 +16,10 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from arcadeshell.app import Frame
 from arcadeshell.spec import join_variant
 from recordkit.book import RecordBook
+from settingskit import store as settings_store
 
 from magicallocks.arcanist import Arcanist
 from magicallocks.ledger import RANKING, board_key, note
@@ -23,6 +27,7 @@ from magicallocks.lessons import LESSONS, lesson_of
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
+from magicallocks.settings import FULL_SCREEN, LIGHT_THEME, SHEET, THEME, settings_path
 from magicallocks.vaultkeep import VaultFiles
 from magicallocks.words import finished_text
 
@@ -52,6 +57,35 @@ class Keeper:
         if problem:
             tell(problem)
         self.vaults = VaultFiles(path.parent, tell, self.collect)  # (each mode's, beside the save)
+        self.settings, why = settings_store.keep(settings_path(path), SHEET, self._setting)
+        if why:
+            tell(why)
+        self.frame: Frame | None = None  # where the title menu was last shown
+        self.start: str | None = None  # the size the next game starts at, if not the last
+        self.playing = self.save.size  # the size being played (or about to be)
+        self.picking: Callable[[str], None] = lambda _variant: None  # hears each size picked
+        self.bar: object | None = None  # the vault's buttons, on the screen that shows them
+
+    def dress(self, frame: Frame) -> None:
+        """Show the title menu in ``frame``; the first time, fill the screen and theme it.
+
+        The light theme, if it's the one set (the dark is how a window starts anyway, so a
+        window started light stays so).
+        """
+        first = self.frame is None
+        self.frame = frame
+        if first:
+            frame.full_screen(bool(self.settings[FULL_SCREEN]))
+            if self.settings[THEME] == LIGHT_THEME:
+                frame.light(True)
+
+    def _setting(self, key: str) -> None:
+        if self.frame is None:
+            return
+        if key == FULL_SCREEN:
+            self.frame.full_screen(bool(self.settings[FULL_SCREEN]))
+        elif key == THEME:
+            self.frame.light(self.settings[THEME] == LIGHT_THEME)
 
     @property
     def progress(self) -> Progress:
@@ -64,11 +98,16 @@ class Keeper:
         return Arcanist(dict(self.save.opened), self.vaults)
 
     def variant(self, spec: GameSpec[Any]) -> str:
-        """Return the size and mode last picked; the first time, the tutorial."""
+        """Return the size the title menu asked for, or the last picked; at first, the tutorial."""
         del spec
-        if not self.save.taught:
-            return join_variant(next(iter(LESSONS)), Mode.STANDARD.key)
-        return self.save.size
+        if self.start is not None:
+            chosen, self.start = self.start, None
+        elif not self.save.taught:
+            chosen = join_variant(next(iter(LESSONS)), Mode.STANDARD.key)
+        else:
+            chosen = self.save.size
+        self.playing = chosen
+        return chosen
 
     def remember_variant(self, spec: GameSpec[Any], variant: str) -> None:
         """Remember ``variant`` (a size and its mode) as the one picked; a lesson isn't kept.
@@ -81,6 +120,8 @@ class Keeper:
         if lesson_of(variant) is None:
             self.save.size = variant
         store(self.path, self.save)
+        self.playing = variant
+        self.picking(variant)
 
     def records(self, spec: GameSpec[Any], variant: str) -> Board:
         """Return the fastest openings of ``variant`` (the size, in its mode): its top 10.
