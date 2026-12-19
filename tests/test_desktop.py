@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 try:
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QApplication, QMessageBox
+    from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 except ImportError:  # the desktop is optional
     QApplication = None  # type: ignore[assignment,misc]
 
@@ -25,6 +25,20 @@ from magicallocks.progress import xp_for
 from magicallocks.save import NAME, Save, read, store
 
 PADLOCK = f"{Size.PADLOCK.key}.standard"  # picked last, and opened once
+
+
+def settled(window: QWidget) -> None:
+    """Wait (a second at most) until ``window`` stops changing size as it's laid out and placed.
+
+    (Offscreen text is wider than on a screen, so the window grows a moment after it opens:
+    a click held across that would land on another stone.)
+    """
+    last = None
+    for _ in range(20):
+        QTest.qWait(50)
+        if window.size() == last:
+            return
+        last = window.size()
 
 
 @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
@@ -45,6 +59,7 @@ class WindowTests(unittest.TestCase):
         self.window.show()
         self.app.processEvents()
         self.window.play()  # (from the title menu)
+        settled(self.window)
         self.page = self.window.page
 
     def test_it_opens_at_the_padlock_with_the_arcanist_and_the_fastest(self) -> None:
