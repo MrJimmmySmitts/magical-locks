@@ -59,6 +59,14 @@ As in the original:
 | Zen | no end | resets the lock |
 | Hardcore | 1 | ends it, as in the original |
 
+**The mistake is shown first.** When a trap goes off and the lock resets, play stops
+on the lock as it stood (`Lock.mistake`, a copy taken before the reset): the trap that
+went off, every other trap (in the vault, only that zone's) and the wrong seals crossed
+out, as a lock left shut shows them, so the numbers can be checked against the traps.
+The clock stops too (no step passes, so a replay is the same), and the banner says to
+click or tap to carry on. That touch only carries on, to the lock as it was reset. The
+vault is kept at once, as reset, so closing the game then can't undo the trap.
+
 **A reset** keeps what's been solved. The solved sectors stay as they are, dissipated
 and sealed. Every other stone is charged again and its seal taken off, and the traps
 there are dealt afresh on the next touch: as many as the lock had, less those in the
@@ -279,7 +287,11 @@ zone was cleared:
   25 (the zone keeps its 820: the rest have fewer), and holds one of the zone's two
   finds. The relics and lore pages are held only by guardians, so the collection is
   earned against danger; the guardians past them hold charms.
-* Two **runes** (outlined in violet), in equal measure across the vault (`runes`):
+* Two **runes** (outlined in violet), in equal measure across the vault (`runes`).
+  A rune can be rested (`runes.RESTING`): it's still laid out, so the rest of every
+  vault stays where it was, but its sectors are left plain. **Veiled is resting** (since
+  December 2026, while a fault with it is found), so the middle zone has a Cross and a
+  Far-sight, and a zone past it may have one rune or none:
   * **Cross**: numbers count only the four stones straight beside them.
   * **Veiled**: a third of the stones, in diagonal lines, count nothing: they show
     no number, but a violet dot, so none is taken for a quiet stone, and spread

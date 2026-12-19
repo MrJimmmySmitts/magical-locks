@@ -18,7 +18,8 @@ in sectors of 16 as the big locks are. The rules are a lock's, with three change
   last life spent, the zone is lost: every sector solved in it is charged again,
   and it starts again from nothing, with its lives back. The rest of the vault is
   untouched, and a cleared zone stays cleared. The vault never stays shut: it's
-  opened by clearing every zone.
+  opened by clearing every zone. The mistake is shown as a lock's is
+  (:attr:`~magicallocks.lock.Lock.mistake`), with only that zone's traps.
 * **Some sectors are different** (:mod:`magicallocks.finds` lays them out): a
   guardian, with more traps, and runes (:mod:`magicallocks.runes`) that change
   what a number counts, or put a sector on a clock (:mod:`magicallocks.vaultclocks`).
@@ -36,8 +37,10 @@ it left off.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable, Hashable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Self
 
 from arcadekit.core import STEPS_A_SECOND
 
@@ -151,6 +154,15 @@ class Vault(CharmsInHand):
         return (super().look(), len(self.uncovered), len(hoard.found), frozenset(hoard.warded),
                 hoard.scrying, tuple(hoard.charms.values()), clocks)  # fmt: skip
 
+    def exposed(self, cell: Cell) -> bool:
+        """Return whether a trap on ``cell`` is shown: on a mistake, in the zone it was made in."""
+        sprung = self.sprung
+        return (
+            super().exposed(cell)
+            and sprung is not None
+            and (self.zone_of(cell) == self.zone_of(sprung))
+        )
+
     def zone_of(self, cell: Cell) -> Zone:
         """Return the zone ``cell`` is in."""
         return cell[0] // ZONE, cell[1] // ZONE
@@ -208,7 +220,12 @@ class Vault(CharmsInHand):
         self.seals.add(cell)
 
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
-        """Play the stone touched as a lock does, unless its zone is covered."""
+        """Play the stone touched as a lock does, unless its zone is covered.
+
+        While a mistake is showing, any touch only carries on.
+        """
+        if self.carried_on():
+            return
         cell = (int(x), int(y))
         if not (0 <= cell[0] < self.size.columns and 0 <= cell[1] < self.size.rows):
             return
@@ -229,7 +246,7 @@ class Vault(CharmsInHand):
         if self.look() != before:
             self._changed = True
             self.altered.add(zone)
-        if self.over:
+        if self.over or self.mistake is not None:  # (kept now: the clock stops on a mistake)
             self.kept()
 
     def update(self) -> None:
@@ -318,7 +335,16 @@ class Vault(CharmsInHand):
             left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
             self._say(ZoneNews(cell, True, left, state.lives, event=Event.SOAKED))
             return
+        self.mistake = self._as_sprung(cell)
         self._lose_life(zone, cell)
+
+    def _as_sprung(self, cell: Cell) -> Self:
+        """Return a copy of the vault as it stands, shut by the trap on ``cell``, to be shown."""
+        shown = super()._as_sprung(cell)
+        shown.zones = {zone: replace(state) for zone, state in self.zones.items()}
+        shown.locked = set(self.locked)
+        shown.clocks = copy.deepcopy(self.clocks)
+        return shown
 
     def _start_clocks(self, zone: Zone) -> None:
         """Start the clock of each timed sector in ``zone`` with a stone newly dissipated."""

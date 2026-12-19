@@ -4,8 +4,9 @@ Some sectors are marked with a rune, and their numbers count differently:
 
 * **Cross** (:attr:`Rule.CROSS`): only the four stones straight beside it, no
   diagonals.
-* **Veiled** (:attr:`Rule.VEILED`): a third of its stones, in diagonal lines
-  (:func:`veiled`), count nothing. Such a stone shows no number when dissipated,
+* **Veiled** (:attr:`Rule.VEILED`), resting for now (:data:`RESTING`): a third of
+  its stones, in diagonal lines (:func:`veiled`), count nothing. Such a stone shows
+  no number when dissipated,
   and spreads no further: what's round it is worked out from the numbers that
   are shown. (A sector veiled through would need a guess: its middle is out of
   reach of any number.)
@@ -44,7 +45,14 @@ class Rule(Enum):
 
 
 RULES = (Rule.CROSS, Rule.VEILED, Rule.FAR, Rule.TIMED)
-"""The altered rules, in the order they're dealt in."""
+"""The altered rules, in the order they're dealt in (a resting one's sectors are plain)."""
+RESTING = frozenset({Rule.VEILED})
+"""The rules taken out of play for now: their sectors count as plain ones, in every vault.
+
+(They're still laid out, then left plain, so the rest of a vault, begun before or
+after, is laid out as ever.)"""
+DEALT = tuple(rule for rule in RULES if rule not in RESTING)
+"""The rules a vault's sectors are marked with: the rest, in turn."""
 NAMES = {Rule.CROSS: "Cross", Rule.VEILED: "Veiled", Rule.FAR: "Far-sight", Rule.TIMED: "Timed"}
 """Each rule's name."""
 TIMED_SECONDS = 90

@@ -112,12 +112,11 @@ def _draw_far(
     """
     colours = sketch.colours
     fill, _line = charged(colours)
-    sprung = game.over and not game.won
     size = sketch.points(TEXT)
     readable = numbers and size >= READABLE
 
     def colour(cell: Cell) -> str:
-        if sprung and cell in game.traps and cell not in game.seals:
+        if game.exposed(cell) and cell in game.traps and cell not in game.seals:
             return colours.red
         if readable and cell in game.seals:  # (a solved sector's traps are sealed too)
             return fill  # (its star is written on it)
@@ -139,7 +138,7 @@ def _draw_far(
             sketch.text(*middle, SEAL, colour=solved_seal(colours), points=size, bold=True)
             continue
         if cell in game.seals:
-            wrong = sprung and cell not in game.traps
+            wrong = game.exposed(cell) and cell not in game.traps
             mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
             sketch.text(*middle, mark, colour=ink, points=size, bold=True)
             continue
@@ -207,7 +206,6 @@ def draw_stones(
 ) -> None:
     """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some)."""
     size = sketch.points(TEXT)
-    sprung = game.over and not game.won
     for cell in cells:
         colours = colours_of(cell)
         x, y = cell
@@ -221,7 +219,7 @@ def draw_stones(
             if energy:
                 colour = energy_colour(energy, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
-        elif sprung and cell in game.traps and cell not in game.seals:
+        elif game.exposed(cell) and cell in game.traps and cell not in game.seals:
             _draw_trap(sketch, game, cell)
         else:
             fill, line = charged(colours)
@@ -230,7 +228,7 @@ def draw_stones(
                 ink = solved_seal(colours)
                 sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
             elif cell in game.seals:
-                wrong = sprung and cell not in game.traps
+                wrong = game.exposed(cell) and cell not in game.traps
                 mark, ink = (WRONG, colours.red) if wrong else (SEAL, colours.amber)
                 sketch.text(*middle, mark, colour=ink, points=size, bold=True)
 

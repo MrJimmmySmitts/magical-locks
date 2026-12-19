@@ -192,11 +192,13 @@ class CharmTests(unittest.TestCase):
         self.assertEqual(vault.lives, 4)
         self.assertIn(found, vault.locked)
         self.assertEqual((found in vault.traps, found in vault.seals), (True, True))
+        self.assertTrue(vault.carried_on(), "the mistake was showing")
         vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)  # (dealt again round it)
         self.assertIn(found, vault.traps, "the rest were dealt round it")
         self.assertEqual(sum(1 for c in vault.traps if vault.zone_of(c) == START),
                          ZONE_TRAPS, "no more traps than a zone has")  # fmt: skip
         while vault.zones[START].lives != 5 or found in vault.locked:
+            vault.carried_on()
             vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)
             vault.dissipate(a_trap(vault))
         self.assertEqual(vault.locked, set(), "the zone was lost, and them with it")

@@ -7,6 +7,7 @@ call the keeper's host methods; Flet reads the page's settings. Rewrite with
 
 _.pointed  # unused method (src\magicallocks\lock.py)
 _.score  # unused attribute (src\magicallocks\lock.py): arcadeshell keeps it
+_.phase  # unused attribute (src\magicallocks\lock.py): arcadekit's, read by its over
 _.player  # unused method (src\magicallocks\keeper.py)
 _.remember_variant  # unused method (src\magicallocks\keeper.py)
 _.records  # unused method (src\magicallocks\keeper.py)

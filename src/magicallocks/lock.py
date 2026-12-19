@@ -41,6 +41,11 @@ What's new:
   sectors and that patch. Until it's dealt, the numbers on the solved sectors'
   edges, which count the traps not yet dealt, aren't shown (:meth:`Lock.told`).
   The clock runs on. In Standard, the last life spent ends the lock.
+* **A mistake is shown.** When a trap goes off and the lock resets, play stops
+  (the clock too) on the lock as it stood (:attr:`Lock.mistake`): the trap that
+  went off, every other trap, and the wrong seals crossed out, as a lock left
+  shut shows them, so the numbers can be checked against them. The next touch
+  only carries on, from the lock as it was reset.
 
 A lock the arcanist can't open yet (:mod:`magicallocks.levels`) is *closed*
 (:class:`Closed`): it says how many more of the size before it to open, and
@@ -52,13 +57,14 @@ opening of each size, in each mode.
 
 from __future__ import annotations
 
+import copy
 from collections import deque
 from collections.abc import Hashable, Iterator
 from dataclasses import dataclass
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, Self
 
-from arcadekit.core import STEPS_A_SECOND, ArcadeGame
+from arcadekit.core import STEPS_A_SECOND, ArcadeGame, Phase
 
 from magicallocks.modes import Mode
 from magicallocks.sectors import Sector, Sectors
@@ -200,6 +206,7 @@ class Lock(ArcadeGame):
         self.dissipated: set[Cell] = set()
         self.seals: set[Cell] = set()
         self.sprung: Cell | None = None  # the trap that went off and ended it
+        self.mistake: Lock | None = None  # the lock as a trap left it, shown till a touch
         side = size.sector or max(size.columns, size.rows)
         self.sectors = Sectors(size.columns, size.rows, side)
         self.solved: set[Sector] = set()
@@ -262,7 +269,17 @@ class Lock(ArcadeGame):
         return (
             len(self.dissipated), frozenset(self.seals), self.traps, self.to_deal, self.sprung,
             self.over, self.won, len(self.solved), self.news, self.closed, self.lives,
+            self.mistake is not None,
         )  # fmt: skip
+
+    def exposed(self, cell: Cell) -> bool:
+        """Return whether a trap on ``cell`` is shown, and a wrong seal there marked.
+
+        So they are once a lock stays shut, and on :attr:`mistake`, the lock as a
+        trap going off left it.
+        """
+        del cell
+        return self.over and not self.won
 
     def revealed(self, cell: Cell) -> bool:
         """Return whether ``cell`` is a trap shown because its sector is solved.
@@ -313,13 +330,26 @@ class Lock(ArcadeGame):
 
     # ----- input -----
 
+    def step(self) -> None:
+        """Move the lock on by one step, unless a mistake is showing (its clock stops too)."""
+        if self.mistake is None:
+            super().step()
+
+    def carried_on(self) -> bool:
+        """Stop showing a mistake, if one is; return whether one was (the touch did that only)."""
+        if self.mistake is None:
+            return False
+        self.mistake = None
+        return True
+
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
         """Dissipate (first button) or seal (second) the stone touched; on a number, chord.
 
-        Before the traps are dealt, either button dissipates: that touch opens.
+        Before the traps are dealt, either button dissipates: that touch opens. While
+        a mistake is showing, any touch only carries on.
         """
         cell = (int(x), int(y))
-        if self.closed is not None:
+        if self.carried_on() or self.closed is not None:
             return
         if not (0 <= cell[0] < self.size.columns and 0 <= cell[1] < self.size.rows):
             return
@@ -408,7 +438,23 @@ class Lock(ArcadeGame):
             self.sprung = cell
             self.end()
             return
+        self.mistake = self._as_sprung(cell)
         self._reset(cell)
+
+    def _as_sprung(self, cell: Cell) -> Self:
+        """Return a copy of the lock as it stands, shut by the trap on ``cell``, to be shown.
+
+        Only what a reset changes is copied; the rest is shared, and never changed by it.
+        """
+        shown = copy.copy(self)
+        shown.dissipated = set(self.dissipated)
+        shown.seals = set(self.seals)
+        shown.solved = set(self.solved)
+        shown.sprung = cell
+        shown.mistake = None
+        shown.phase = Phase.OVER
+        shown.won = False
+        return shown
 
     def _reset(self, where: Cell) -> None:
         """Charge every stone outside the solved sectors again; their traps wait to be dealt."""
