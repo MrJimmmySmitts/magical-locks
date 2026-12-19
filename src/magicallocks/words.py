@@ -60,6 +60,10 @@ def closed_text(shut: Closed) -> str:
     return f"opens after {shut.more} more {shut.before.named(shut.more)}"
 
 
+CARRY_ON = "click or tap to carry on"
+"""What's said after a trap's news while the mistake is showing."""
+
+
 def says(game: Lock) -> str:
     """Return the banner's words over the play: a closed lock's, or what just happened.
 
@@ -68,7 +72,10 @@ def says(game: Lock) -> str:
     looking and at any zoom, for a moment (:data:`~magicallocks.lock.NEWS_STEPS`).
     """
     news = game.news
-    return closed_note(game) or ("" if news is None else news_text(news))
+    said = closed_note(game) or ("" if news is None else news_text(news))
+    if game.mistake is None:
+        return said
+    return f"{said} · {CARRY_ON}" if said else CARRY_ON.capitalize()
 
 
 def news_text(news: News) -> str:

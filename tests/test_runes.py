@@ -6,10 +6,12 @@ import collections
 import json
 import unittest
 from typing import Any
+from unittest import mock
 
 from savekit.check import DamagedError
 from test_drawing import Recorder
 
+from magicallocks import finds
 from magicallocks.drawing.zones import draw
 from magicallocks.finds import (
     ALTERED_A_ZONE,
@@ -22,10 +24,10 @@ from magicallocks.finds import (
 )
 from magicallocks.modes import Mode
 from magicallocks.relics import RELICS
-from magicallocks.runes import RULES, Rule, counted, counts_table, reach, veiled
+from magicallocks.runes import DEALT, RESTING, RULES, Rule, counted, counts_table, reach, veiled
 from magicallocks.setting import quiet_patch, set_traps
 from magicallocks.solver import Reasoner, counted_by, neighbour_table
-from magicallocks.vault import START, ZONE, Event, Vault, ZoneNews
+from magicallocks.vault import START, ZONE, ZONES, Event, Vault, ZoneNews
 from magicallocks.vaultclocks import TIMED_STEPS, Clocks
 from magicallocks.vaultform import from_form, to_form
 from magicallocks.vaultmap import SECTOR, SIDE, Sector, Zone, every_zone, zone_sectors
@@ -51,9 +53,13 @@ def sector_with(vault: Vault, zone: Zone, rule: Rule | None, *, guardian: bool =
 
 
 def vault_with(rule: Rule, mode: Mode = Mode.STANDARD) -> tuple[Vault, Sector]:
-    """Return a vault with a ``rule`` sector in an uncovered zone, and that sector."""
+    """Return a vault with a ``rule`` sector in an uncovered zone, and that sector.
+
+    A resting rule is laid out for it all the same, as it will be once it's back.
+    """
     for seed in range(40):
-        vault = Vault(seed, mode=mode)
+        with mock.patch.object(finds, "RESTING", frozenset()):
+            vault = Vault(seed, mode=mode)
         for zone in every_zone():
             if zone == START:
                 continue
@@ -121,19 +127,33 @@ class LayoutTests(unittest.TestCase):
             others = set(every_zone()) - {START}
             self.assertEqual(set(guardians), others, seed)
             self.assertEqual(set(guardians.values()), {1})
-            self.assertEqual(set(runes), others | {START})
-            self.assertEqual({runes[zone] for zone in others}, {ALTERED_A_ZONE})
+            self.assertLessEqual({runes[zone] for zone in others}, set(range(ALTERED_A_ZONE + 1)))
             self.assertFalse(layout.guardians & set(layout.rules), "a guardian has no rune")
             outside = [rule for s, rule in layout.rules.items() if zone_of_sector(s) != START]
             kinds = collections.Counter(outside)
-            self.assertEqual(set(kinds.values()), {len(outside) // len(RULES)}, "even")
+            self.assertEqual(set(kinds), set(DEALT), "no rune resting")
+            altered = (ZONES * ZONES - 1) * ALTERED_A_ZONE
+            self.assertEqual(set(kinds.values()), {altered // len(RULES)}, "even")
+
+    def test_a_resting_rune_leaves_its_sectors_plain_and_the_rest_as_they_were(self) -> None:
+        self.assertEqual(RESTING, {Rule.VEILED})
+        for seed in range(6):
+            with mock.patch.object(finds, "RESTING", frozenset()):
+                every = lay_out(seed)
+            now = lay_out(seed)
+            kept = {s: r for s, r in every.rules.items() if r not in RESTING}
+            self.assertEqual(dict(now.rules), kept)
+            self.assertLess(len(now.rules), len(every.rules))
+            self.assertEqual((now.finds, now.sealed, now.guardians),
+                             (every.finds, every.sealed, every.guardians))  # fmt: skip
 
     def test_the_middle_zone_has_one_of_each_rune_but_timed_and_no_guardian(self) -> None:
         self.assertEqual(START_RULES, (Rule.CROSS, Rule.VEILED, Rule.FAR))
         for seed in range(6):
             layout = lay_out(seed)
             middle = {s: rule for s, rule in layout.rules.items() if zone_of_sector(s) == START}
-            self.assertEqual(sorted(middle.values(), key=RULES.index), list(START_RULES))
+            dealt = [rule for rule in START_RULES if rule not in RESTING]
+            self.assertEqual(sorted(middle.values(), key=RULES.index), dealt)
             self.assertFalse(set(middle) & set(layout.finds), "never where a find is")
 
     def test_a_vault_of_the_old_layout_has_no_middle_runes_and_the_rest_the_same(self) -> None:

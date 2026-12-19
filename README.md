@@ -15,9 +15,12 @@ dowsing rod that finds a trap the numbers already prove; a trap a charm finds is
 for good),
 keys to six sealed zones, and relics and lore pages for your collection. Every zone past
 the middle has a guardian sector (more traps, and the relics) and two sectors marked with
-runes: Cross, Veiled, Far-sight, or Timed (solve it within 90 seconds); the middle zone
-has one each of the first three. Play in Standard (five lives: a trap resets what you haven't
-solved), Zen (no end of lives) or Hardcore (one trap and it stays shut). The rules are
+runes: Cross, Far-sight, or Timed (solve it within 90 seconds); the middle zone
+has a Cross and a Far-sight. (Veiled is resting for now: its sectors are plain.) Play in
+Standard (five lives: a trap resets what you haven't solved), Zen (no end of lives) or
+Hardcore (one trap and it stays shut). When a trap goes off and the lock resets, play
+stops, the clock too, on the mistake: the trap, every other trap (in a vault, the zone's)
+and any wrong seal, until your next click or tap. The rules are
 Minesweeper's, and no lock needs a guess: the first stone always opens a quiet patch,
 and the traps are dealt so that reasoning alone opens the rest.
 

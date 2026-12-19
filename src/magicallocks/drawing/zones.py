@@ -34,7 +34,8 @@ MAP_WALL = 1.0  # a wall on the map, in stones
 
 
 def draw(sketch: Sketch, game: Lock) -> None:
-    """Draw ``game``, a vault walled into zones, or any other lock as it is."""
+    """Draw ``game``, a vault walled into zones, or any other lock as it is (or its mistake)."""
+    game = game.mistake or game  # (a trap just went off: the lock as it left it)
     plain.draw(sketch, game)
     if isinstance(game, Vault):
         _draw_zones(sketch, game, WALL, words=True)
@@ -42,6 +43,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
 
 def distant(sketch: Sketch, game: Lock) -> None:
     """Draw ``game`` zoomed out too far to touch: its stones plain, its zones and names as ever."""
+    game = game.mistake or game
     plain.draw_distant(sketch, game)
     if isinstance(game, Vault):
         _draw_zones(sketch, game, WALL, words=True, dots=False)

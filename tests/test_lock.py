@@ -326,6 +326,7 @@ class ModeTests(unittest.TestCase):
         rings = {(round(centre.x - 0.5), round(centre.y - 0.5))
                  for centre, radius in sketch.named("circle") if radius == WAITING}  # fmt: skip
         self.assertEqual(rings, waiting, "each stone whose number waits, and no other")
+        game.carried_on()  # (past the mistake shown)
         game.point(30.5, 20.5, alt=True)  # (dealt: the numbers show again)
         sketch = Recorder()
         draw(sketch, game)  # type: ignore[arg-type]
@@ -339,6 +340,7 @@ class ModeTests(unittest.TestCase):
         game.chord(edge)
         self.assertFalse(game.armed, "no chording round a number not shown")
         known_open, known_traps = set(game.dissipated), set(game.traps)
+        game.carried_on()  # (past the mistake shown)
         game.point(30.5, 20.5, alt=True)  # (a phone's tap dissipates: nothing to seal yet)
         self.assertTrue(game.armed)
         self.assertEqual(len(game.traps), len(WALLED), "the same number of traps")

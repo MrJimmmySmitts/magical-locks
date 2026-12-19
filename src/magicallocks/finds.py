@@ -20,7 +20,8 @@ Every zone but the middle one has a **guardian sector**, dealt half as many
 traps again as a plain one (:data:`GUARDIAN_TRAPS`), and holding one of the
 zone's two finds: the relics and lore pages first, then charms. It has two
 **altered sectors** too, each marked with a rune (:mod:`magicallocks.runes`):
-Cross, Veiled, Far-sight and Timed, in turn across the vault. The middle zone
+Cross, Veiled, Far-sight and Timed, in turn across the vault (a rune resting,
+:data:`~magicallocks.runes.RESTING`, leaves its sector plain). The middle zone
 has no guardian, so the start stays gentle, but it has three runes
 (:data:`START_RULES`): one each of Cross, Veiled and Far-sight, never Timed, so
 each way of counting is met before the first zone is cleared and no clock costs
@@ -38,7 +39,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from magicallocks.relics import BY_KEY, RELICS
-from magicallocks.runes import RULES, Rule
+from magicallocks.runes import RESTING, RULES, Rule
 from magicallocks.vaultmap import SIDE, START, ZONES, Sector, Zone, beside, every_zone
 
 SEALED = 6
@@ -138,6 +139,7 @@ def lay_out(seed: int, version: int = LAYOUT) -> Layout:
     rules = dict(zip(altered, turns, strict=True))
     if version >= 2:  # (by randomness of their own: the rest is laid out as before)
         rules |= _start_rules(seed, set(plain))
+    rules = {sector: rule for sector, rule in rules.items() if rule not in RESTING}
     finds: dict[Sector, Find] = {}
     reachable = [s for s in plain if _zone(s) not in sealed and _zone(s) != START]
     for zone, sector in zip(sorted(sealed), reachable, strict=False):

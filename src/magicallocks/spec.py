@@ -19,7 +19,7 @@ from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES
 from magicallocks.modes import MODES
-from magicallocks.runes import RULES, TELLS
+from magicallocks.runes import DEALT, TELLS
 from magicallocks.words import is_closed, says
 
 CONTROLS = (
@@ -44,9 +44,11 @@ TOUCH_HELP = (
     " zones beside it. Each zone has its own lives; lose them and only that zone starts again.",
     "In the vault, a sector outlined in red is a Guardian: more traps, and a relic or charm"
     " when it's solved. One outlined in violet has a rune:",
-    *(TELLS[rule] for rule in RULES),
+    *(TELLS[rule] for rule in DEALT),
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
+    "When a trap goes off, play stops (the clock too) to show the mistake: the trap, every"
+    " other trap, and any wrong seal crossed out. Tap to carry on.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",
     "Open a few locks of one size to open the next size up: a closed lock says how many.",
 )
