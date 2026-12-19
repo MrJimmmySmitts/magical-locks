@@ -223,9 +223,11 @@ and solved again gives nothing more):
   * a **ward**, raised in the zone last touched (one at a time there, ringed in the
     primary colour), soaks up the next trap that goes off in it: the trap is shown,
     sealed, and no life is lost and nothing reset;
-  * a **scrying stone**, held up, makes the next touch show its sector's traps
-    instead of dissipating (a zone not yet dealt says to touch it first, and keeps the
-    stone); held up again, it's put down unspent;
+  * a **scrying stone**, held up, makes the next touch find one trap of its sector,
+    at random, instead of dissipating: one not sealed yet if there is one, else one
+    sealed by hand (a zone not yet dealt says to touch it first, and keeps the stone; a
+    sector with no trap left to find says so, and keeps it too); held up again, it's
+    put down unspent. Before 0.10 it showed every trap of the sector, far too much;
   * a **heart** gives the zone last touched a life more, even past its first five
     (Zen's zones have no lives, so it can't be used there). Read back, a zone's lives
     past its first may be no more than the hearts used gave (before 0.9 a vault with a
@@ -238,6 +240,14 @@ and solved again gives nothing more):
     doesn't count. A stone the lock has shown (a solved sector's) is known; the
     player's own seals aren't trusted. So it saves a step of reasoning and never tells
     what couldn't be worked out. With nothing proven yet, it says so and is kept.
+
+  A trap a charm finds (the scrying stone's, the dowsing rod's, the one a ward soaks
+  up) is **sealed for good**: drawn as a solved sector's traps are (the lock's dimmer
+  star), its seal can't be taken off, and it's known from then on (the dowsing rod
+  reasons from it). A life lost keeps it, and the rest of the zone's traps are dealt
+  round it; losing the zone lets it go with everything else. Kept, it's a stone of its
+  own kind (`LOCKED_TRAP`), and read back there may be no more of them than charms
+  that find a trap were used.
 
 Each find is said as it's found ("Sector solved · found a ward!"), and
 the vault is kept at once. The vault's form (version 2) keeps the sectors found, the
@@ -308,6 +318,25 @@ it ("Open 3 more padlocks first"), and touches do nothing. Locks shows every siz
 count, and what the closed ones need. The opening that opens the next size says so
 ("The coffer can be opened now."). In Number Go Up, the games won it keeps stand in
 for the save's count.
+
+## The title menu
+
+On its own, the game opens on a title menu (menukit's, in the game's colours), and Esc
+or Menu goes back to it from a lock:
+
+- **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
+  can't be pressed while there's none (or it isn't open yet).
+- **Play**: the size last picked (at first, the tutorial).
+- **Tutorial**: the lesson, whatever was picked before; it isn't remembered.
+- **Locks** and **Relics**: pages to read, the locks opened and the fastest times, and
+  the relics and lore pages found.
+- **Settings** (the computer's): the theme and full screen, kept in `settings.json`
+  beside the save. A phone follows its own light or dark and fills its screen, so it
+  has neither, nor **Quit**.
+
+Inside Number Go Up the game has no title menu: the app's Side Quests card is its menu,
+and it takes only `magicallocks.embed` (the game, its vault and the vault's buttons),
+never the title, the settings or the save.
 
 ## The look
 

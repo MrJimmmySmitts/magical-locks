@@ -1,1 +1,1 @@
-"""Magical Locks on the desktop (Qt): its window, its look, and starting it."""
+"""Magical Locks on the desktop (Qt): starting it, and the vault's buttons beside the title."""

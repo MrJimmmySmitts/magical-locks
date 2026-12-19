@@ -10,8 +10,12 @@ A charm found is the arcanist's until it's used; using one is their choice:
 
 * **Ward**: raised in a zone, it soaks up the next trap there (no life lost, no
   reset) and is gone. A zone holds one raised ward at a time.
-* **Scrying stone**: held up, the next stone touched in a dealt zone shows its
-  sector's traps (sealed, as a solved sector's are).
+* **Scrying stone**: held up, the next stone touched in a dealt zone finds one trap
+  in its sector, at random.
+
+A trap a charm finds (the scrying stone's, a dowsing rod's, the one a ward soaks
+up) is sealed for good, shown as a solved sector's traps are: its seal can't be
+taken off, and a life lost keeps it (losing the zone doesn't).
 * **Heart**: a life more for a zone, even past what it started with. Zen's zones
   have no lives, so there a heart can't be used (it's kept, unused).
 """

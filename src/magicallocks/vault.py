@@ -106,6 +106,7 @@ class Vault(CharmsInHand):
         self.touched: Cell = (START[0] * ZONE + ZONE // 2, START[1] * ZONE + ZONE // 2)
         self.hoard = Hoard(lay_out(seed, layout))  # what's hidden, found and carried
         self.clocks = Clocks()  # the timed sectors' clocks running
+        self.locked: set[Cell] = set()  # traps a charm found: sealed for good
         self.lives = ZONE_LIVES[mode]  # (the zone last touched: its lives show)
         self._said: tuple[ZoneNews, int] | None = None  # what happened, and when
         self._keep = keep
@@ -191,6 +192,20 @@ class Vault(CharmsInHand):
         return zone_sectors(zone)
 
     # ----- input and the rules -----
+
+    def revealed(self, cell: Cell) -> bool:
+        """Return whether ``cell`` is a trap shown: its sector solved, or a charm found it."""
+        return cell in self.locked or super().revealed(cell)
+
+    def seal(self, cell: Cell) -> None:
+        """Put a seal on a stone, or take it off; a trap a charm found stays sealed."""
+        if cell not in self.locked:
+            super().seal(cell)
+
+    def lock_trap(self, cell: Cell) -> None:
+        """Seal the trap ``cell`` for good: a charm found it."""
+        self.locked.add(cell)
+        self.seals.add(cell)
 
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
         """Play the stone touched as a lock does, unless its zone is covered."""
@@ -299,7 +314,7 @@ class Vault(CharmsInHand):
         zone = self.zone_of(cell)
         state = self.zones[zone]
         if self.hoard.soak(zone):  # (a ward raised there: the trap is only shown)
-            self.seals.add(cell)
+            self.lock_trap(cell)
             left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
             self._say(ZoneNews(cell, True, left, state.lives, event=Event.SOAKED))
             return
@@ -336,17 +351,22 @@ class Vault(CharmsInHand):
         if lost:
             state.lives = ZONE_LIVES[self.mode]
         kept = set() if lost else set(self.zone_sectors(zone)) & self.solved
+        if lost:  # (the traps charms found go with the rest; a life lost keeps them)
+            self.locked -= set(self.zone_cells(zone))
         self._recharge(zone, kept)
         self.lives = state.lives
         left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
         self._say(ZoneNews(cell, True, left, state.lives, lost=lost, event=event))
 
     def _recharge(self, zone: Zone, kept: set[Sector]) -> None:
-        """Charge ``zone``'s stones outside the ``kept`` sectors; their traps wait to be dealt."""
+        """Charge ``zone``'s stones outside the ``kept`` sectors; their traps wait to be dealt.
+
+        A trap a charm found stays, sealed, and the rest are dealt round it.
+        """
         state = self.zones[zone]
         traps = set(self.traps)
         for cell in self.zone_cells(zone):
-            if self.sectors.of(cell) in kept:
+            if self.sectors.of(cell) in kept or cell in self.locked:
                 continue
             self.dissipated.discard(cell)
             self.seals.discard(cell)

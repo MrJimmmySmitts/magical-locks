@@ -49,6 +49,11 @@ class CharmsInHand(Lock):
 
         def _say(self, news: ZoneNews) -> None: ...
         def _keep_soon(self) -> None: ...
+        def lock_trap(self, cell: Cell) -> None:
+            """Seal the trap ``cell`` for good."""
+
+        def revealed(self, cell: Cell) -> bool:
+            """Return whether ``cell`` is a trap shown."""
 
     def raise_ward(self) -> bool:
         """Raise a ward in the zone last touched; return whether one was raised."""
@@ -85,7 +90,7 @@ class CharmsInHand(Lock):
         trap = nearest_trap(self, self.zone_cells(self.here), self.touched)
         if trap is None or not self.hoard.spend(Kind.DOWSE):
             return False
-        self.seals.add(trap)
+        self.lock_trap(trap)
         state = self.zones[self.here]
         left = sum(1 for each in self.zone_sectors(self.here) if each not in self.solved)
         self.altered.add(self.here)
@@ -97,7 +102,11 @@ class CharmsInHand(Lock):
         return self.closed is None and not self.over
 
     def _scry(self, cell: Cell) -> None:
-        """Show the traps of ``cell``'s sector, with the scrying stone held up."""
+        """Find one trap of ``cell``'s sector at random, with the scrying stone held up.
+
+        One not sealed yet, if there is one (else one the arcanist sealed); it's sealed for
+        good. A sector with none left to find keeps the stone, put down.
+        """
         zone = self.zone_of(cell)
         state = self.zones[zone]
         left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
@@ -105,9 +114,15 @@ class CharmsInHand(Lock):
             self._say(ZoneNews(cell, False, left, state.lives, event=Event.UNDEALT))
             return
         self.hoard.scrying = False
+        hidden = sorted(stone for stone in self.sectors.cells(self.sectors.of(cell))
+                        if stone in self.traps and not self.revealed(stone))  # fmt: skip
+        if not hidden:
+            self._say(ZoneNews(cell, False, left, state.lives, event=Event.NONE_SCRIED))
+            return
+        unsealed = [stone for stone in hidden if stone not in self.seals]
+        trap = self.random.choice(unsealed or hidden)
         self.hoard.spend(Kind.SCRY)
-        self.seals |= {stone for stone in self.sectors.cells(self.sectors.of(cell))
-                       if stone in self.traps}  # fmt: skip
+        self.lock_trap(trap)
         self.altered.add(zone)
         self._changed = True
         self._say(ZoneNews(cell, False, left, state.lives, event=Event.SCRIED))
