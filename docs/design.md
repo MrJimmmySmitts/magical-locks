@@ -133,9 +133,9 @@ line turning amber once one goes astray. Then the lock is the player's to finish
 trap that goes off is sealed for them, and the card says so, so a lesson never ends in a
 loss. It keeps no record and opens no size.
 
-The spotlight is drawn with the lock, in its units: there's no see-through colour in
-the sketch, so stones out of the light are drawn in the palette faded toward the
-screen's, and the lit ones are ringed in gold. The card sits in room the lesson's lock
+The spotlight is drawn with the lock, in its units: stones out of the light are drawn
+in the palette faded toward the screen's (so they can still be read), and the lit ones
+are ringed in gold, glowing in the dark theme. The card sits in room the lesson's lock
 keeps under its stones, inside the rim, so it's the same on the desktop and the phone
 and moves and zooms with the lock. A lesson is a `Lesson` (its board, traps and steps)
 played by a `GuidedLock`; the tutorial's board was dealt by `set_traps` from its first
@@ -333,7 +333,8 @@ for the save's count.
 
 ## The title menu
 
-On its own, the game opens on a title menu (menukit's, in the game's colours), and Esc
+On its own, the game opens on a title menu (menukit's, in the game's own look: see
+"The look"), and Esc
 or Menu goes back to it from a lock:
 
 - **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
@@ -352,11 +353,24 @@ never the title, the settings or the save.
 
 ## The look
 
-Placeholder shapes, until there's art. Stones still charged glow faintly violet; a
-dissipated stone is flat, its number in its own colour (as in the original: 1 in the
-theme's main colour, 2 green, 3 red, ...; each differs in both themes). A seal is an
-amber star (✦); a trap is a violet dot, and the one that went off a red stone with a
-flare round it. The themes are violet: light and dark, the dark first.
+Shapes and colours, no art: magic, in a deep purple. The **dark theme** (the first) is
+a purple-black world: the lock glows deep purple out past its gold rim, a trap that
+went off glows red, and solved sectors, rune and guardian sectors and a raised ward
+are ringed in glowing light. The title menu's clouds of purple light drift and
+sparkles glitter over them; the title glows with a sparkle either side, and the
+button picked out glows, sparkles twinkling on its corners. In play nothing moves: a
+lock is drawn again only when it changes, so a big one stays quick, on the phone too.
+The **light theme** is plain, with the same deep purple for its accent, and nothing
+glows (`drawing/glow`, `drawing/menus`).
+
+Stones still charged are violet; a dissipated stone is flat, its number in its own
+colour (as in the original: 1 in the theme's main colour, 2 green, 3 red, ...; each
+differs in both themes). A seal is an amber star (✦); a trap is a violet dot, and the
+one that went off a red stone with a flare round it.
+
+Inside another app (Number Go Up) the screens round the lock are the app's, but the
+lock is drawn in the game's own colours (`drawing/dress`): the dark theme if the app's
+screens are dark, else the light.
 
 **Notes** (a sector solved, a trap, a find, a charm used) show for a second and a half,
 in the banner in the middle of the screen, wherever the view is and at any zoom

@@ -1,7 +1,7 @@
 """The Vault of the Ancients' special sectors drawn: guardians and runes (no toolkit).
 
 Over the stones (:mod:`magicallocks.drawing.zones` draws them), each special
-sector not yet solved is outlined, a guardian in red and a rune's sector in
+sector not yet solved is outlined, glowing, a guardian in red and a rune's sector in
 violet, and named at its top while the name can be read: "Guardian", or the
 rune's name (:data:`~magicallocks.runes.NAMES`), a timed one's with the seconds
 its clock has left. A veiled stone dissipated, which shows no number, shows a
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from sketchkit.sketch import Sketch
 
+from magicallocks.drawing.glow import glowing_frame
 from magicallocks.runes import NAMES, Rule, veiled
 from magicallocks.vault import ZONE, Vault
 from magicallocks.vaultmap import SECTOR, Sector
@@ -21,6 +22,7 @@ LABEL = 1.3  # a sector's name, in stones tall
 DOT = 0.3  # a veiled stone's dot, in stones a side
 READABLE = 11.0  # the smallest a name is written, in points
 INSET = 0.25  # a special sector's outline, in from its edges (in stones)
+GLOW = 8.0  # its glow, in pixels wide
 
 
 def draw_marks(
@@ -47,8 +49,8 @@ def draw_marks(
                     continue
                 left, top = across * SECTOR, down * SECTOR
                 colour = colours.red if guardian else colours.purple
-                sketch.box(left + INSET, top + INSET, SECTOR - 2 * INSET, SECTOR - 2 * INSET,
-                           line=colour)  # fmt: skip
+                glowing_frame(sketch, (left + INSET, top + INSET, SECTOR - 2 * INSET,
+                                       SECTOR - 2 * INSET), colour, width=GLOW)  # fmt: skip
                 if words and label >= READABLE:
                     name = "Guardian" if guardian else NAMES[rule] if rule else ""
                     if sector in clocks:

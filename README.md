@@ -102,8 +102,8 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `dowsing` | The traps the numbers in sight prove, one number or two at a time: what a dowsing rod seals |
 | `vaultuse` | Using a charm and abandoning a vault, the rules every Charms and Abandon vault button follows (the game's or an app's) |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
-| `palette` | The light and dark themes |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card) |
+| `palette` | The light and dark themes: a purple-black dark lit by deep arcane purple, a plain light; which one a lock is drawn in inside another app |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |

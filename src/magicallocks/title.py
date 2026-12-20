@@ -21,6 +21,7 @@ from menukit.options import OptionsScreen
 from menukit.reading import Reading
 from menukit.screen import Move, Push, Quit
 
+from magicallocks.drawing.menus import ArcaneLook
 from magicallocks.lessons import LESSONS
 from magicallocks.lock import Size
 from magicallocks.modes import Mode, mode_of
@@ -53,7 +54,8 @@ def title(keeper: Keeper, frame: Frame) -> Flow:
     if not frame.touch:
         items += (Item(SETTINGS, lambda: Push(OptionsScreen(SETTINGS, keeper.settings))),
                   Item("Quit", Quit))  # fmt: skip
-    return Flow(Menu(TITLE, items, subtitle=arcanist_text(keeper.progress), leave=Quit()))
+    menu = Menu(TITLE, items, subtitle=arcanist_text(keeper.progress), leave=Quit())
+    return Flow(menu, look=ArcaneLook())
 
 
 def kept_vault(keeper: Keeper) -> str | None:

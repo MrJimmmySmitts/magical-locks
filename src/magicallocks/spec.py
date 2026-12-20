@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from arcadeshell.spec import GameSpec
 
+from magicallocks.drawing.dress import dressed
 from magicallocks.drawing.guided import distant, draw
 from magicallocks.drawing.lock import RIM, lives_text, traps_left
 from magicallocks.drawing.zones import overview
@@ -58,8 +59,8 @@ SPEC = GameSpec(
     key="locks",
     name="Magical Locks",
     make=make_lock,
-    draw=draw,
-    distant=distant,  # (zoomed out too far to touch: no numbers)
+    draw=dressed(draw),  # (in the game's own colours, even in another app)
+    distant=dressed(distant),  # (zoomed out too far to touch: no numbers)
     icon="🔐",
     timed=True,
     ready="",
@@ -79,7 +80,7 @@ SPEC = GameSpec(
     says=says,  # (a closed lock, or what just happened: readable at any zoom)
     centred_notes=True,  # (in the middle of the screen, wherever the lock's moved to)
     shut=is_closed,  # (a lock by a closed size's name in the list)
-    overview=overview,
+    overview=dressed(overview),
     look=lambda game: game.look(),  # (its own: a lesson's step shows too)
 )
 """The lessons, then the locks smallest first, in Standard first."""

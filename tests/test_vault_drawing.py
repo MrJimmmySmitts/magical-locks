@@ -28,7 +28,7 @@ def ringed(sketch: Recorder) -> int:
 
 class VaultDrawingTests(unittest.TestCase):
     def test_the_spec_draws_and_maps_a_vault_walled_into_zones(self) -> None:
-        self.assertIs(SPEC.overview, overview)
+        self.assertIs(getattr(SPEC.overview, "__wrapped__", None), overview, "in its own colours")
         sketch = middle_in_sight()
         SPEC.draw(sketch, Vault(1))  # type: ignore[arg-type]
         _fill, wall = rim_colours(LIGHT)
