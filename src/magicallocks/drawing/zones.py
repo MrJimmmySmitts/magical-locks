@@ -5,7 +5,7 @@ them go the zones' walls, a band of the rim's tarnished gold (so a zone reads as
 a chamber of its own, which its numbers are), a cleared zone ringed in gold, and
 each zone still covered as a slab over its stones, named so while it can be read (a
 sealed one, waiting for its key, tinted violet), and a zone with a ward raised ringed
-in the primary colour. The guardians and runes are marked over the stones
+in the primary colour, glowing. The guardians and runes are marked over the stones
 (:mod:`magicallocks.drawing.marks`).
 The map (:func:`overview`) shows the same, small, drawn by sector rather than by
 stone (a stone is under a pixel there): a zone not yet played or cleared is one
@@ -18,12 +18,14 @@ from sketchkit.palette import mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing import lock as plain
+from magicallocks.drawing.glow import glowing_frame
 from magicallocks.drawing.marks import draw_marks
 from magicallocks.lock import Lock
 from magicallocks.vault import ZONE, ZONES, Vault, Zone
 
 WALL = 0.3  # a wall's width, in stones
 COVER = 0.5  # how much of the screen's colour goes into a covered zone's slab
+SLAB_GOLD = 0.3  # how much of the walls' gold goes into it (the rest dark stone)
 COVERED = "Covered · clear a zone beside it"
 SEALED = "Sealed · its key is hidden in the vault"
 SEALED_TINT = 0.35  # how much violet goes into a sealed zone's slab
@@ -31,6 +33,7 @@ WARD_INSET = 2.0  # a raised ward's ring, in from the zone's walls (in walls)
 COVERED_TEXT = 1.6  # its height, in stones
 READABLE = 11.0  # the smallest it's written, in points
 MAP_WALL = 1.0  # a wall on the map, in stones
+WARD_GLOW = 10.0  # a raised ward's glowing ring, in pixels wide
 
 
 def draw(sketch: Sketch, game: Lock) -> None:
@@ -56,8 +59,7 @@ def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]
         return
     _map_sectors(sketch, game)
     _draw_zones(sketch, game, MAP_WALL, words=False)
-    left, top, width, height = seen
-    sketch.box(left, top, width, height, line=sketch.colours.primary)  # (over the walls)
+    glowing_frame(sketch, seen, sketch.colours.primary, width=plain.SOLVED_GLOW)  # (over walls)
 
 
 def _map_sectors(sketch: Sketch, game: Vault) -> None:
@@ -93,7 +95,7 @@ def _draw_zones(
     """
     colours = sketch.colours
     fill, line = plain.rim_colours(colours)
-    slab = mix(fill, colours.bg, COVER)
+    slab = mix(mix(colours.raised, fill, SLAB_GOLD), colours.bg, COVER)
     points = sketch.points(COVERED_TEXT)
     in_sight = _zones_in_sight(sketch)
     for zone in in_sight:
@@ -108,8 +110,8 @@ def _draw_zones(
             continue
         if zone in game.hoard.warded:
             inset = WARD_INSET * wall
-            sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,
-                       line=colours.primary)  # fmt: skip
+            ring = (left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset)
+            glowing_frame(sketch, ring, colours.primary, width=WARD_GLOW)
         if game.zones[zone].cleared:
             inset = wall
             sketch.box(left + inset, top + inset, ZONE - 2 * inset, ZONE - 2 * inset,

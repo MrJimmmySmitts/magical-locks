@@ -37,6 +37,7 @@ class Recorder:
         self.in_sight = seen
         self.size = points
         self.marks: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
+        self.glows: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
 
     def seen(self) -> Any:
         return self.in_sight
@@ -46,7 +47,11 @@ class Recorder:
 
     def __getattr__(self, name: str) -> Any:
         def mark(*args: Any, **kwargs: Any) -> float:
-            self.marks.append((name, args, kwargs))
+            see_through = any(
+                isinstance(kwargs.get(part), str) and len(kwargs[part]) == 9
+                for part in ("fill", "line", "colour")
+            )  # (a glow's layer, noted apart: the solid marks are what's drawn)
+            (self.glows if see_through else self.marks).append((name, args, kwargs))
             return 10.0
 
         return mark

@@ -1,6 +1,6 @@
 """A magical lock drawn: rune stones, energies, seals and traps (no toolkit; no art yet).
 
-Stones still charged glow faintly violet; dissipated ones are flat, showing
+Stones still charged glow violet; dissipated ones are flat, showing
 the energy around them in each number's own colour, as in the original (1
 blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
@@ -9,7 +9,9 @@ play: :func:`magicallocks.words.closed_note`.)
 
 The lock is set in a rim (:func:`draw_rim`), a band of tarnished gold round its
 face, so its edge is plain however far the view is moved past it: beyond the rim
-there's only the screen, never anything like a stone.
+there's only the screen, never anything like a stone, and the arcane purple glowing
+from the lock. Traps that went off and solved sectors glow too (:mod:`magicallocks.drawing.glow`);
+nothing moves, so a lock is drawn again only when it changes.
 
 A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
 is ringed in green with its traps sealed by the lock (a dimmer star than the
@@ -33,7 +35,9 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
+from magicallocks.drawing.glow import aura, glowing_frame, halo
 from magicallocks.lock import Cell, Lock
+from magicallocks.palette import arcane
 
 GAP = 0.06  # between stones, in stones
 SEAL = "✦"
@@ -41,13 +45,18 @@ SOLVED_SEAL = 0.45  # how much a solved sector's traps' stars fade into their st
 WRONG = "✕"
 TEXT = 0.6  # the numbers' height, in stones
 BORDER = 0.75  # round the map, in stones
-GLOW = 0.22  # how much violet goes into a charged stone
+GLOW = 0.25  # how much violet goes into a charged stone
+EDGE = 0.6  # how much of the arcane purple goes into a charged stone's edge
 TRAP = 0.22  # a trap's radius, in stones
 FLARE = 0.46  # the ring round the trap that went off
 WAITING = 0.16  # the ring on a stone whose number waits for a reset's traps to be dealt
 SECTOR_LINE = 2.0  # where sectors meet, in pixels
 RIM = 0.45  # the band round the lock's face, in stones
-RIM_GOLD = 0.4  # how much gold goes into it
+RIM_GOLD = 0.55  # how much gold goes into it
+AURA = 2.4  # how far the lock's glow reaches past its rim, in stones
+AURA_PEAK = 0.5  # how strong it is by the rim
+TRAP_GLOW = 0.9  # the glow round a trap that went off, in stones across
+SOLVED_GLOW = 7.0  # a solved sector's glowing ring, in pixels wide
 
 
 def solved_seal(colours: Palette) -> str:
@@ -82,7 +91,7 @@ def _energy_colours(colours: Palette) -> dict[int, str]:
 @functools.cache
 def charged(colours: Palette) -> tuple[str, str]:
     """Return a charged stone's fill and outline (worked out once a palette: every stone asks)."""
-    return mix(colours.track, colours.purple, GLOW), mix(colours.border, colours.purple, 0.4)
+    return mix(colours.track, colours.purple, GLOW), mix(colours.border, arcane(colours), EDGE)
 
 
 WHOLE_UP_TO = 1600
@@ -239,8 +248,14 @@ def rim_colours(colours: Palette) -> tuple[str, str]:
 
 
 def draw_rim(sketch: Sketch, game: Lock) -> None:
-    """Draw the band round the lock's face (under it), so where the lock ends is plain."""
-    fill, line = rim_colours(sketch.colours)
+    """Draw the band round the lock's face (under it), so where the lock ends is plain.
+
+    Under the rim, the lock's arcane glow spreads out over the screen.
+    """
+    colours = sketch.colours
+    fill, line = rim_colours(colours)
+    aura(sketch, (-RIM, -RIM, game.width + 2 * RIM, game.height + 2 * RIM), arcane(colours),
+         spread=AURA, radius=RIM, peak=AURA_PEAK)  # fmt: skip
     sketch.box(-RIM, -RIM, game.width + 2 * RIM, game.height + 2 * RIM, fill=fill, line=line,
                radius=RIM)  # fmt: skip
 
@@ -274,14 +289,15 @@ def _draw_sectors(sketch: Sketch, game: Lock) -> None:
     for row in range(max(-(-top // side), 1) * side, min(bottom, game.size.rows - 1) + 1, side):
         sketch.line(Vec(left, row), Vec(right, row), colour=colours.faint, width=SECTOR_LINE)
     for sector in game.solved:
-        left, top, width, height = sectors.box(sector)
-        sketch.box(left, top, width, height, line=colours.green)
+        glowing_frame(sketch, sectors.box(sector), colours.green, width=SOLVED_GLOW)
 
 
 def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:
     colours = sketch.colours
     middle = Vec(cell[0] + 0.5, cell[1] + 0.5)
     went_off = cell == game.sprung
+    if went_off:
+        halo(sketch, (middle.x, middle.y), TRAP_GLOW, colours.red)
     _stone(sketch, cell, colours.red if went_off else colours.surface)
     sketch.circle(middle, TRAP, fill=colours.on_primary if went_off else colours.purple)
     if went_off:
@@ -308,8 +324,7 @@ def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]
     if len(game.sectors) > 1:
         for sector in game.solved:
             sketch.box(*game.sectors.box(sector), line=colours.green)
-    left, top, width, height = seen
-    sketch.box(left, top, width, height, line=colours.primary)
+    glowing_frame(sketch, seen, colours.primary, width=SOLVED_GLOW)
 
 
 def _map_colour(game: Lock, cell: Cell, colours: Palette, dark: str) -> str:

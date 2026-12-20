@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "magicallocks"
-version = "0.11.0"
+version = "0.12.0"
 description = "Magical Locks: dissipate a lock's arcane energies without setting off its traps, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,10 +14,10 @@ dependencies = [
     # The libraries from alloworld-kits: any release in these ranges, so an app needn't wait
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
     "arcadekit>=0.4.6,<0.5",
-    "sketchkit>=0.4.6,<0.5",
-    "settingskit>=0.1.0,<0.2",
-    "menukit>=0.4.1,<0.5",
-    "arcadeshell>=0.8.3,<0.9",
+    "sketchkit>=0.4.9,<0.5",
+    "settingskit>=0.2.0,<0.3",
+    "menukit>=0.5.0,<0.6",
+    "arcadeshell>=0.9.0,<0.10",
     "savekit>=0.1.1,<0.2",
     "recordkit>=0.1.0,<0.2",
 ]
