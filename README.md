@@ -11,7 +11,7 @@ them, is the **Vault of the Ancients**, a long game of 331,776 stones in 81 wall
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Every sector solved gives a charm, and a special one three (a ward
 against a trap, a scrying stone that finds a trap in a sector, a heart for a life more, a
-dowsing rod that finds a trap the numbers already prove; a trap a charm finds is marked
+dowsing rod that finds a trap the numbers already prove; a trap a charm finds is sealed
 for good), used in one touch from the buttons under the lock. It hides
 keys to six locked zones, and relics and lore pages for your collection. Every zone past
 the middle has a guardian sector (more traps, and perhaps a relic) and two sectors marked with
@@ -20,7 +20,7 @@ has a Cross and a Far-sight. (Veiled is resting for now: its sectors are plain.)
 Standard (five lives: a trap resets what you haven't solved), Zen (no end of lives) or
 Hardcore (one trap and it stays shut). When a trap goes off and the lock resets, play
 stops, the clock too, on the mistake: the trap, every other trap (in a vault, the zone's)
-and any wrong mark, until your next click or tap. The rules are
+and any wrong seal, until your next click or tap. The rules are
 Minesweeper's, and no lock needs a guess: the first stone always opens a patch of them,
 and the traps are dealt so that reasoning alone opens the rest.
 
@@ -62,15 +62,16 @@ first time you pick them: The Vault's practice lock has two small zones and char
 Hourglass's four small sectors, falling sand and an upgrade to pick. Nobody has to take a
 tutorial, and they're always there: **Tutorials** on the title menu, and first in each mode's list.
 
-A practice lock is played freely: a card says what each move did and why. Classic's
-lights a move to try until you've marked a trap and opened the rest round a number.
+A practice lock is played freely: a card says what each move did and why, with
+the stones it means ringed or glowing, and a box round all a number touches. Classic's
+lights a move to try until you've sealed a trap and opened the rest round a number.
 After that, **Show me a move** lights the next one the numbers prove. On the computer, rest the
 pointer on a stone there or in the trinket for what it is and what a click does; in the vault,
 on a marked sector or a covered zone. A practice lock counts toward nothing and never ends in a loss.
 
 The computer and the phone play the same way. The first click (or tap) opens a stone; after
-that, click a stone to mark it as a trap (either button) and hold the click (or press and hold)
-to open it, and click a number to open the rest round it once it has as many marks. On the
+that, a trap is active until you seal it: click a stone to seal it (either button) and hold the click (or press and hold)
+to open it, and click a number to open the rest round it once it has as many seals. On the
 computer, double-click a finished lock (or press Enter) to play again; Space pauses; Esc
 goes back to the title menu. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you can drag
 past its edge until the edge is in the middle of the screen, and a gold rim shows where

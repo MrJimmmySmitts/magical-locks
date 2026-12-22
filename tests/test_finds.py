@@ -202,7 +202,7 @@ class CharmTests(unittest.TestCase):
         self.assertEqual((vault.hoard.charms[Kind.SCRY], vault.hoard.scrying), (0, False))
         news = vault.news
         assert isinstance(news, ZoneNews)
-        self.assertEqual(zone_news_text(news), "A trap is found · it's marked for good")
+        self.assertEqual(zone_news_text(news), "A trap is found · it's sealed for good")
 
     def test_scrying_finds_a_trap_not_sealed_yet_and_keeps_the_stone_if_none(self) -> None:
         vault = touched()

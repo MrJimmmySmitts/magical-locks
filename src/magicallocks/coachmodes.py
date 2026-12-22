@@ -12,7 +12,8 @@ VAULT_WELCOME = (
 )
 VAULT_BEGIN = "Press and hold any stone in the upper zone."
 VAULT_FIRST = (
-    "A zone is split into sectors, two here. Open every safe stone in a sector to clear it."
+    "A zone is split into sectors, two here. Seal the active traps and open"
+    " every safe stone in one to clear it."
     " The lives above are this zone's: each has its own."
 )
 VAULT_DONE = (
@@ -20,17 +21,21 @@ VAULT_DONE = (
     " come back whenever you like. Pick Vault of the Ancients from the list to begin it."
 )
 ROD = (
-    "Sector cleared, so its traps are marked for you. Every sector gives a charm: this one is a"
+    "Sector cleared, so its traps are sealed for you. Every sector gives a charm: this one is a"
     " dowsing rod."
 )
 ROD_NEXT = "Press Dowse, under the lock, once you've opened some of the next sector."
-ROD_USED = "The rod marked a trap for you: one the numbers had already proved."
-ROD_KEPT = "The numbers don't prove a new trap here yet, so you keep the rod. Open more first."
+ROD_USED = "The rod sealed the ringed trap: one the numbers had already proved."
+ROD_KEPT = (
+    "The numbers don't prove another active trap here yet, so you keep the rod. Open more first."
+)
 WARD = "Zone cleared! That uncovers the zones beside it. It gave you another charm: a ward."
 WARD_NEXT = "Open a stone in the lower zone, then press Ward to guard it."
-WARD_USED = "The ward is up: the next trap in this zone will cost no life."
+WARD_USED = "The ward is up: the next active trap to go off in this zone costs no life."
 WARD_KEPT = "This zone needs no ward now, so you keep it."
-WARDED = "That was a trap, but the ward soaked it up: no life lost. The ward is used up."
+WARDED = (
+    "The ringed trap was active, but the ward soaked it up: no life lost. The ward is used up."
+)
 HEART = (
     "Sector cleared, and it gave you a heart. In the real vault, the outlined sectors give three."
 )
@@ -54,8 +59,8 @@ RUN_DONE = (
     " sand or your lives run out. Pick The Hourglass from the list to start one."
 )
 SAND_OUT = "The sand ran out. In a real run it would end here; in here, you get more."
-FOUND = "The charm found a trap and marked it for you."
-NOTHING = "There's no hidden trap for it to find yet, so you keep it. Open some stones first."
+FOUND = "The charm found the ringed trap and sealed it for you."
+NOTHING = "There's no active trap for it to find yet, so you keep it. Open some stones first."
 STOPPED = "The stopwatch stopped the sand for a while: a good time to think."
 
 
@@ -63,12 +68,12 @@ def vault_trap_text(lives: int) -> str:
     """Return what's said as a trap takes a life from a zone with ``lives`` left (0: refilled)."""
     if lives == 0:
         return (
-            "That trap took this zone's last life. In the real vault the whole zone would start"
-            " again; in here, its lives are refilled."
+            "The ringed trap was active, and took this zone's last life. In the real"
+            " vault the whole zone would start again; in here, its lives are refilled."
         )
     return (
-        f"That trap cost this zone a life: {_lives(lives)} left. In the real vault, its"
-        " uncleared sectors would start again too."
+        f"The ringed trap was active, and cost this zone a life: {_lives(lives)} left. In the"
+        " real vault, its uncleared sectors would start again too."
     )
 
 
@@ -76,10 +81,13 @@ def run_trap_text(lives: int) -> str:
     """Return what's said as a trap takes a life from a run with ``lives`` left (0: refilled)."""
     if lives == 0:
         return (
-            "That trap took your last life. In a real run it would end here; in here, your lives"
-            " are refilled."
+            "The ringed trap was active, and took your last life. In a real run it would end"
+            " here; in here, your lives are refilled."
         )
-    return f"That trap cost a life: {_lives(lives)} left. It's marked, and the run goes on."
+    return (
+        f"The ringed trap was active, and cost a life: {_lives(lives)} left. It's sealed now,"
+        " and the run goes on."
+    )
 
 
 def cleared_text(seconds: int, charm: str) -> str:

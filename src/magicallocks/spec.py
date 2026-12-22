@@ -28,7 +28,7 @@ from magicallocks.runlesson import PracticeRun
 from magicallocks.words import is_closed, says
 
 CONTROLS = (
-    "First click opens  ·  click to mark a trap  ·  hold the click to open  ·"
+    "First click opens  ·  click to seal a trap  ·  hold the click to open  ·"
     "  click a number to open the rest round it  ·  drag to move, scroll to zoom  ·  M: the map"
 )
 """How to play, on the desktop: the mouse works as a finger does on the phone."""
@@ -39,13 +39,14 @@ TOUCH_HELP = (
     " is open.",
     "A number is how many traps are round that stone.",
     "Your first tap is always safe, and opens a patch of stones; no lock needs a guess.",
-    "After that, tap a stone to mark it as a trap; tap it again to take the mark off.",
+    "After that, a trap is active until you seal it: tap a stone to seal it, and again to take"
+    " the seal off. A sealed trap can't go off.",
     "Press and hold a stone to open it.",
-    "Tap a number to open the other stones round it, once at least that many are marked.",
+    "Tap a number to open the other stones round it, once at least that many are sealed.",
     "Drag to move round the lock, and pinch to zoom. Map shows the whole lock: tap a place"
     " to go there.",
     "Stones can be tapped once they're big enough: zoom in if it says so.",
-    "The sanctum and bigger are in sectors: clear one and its traps are shown and marked.",
+    "The sanctum and bigger are in sectors: clear one and its traps are shown and sealed.",
     "The Vault of the Ancients is a long game in walled zones: clear a zone to uncover the"
     " zones beside it. Each zone has its own lives; lose them and only that zone starts again.",
     "Every sector cleared in the vault gives a charm. The buttons under the lock show how many"
@@ -61,7 +62,7 @@ TOUCH_HELP = (
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
     "When a trap goes off, play stops (the clock too) to show the mistake: the trap, every"
-    " other trap, and any wrong mark crossed out. Tap to carry on.",
+    " other trap, and any wrong seal crossed out. Tap to carry on.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",
     "Open a few locks of one size to open the next size up: a closed lock says how many.",
 )

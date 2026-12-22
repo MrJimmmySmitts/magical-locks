@@ -76,6 +76,8 @@ class Card:
 
     said: str = coach.WELCOME  # what the last touch did
     advice: Advice | None = field(default_factory=lambda: Advice(coach.BEGIN, frozenset()))
+    about: frozenset[Cell] = frozenset()  # the stones what's said is about, ringed
+    numbers: frozenset[Cell] = frozenset()  # and the numbers that show why
 
 
 class GuidedLock(Lock):
@@ -102,6 +104,16 @@ class GuidedLock(Lock):
         return self._card.advice
 
     @property
+    def about(self) -> frozenset[Cell]:
+        """Return the stones what's said is about: those touched, or a trap that went off."""
+        return self._card.about
+
+    @property
+    def numbers(self) -> frozenset[Cell]:
+        """Return the numbers that prove the move shown, or what's said of the last."""
+        return self._card.numbers if self.advice is None else self.advice.numbers
+
+    @property
     def button(self) -> Button:
         """Return :data:`SHOW`, in the middle of this lesson's card."""
         return replace(SHOW, x=(self.size.columns - SHOW.width) / 2)
@@ -113,7 +125,7 @@ class GuidedLock(Lock):
     def look(self) -> Hashable:
         """Return all the drawing shows: the lock's, and the card's."""
         card = self._card
-        return super().look(), card.said, card.advice
+        return super().look(), card
 
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
         """Take a touch: the card's button, or a stone, then say what it did."""
@@ -139,7 +151,7 @@ class GuidedLock(Lock):
         proved = {} if first else {
             stone: proof for proof in proofs(self, cell, self.shown()) for stone in proof.cells
         }  # fmt: skip
-        opened, gone_off = len(self.dissipated), len(self.locked)
+        opened, gone_off = len(self.dissipated), set(self.locked)
         number, held = cell in self.dissipated, cell in self.seals and not alt
         shown = cell in self.shown()
         super().pointed(cell[0] + 0.5, cell[1] + 0.5, alt=alt)
@@ -148,8 +160,11 @@ class GuidedLock(Lock):
             self._card = Card(self.lesson.done, None)
             return
         advice = None
-        if len(self.locked) > gone_off:
-            said, advice = self._trap_said(cell, proved.get(cell), number=number)
+        sprung = frozenset(self.locked - gone_off)
+        proof = proved.get(cell)
+        why: frozenset[Cell] = frozenset()
+        if sprung:
+            said, advice = self._trap_said(cell, proof, number=number)
         elif first:
             said = coach.FIRST_OPENED
         elif number:
@@ -157,17 +172,23 @@ class GuidedLock(Lock):
         elif shown:
             said = coach.SHOWN
         elif held:
-            said = coach.MARKED_HELD
+            said = coach.SEALED_HELD
         elif opened:
-            said = coach.opened_text(self.energy(cell), proved.get(cell))
+            said = coach.opened_text(self, cell, proof)
         else:
-            said = self._seal_said(cell, proved.get(cell))
+            said = self._seal_said(cell, proof)
+            if proof is not None and cell in self.seals:
+                why = proof.numbers
+                if not proof.trap:
+                    advice = coach.unseal(self, proof, frozenset({cell}))
         if advice is None and len(self.learnt) < len(Skill):
             advice = self._advise(cell)
+            if said.endswith(coach.IT_WAS):  # (one reason at a time: the next move's)
+                said = coach.SEALED
         elif advice is None and not self._told:
             self._told = True
             advice = Advice(coach.ON_YOUR_OWN, frozenset())
-        self._card = Card(said, advice)
+        self._card = Card(said, advice, sprung or frozenset({cell}), why)
 
     def _trap_said(
         self, cell: Cell, proof: Proof | None, *, number: bool
@@ -175,10 +196,10 @@ class GuidedLock(Lock):
         """Return what's said of a trap gone off, and the seal or the numbers that show why."""
         if number:
             wrong = frozenset(n for n in self.counted(cell) if n in self.seals - self.traps)
-            return coach.WRONG_CLEAR, Advice(coach.WRONG_MARK, wrong) if wrong else None
+            return coach.WRONG_CLEAR, Advice(coach.WRONG_SEAL, wrong) if wrong else None
         if proof is not None and proof.trap:
-            return coach.TRAP, Advice(coach.because(self, proof), frozenset({cell}),
-                                      proof.numbers)  # fmt: skip
+            why = f"{coach.reason(self, proof)}, so the glowing stone had to be a trap."
+            return coach.TRAP, Advice(why, frozenset({cell}), proof.numbers)
         return coach.TRAP, None
 
     def _clear_said(self, cell: Cell, opened: int) -> str:
@@ -188,18 +209,18 @@ class GuidedLock(Lock):
             self.learnt.add(Skill.CLEAR)
             return coach.cleared_text(count, opened)
         seals = sum(1 for n in self.counted(cell) if n in self.seals)
-        return coach.too_few_text(count, seals) if seals < count else coach.ALL_DONE
+        return coach.too_few_text(self, cell) if seals < count else coach.ALL_DONE
 
     def _seal_said(self, cell: Cell, proof: Proof | None) -> str:
         """Return what's said of a seal put on ``cell``, or taken off."""
         if cell not in self.seals:
-            return coach.MARK_OFF
+            return coach.UNSEALED
         if proof is None:
-            return coach.UNPROVEN_MARK
+            return coach.UNPROVEN_SEAL
         if not proof.trap:
-            return "That stone is safe. " + coach.because(self, proof)
+            return coach.NEEDS_NO_SEAL
         self.learnt.add(Skill.SEAL)
-        return "Marked as a trap. " + coach.because(self, proof)
+        return f"Sealed. {coach.reason(self, proof)}{coach.IT_WAS}"
 
     # ----- the rules -----
 

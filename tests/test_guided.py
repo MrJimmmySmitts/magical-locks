@@ -48,9 +48,9 @@ def follow(game: GuidedLock) -> None:
     advice = game.advice
     assert advice is not None and advice.light, game.said
     light = advice.light
-    if "to mark" in advice.words or "take it off" in advice.words:
+    if "to seal it" in advice.words or "take the seal off" in advice.words:
         tap(game, min(light))
-    elif "to open the rest" in advice.words:
+    elif "Click or tap the ringed" in advice.words:
         tap(game, min(advice.numbers))
     else:
         hold(game, min(light))
@@ -101,7 +101,7 @@ class PlayedThroughTests(unittest.TestCase):
                     show(game)
                     advice = game.advice
                     assert advice is not None
-                    if "to mark" in advice.words:
+                    if "to seal it" in advice.words:
                         self.assertLessEqual(advice.light, game.traps, "traps, every one")
                     else:
                         self.assertFalse(advice.light & game.traps, "safe, every one")
@@ -160,15 +160,15 @@ class FirstMovesTests(unittest.TestCase):
     def test_sealing_then_clearing_are_shown_until_each_is_done(self) -> None:
         game = begun()
         assert game.advice is not None
-        self.assertIn("to mark", game.advice.words)
+        self.assertIn("to seal it", game.advice.words)
         follow(game)
         self.assertEqual(game.learnt, {Skill.SEAL})
-        self.assertIn("Marked as a trap. ", game.said)
+        self.assertEqual(game.said, coach.SEALED)
         for _ in range(20):
             if Skill.CLEAR in game.learnt:
                 break
             follow(game)
-        self.assertIn("opened the rest", game.said)
+        self.assertIn("opened at once", game.said)
         assert game.advice is not None
         self.assertEqual(game.advice.words, coach.ON_YOUR_OWN)
         tap(game, min(game.dissipated))
@@ -184,13 +184,16 @@ class ExplainedTests(unittest.TestCase):
         opened = {(0, 0), (0, 1), (1, 1)}  # (their one unopened stone in common: the trap)
         game = position({(1, 0), (6, 6)}, opened)
         tap(game, (1, 0))
-        self.assertIn("This 1 touches only 1 unopened stone, so it's a trap.", game.said)
+        self.assertEqual(game.said, coach.SEALED)
         tap(game, (1, 0))
-        self.assertEqual(game.said, coach.MARK_OFF)
+        self.assertEqual(game.said, coach.UNSEALED)
         tap(game, (7, 7))
-        self.assertEqual(game.said, coach.UNPROVEN_MARK)
+        self.assertEqual(game.said, coach.UNPROVEN_SEAL)
         tap(game, (2, 0))
-        self.assertIn("That stone is safe. The trap round this 1 is found", game.said)
+        self.assertEqual(game.said, coach.NEEDS_NO_SEAL)
+        assert game.advice is not None
+        self.assertEqual((game.advice.light, game.about), ({(2, 0)}, {(2, 0)}))
+        self.assertIn("so the glowing stone is safe", game.advice.words)
 
     def test_a_trap_is_sealed_and_the_number_that_showed_it_lit(self) -> None:
         game = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)})
@@ -201,6 +204,7 @@ class ExplainedTests(unittest.TestCase):
         self.assertEqual((game.advice.light, game.advice.numbers), ({(1, 0)}, {(0, 0)}))
         hold(game, (6, 6))
         self.assertEqual(game.said, coach.TRAP, "no number showed that one")
+        self.assertEqual(game.about, {(6, 6)}, "the one that went off")
         self.assertFalse(game.over)
 
     def test_a_trap_that_went_off_keeps_its_seal(self) -> None:
@@ -217,13 +221,26 @@ class ExplainedTests(unittest.TestCase):
         self.assertEqual(game.said, coach.WRONG_CLEAR)
         assert game.advice is not None
         self.assertEqual(game.advice.light, {(2, 2)})
+        self.assertEqual(game.about, {(1, 0)}, "the trap, not the number touched")
+
+    def test_a_trap_is_called_active_until_its_sealed(self) -> None:
+        opened = {(0, 0)}
+        game = position({(1, 0), (0, 1), (1, 1)}, opened, {(1, 0)})
+        show(game)
+        assert game.advice is not None
+        self.assertEqual(game.advice.light, {(0, 1), (1, 1)}, "only those still active")
+        self.assertIn("Both glowing stones are still active traps", game.advice.words)
+        follow(game)
+        self.assertEqual(game.about, {(0, 1)}, "the one just sealed")
+        show(game)
+        self.assertIn("The glowing stone is still an active trap", game.advice.words)
 
     def test_touches_that_do_nothing_say_why(self) -> None:
         game = position({(1, 0), (0, 1), (6, 6)}, {(0, 0)}, {(1, 0)})
         tap(game, (0, 0))
-        self.assertEqual(game.said, coach.too_few_text(2, 1))
+        self.assertIn("touches 2 traps: 1 sealed, 1 still active", game.said)
         hold(game, (1, 0))
-        self.assertEqual(game.said, coach.MARKED_HELD)
+        self.assertEqual(game.said, coach.SEALED_HELD)
         self.assertNotIn((1, 0), game.dissipated)
         done = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)}, {(1, 0)})
         tap(done, (0, 0))
@@ -232,9 +249,9 @@ class ExplainedTests(unittest.TestCase):
     def test_a_lucky_stone_is_told_from_one_a_number_proved(self) -> None:
         game = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)})
         hold(game, (2, 1))
-        self.assertEqual(game.said, "Safe: 1 trap touches it.")
+        self.assertEqual(game.said, "Safe. The 1 you opened touches 1 active trap.")
         hold(game, (7, 7))
-        self.assertIn("Lucky", game.said)
+        self.assertIn("luck", game.said)
 
     def test_two_numbers_together_are_explained(self) -> None:
         wall = {(x, 1) for x in range(8)}  # numbers under a row of unopened stones
@@ -273,6 +290,28 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(fills[lit[0] + GAP, lit[1] + GAP], charged(DARK)[0], "lit")
         self.assertEqual(fills[dark[0] + GAP, dark[1] + GAP], charged(dimmed(DARK))[0])
         self.assertIn(SHOW.label, sketch.words())
+
+    def test_a_number_has_a_box_round_the_stones_it_touches(self) -> None:
+        game = position({(1, 0), (0, 1), (1, 1)}, {(0, 0)})
+        show(game)
+        sketch = RecorderSketch()
+        draw(sketch, game)  # type: ignore[arg-type]
+        boxes = [args for kind, args, look in sketch.marks if kind == "box" and "line" in look]
+        self.assertIn((0, 0, 2, 2), boxes, "the corner's four stones")
+
+    def test_the_stone_a_card_is_about_is_ringed(self) -> None:
+        game = position({(1, 0), (6, 6)}, {(1, 1)})
+        for touched in ((7, 7), (6, 6)):
+            hold(game, touched)
+            self.assertEqual(game.about, {touched})
+            sketch = RecorderSketch()
+            draw(sketch, game)  # type: ignore[arg-type]
+            ringed = [
+                (int(args[0]), int(args[1]))
+                for kind, args, look in sketch.marks
+                if kind == "box" and look.get("line") == DARK.text and args[2] < 1
+            ]
+            self.assertEqual(ringed, [touched])
 
     def test_what_it_looks_like_changes_with_its_card(self) -> None:
         assert SPEC.look is not None
