@@ -1,7 +1,8 @@
 """What a player does with a Vault of the Ancients beside its stones (no toolkit).
 
-Using a charm (a ward raised, a scrying stone held up, a heart given) and
-abandoning a vault for a new one are done from buttons beside the game, the
+Using a charm (a ward raised, a scrying stone held up, a heart given) is done from
+the buttons under the play (the spec's ``tools``: :func:`tools`, :func:`use_tool`), and
+abandoning a vault for a new one from a button beside the game's name, the
 game's own (:mod:`magicallocks.desktop.vaultbar`, :mod:`magicallocks.phone.vaultbar`)
 or an app's; these are the rules those buttons follow, so every one of them
 plays the same.
@@ -18,10 +19,11 @@ from magicallocks.levels import closed
 from magicallocks.lock import Size
 from magicallocks.modes import size_key
 from magicallocks.vault import Vault
-from magicallocks.vaultwords import NOT_USED, SCRYING
+from magicallocks.vaultwords import NOT_USED, SCRYING, charm_tools
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
+    from arcadeshell.tools import Tool
 
     from magicallocks.arcanist import VaultKeeping
 
@@ -53,6 +55,16 @@ def use_charm(game: ArcadeGame | None, kind: Kind) -> str:
         return SCRYING if game.hold_scrying() else NOT_USED[kind]
     use = {Kind.WARD: game.raise_ward, Kind.HEART: game.mend, Kind.DOWSE: game.dowse}[kind]
     return "" if use() else NOT_USED[kind]
+
+
+def tools(game: ArcadeGame) -> tuple[Tool, ...]:
+    """Return the charms ``game`` has to use, a button each (none: it's no vault in play)."""
+    return charm_tools(game) if isinstance(game, Vault) and in_play(game) else ()
+
+
+def use_tool(game: ArcadeGame, key: str) -> str:
+    """Use the charm ``key`` (its kind's value) in ``game``; return what to say."""
+    return use_charm(game, Kind(key))
 
 
 def abandon(game: ArcadeGame | None, vaults: VaultKeeping | None) -> bool:

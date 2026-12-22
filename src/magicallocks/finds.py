@@ -9,6 +9,8 @@ that sector is solved (never under a trap, and a zone reset can't give it twice)
   of a sector), a **heart** (a life more for a zone), a **dowsing rod** (it seals a
   trap the numbers shown prove: :mod:`magicallocks.dowsing`). A vault laid out
   before the dowsing rod (:attr:`Layout.version` 1) deals the first three, as it did.
+  Since 0.13 every sector pays charms (:mod:`magicallocks.hoard`), so these are no longer
+  found: they stay laid out to check the charms an older vault says it found there.
 * **Keys**: :data:`SEALED` zones stay covered, even beside a cleared zone, until
   their key is found. Each key hides in a zone that can be reached without opening
   any sealed zone (never the middle one), so no key is ever behind another's door,
@@ -16,8 +18,8 @@ that sector is solved (never under a trap, and a zone reset can't give it twice)
 * **Relics and lore pages** (:mod:`magicallocks.relics`), one of each in the vault,
   kept in the arcanist's collection once found. They're held by **guardians**.
 
-Every zone but the middle one has a **guardian sector**, dealt half as many
-traps again as a plain one (:data:`GUARDIAN_TRAPS`), and holding one of the
+Every zone but the middle one has a **guardian sector**, dealt about a quarter
+more traps than a plain one (:data:`GUARDIAN_TRAPS`), and holding one of the
 zone's two finds: the relics and lore pages first, then charms. It has two
 **altered sectors** too, each marked with a rune (:mod:`magicallocks.runes`):
 Cross, Veiled, Far-sight and Timed, in turn across the vault (a rune resting,
@@ -52,8 +54,9 @@ START_RULES = (Rule.CROSS, Rule.VEILED, Rule.FAR)
 """The runes in the middle zone (a layout of version 2 on): no clock at the start."""
 LAYOUT = 2
 """The layout new vaults are dealt (1: no runes in the middle zone)."""
-GUARDIAN_TRAPS = 38
-"""The traps in a guardian sector (a plain one's share of a zone's is about 25)."""
+GUARDIAN_TRAPS = 58
+"""The traps in a guardian sector (a plain one has about 45). Before 0.13 it was 38, when a
+plain one had about 52: a guardian was the easy one."""
 SALT = 7919  # (so the finds' randomness isn't the traps')
 
 
@@ -108,8 +111,12 @@ class Layout:
 
     @property
     def charms(self) -> tuple[Kind, ...]:
-        """Return the charms found and earned in turn in this layout."""
+        """Return the charms found and earned in turn in this layout, before 0.13."""
         return CHARMS_OF[self.version]
+
+    def special(self, sector: Sector) -> bool:
+        """Return whether ``sector`` is a guardian or has a rune (it pays more charms)."""
+        return sector in self.guardians or sector in self.rules
 
 
 def lay_out(seed: int, version: int = LAYOUT) -> Layout:

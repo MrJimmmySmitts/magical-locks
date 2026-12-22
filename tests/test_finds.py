@@ -84,24 +84,64 @@ class LayoutTests(unittest.TestCase):
 
 
 class FindingTests(unittest.TestCase):
-    def test_solving_a_sector_finds_what_it_hides_once(self) -> None:
+    def test_every_sector_pays_a_charm_and_a_special_one_three_once_only(self) -> None:
         vault = touched()
-        sector = next(s for s in zone_sectors(START) if s in vault.hoard.layout.finds)
-        find = vault.hoard.layout.finds[sector]
-        solve(vault, sector)
-        self.assertIn(sector, vault.hoard.found)
+        hoard = vault.hoard
+        rune = next(s for s in zone_sectors(START) if hoard.layout.special(s))
+        plain = next(s for s in zone_sectors(START)
+                     if not hoard.layout.special(s) and s not in vault.solved)  # fmt: skip
+        before = sum(hoard.charms.values())
+        solve(vault, plain)
+        self.assertEqual(sum(hoard.charms.values()), before + 1)
+        solve(vault, rune)
+        self.assertEqual(sum(hoard.charms.values()), before + 4)
         news = vault.news
-        assert news is not None
-        self.assertEqual(news.found, find)
-        self.assertIn(f"found {find.name}", zone_news_text(news))
-        before = dict(vault.hoard.charms)
-        for _life in range(5):  # (the zone lost: the sector charged again)
-            vault.dissipate((START[0] * ZONE + 1, START[1] * ZONE + 1))
+        assert isinstance(news, ZoneNews)
+        self.assertEqual(len(news.charms), 3)
+        self.assertLessEqual(max(hoard.charms.values()) - min(hoard.charms.values()), 1, "in turn")
+        self.assertEqual(hoard.found, set(), "no charm is hidden now")
+        had = dict(hoard.charms)
+        while plain in vault.solved:  # (till the zone's lost, and the sector charged again)
+            vault.carried_on()
+            vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)
             vault.dissipate(a_trap(vault))
-        self.assertNotIn(sector, vault.solved)
-        vault.dissipate(MIDDLE)
-        solve(vault, sector)
-        self.assertEqual(vault.hoard.charms, before, "not found twice")
+        vault.carried_on()
+        vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)
+        solve(vault, plain)
+        self.assertIn(plain, vault.solved)
+        self.assertEqual(hoard.charms, had, "not paid twice")
+
+    def test_a_vault_pays_about_1700_charms_in_all_and_hearts_only_in_standard(self) -> None:
+        for mode, kinds in ((Mode.STANDARD, 4), (Mode.ZEN, 3), (Mode.HARDCORE, 3)):
+            vault = Vault(1, mode=mode)
+            for sector in vault.sectors:
+                vault.hoard.pay(sector)
+            charms = vault.hoard.charms
+            self.assertEqual(sum(charms.values()), 1296 + 2 * 202)
+            self.assertEqual(sum(1 for count in charms.values() if count), kinds, mode)
+            self.assertEqual(charms[Kind.HEART] > 0, mode is Mode.STANDARD)
+            self.assertEqual({kind: vault.hoard.had(kind) for kind in CHARMS}, charms)
+
+    def test_a_key_or_a_relic_is_said_with_its_charms_counted(self) -> None:
+        key = Find(Kind.KEY, opens=(0, 0))
+        news = ZoneNews((0, 0), False, 4, 5, found=key, charms=(Kind.WARD,))
+        self.assertEqual(
+            zone_news_text(news), "Sector solved · found a key to a sealed zone, +1 charm · 4 left"
+        )
+        relic = Find(Kind.RELIC, relic="relic-03")
+        news = ZoneNews((0, 0), False, 4, 5, found=relic, charms=CHARMS[:3])
+        self.assertIn("found Relic 3, +3 charms", zone_news_text(news))
+
+    def test_a_guardian_holds_more_traps_than_any_plain_sector_does_on_average(self) -> None:
+        zone = (START[0] + 1, START[1])
+        vault = Vault(3)
+        vault.uncovered.add(zone)
+        vault.point(zone[0] * ZONE + 30.5, zone[1] * ZONE + 30.5, alt=False)
+        counts = {s: sum(c in vault.traps for c in vault.sectors.cells(s))
+                  for s in zone_sectors(zone)}  # fmt: skip
+        (guardian,) = set(counts) & vault.hoard.layout.guardians
+        plain = [count for sector, count in counts.items() if sector != guardian]
+        self.assertGreater(counts[guardian], 1.2 * sum(plain) / len(plain))
 
     def test_a_sealed_zone_stays_covered_till_its_key_is_found(self) -> None:
         vault = Vault(1)

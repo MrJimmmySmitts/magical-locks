@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from magicallocks.finds import Find
+from magicallocks.finds import Find, Kind
 from magicallocks.lock import News
 
 
@@ -19,7 +19,7 @@ class Event(Enum):
 
     SOAKED = "soaked"  # a ward soaked up a trap
     TIMED_OUT = "timed out"  # a timed sector's clock ran out
-    BEAT = "beat"  # a timed sector solved in time (its charm in ``found``)
+    BEAT = "beat"  # a timed sector solved in time
     SCRIED = "scried"  # a scrying stone found a trap
     NONE_SCRIED = "none scried"  # a scrying stone found no trap left to find
     UNDEALT = "undealt"  # a scrying stone touched a zone not dealt yet
@@ -34,10 +34,12 @@ class ZoneNews(News):
 
     ``sectors_left`` counts the zone's sectors; ``zones_left`` is set when the
     zone is cleared, ``lost`` when a trap took its last life, ``found`` when a
-    sector solved held something, and ``event`` when a charm did something.
+    sector solved held a key or a relic, ``charms`` to those it paid, and ``event`` when
+    a charm did something.
     """
 
     zones_left: int | None = None
     lost: bool = False
     found: Find | None = None
+    charms: tuple[Kind, ...] = ()
     event: Event | None = None

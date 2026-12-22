@@ -197,7 +197,7 @@ class DealTests(unittest.TestCase):
         first = next(c for c in vault.sectors.cells(veiled_sector) if veiled(c))
         touch(vault, first)
         traps = {c for c in vault.traps if vault.zone_of(c) == NEAR}
-        self.assertEqual(len(traps), 820)
+        self.assertEqual(len(traps), 740)
         self.assertEqual(sum(1 for c in vault.sectors.cells(guardian) if c in traps),
                          GUARDIAN_TRAPS)  # fmt: skip
         self.assertGreater(len(vault.dissipated), 9, "a patch opened, even on a veiled stone")
@@ -288,10 +288,10 @@ class TimedTests(unittest.TestCase):
         before = sum(vault.hoard.charms.values())
         solve(vault, self.sector)
         self.assertIn(self.sector, vault.solved)
-        self.assertEqual(vault.hoard.earned, 1)
-        self.assertEqual(sum(vault.hoard.charms.values()), before + 1 + (
-            1 if self.sector in vault.hoard.found and
-            vault.hoard.layout.finds[self.sector].kind in CHARMS else 0))  # fmt: skip
+        self.assertEqual(sum(vault.hoard.charms.values()), before + 3)
+        news = vault.news
+        assert isinstance(news, ZoneNews)
+        self.assertEqual(news.event, Event.BEAT)
         self.assertNotIn(self.sector, vault.clocks.due)
 
     def test_zen_has_no_clock(self) -> None:
@@ -300,8 +300,8 @@ class TimedTests(unittest.TestCase):
         self.assertEqual(vault.clocks.due, {})
 
     def test_beating_the_clock_is_said(self) -> None:
-        news = ZoneNews((0, 0), False, 3, 3, found=Vault(1).hoard.earn(), event=Event.BEAT)
-        self.assertEqual(zone_news_text(news), "Beat the clock · found a ward!")
+        news = ZoneNews((0, 0), False, 3, 3, charms=CHARMS[:3], event=Event.BEAT)
+        self.assertEqual(zone_news_text(news), "Beat the clock · +Ward +Scry +Heart · 3 left")
 
 
 class ClockTests(unittest.TestCase):
@@ -322,7 +322,8 @@ class KeptTests(unittest.TestCase):
         self.vault, self.sector = vault_with(Rule.TIMED)
         touch(self.vault, middle_of(self.sector))
         self.vault.ticks += 600
-        self.vault.hoard.earn()
+        self.vault.hoard.earned = 1  # (a clock beaten before 0.13)
+        self.vault.hoard.charms[Kind.WARD] += 1
         self.form: dict[str, Any] = json.loads(json.dumps(to_form(self.vault)))
 
     def test_clocks_and_charms_earned_are_kept(self) -> None:

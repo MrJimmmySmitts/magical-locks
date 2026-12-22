@@ -1,15 +1,16 @@
 """The locks as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
 
 One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the tutorial,
-the twelve sizes and the Vault of the Ancients, the three modes, the lives left, the
-drawing and its map (a screen of its own, behind the Map button), clicks and taps, and
-how to play. An app that
+the twelve sizes and the Vault of the Ancients (in groups: Classic and The Vault), the
+three difficulties, the lives left, the charms to use, the drawing and its map (a
+screen of its own, behind the Map button), clicks and taps, and how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
 with :func:`dataclasses.replace`.
 """
 
 from __future__ import annotations
 
+from arcadeshell.groups import VariantGroup
 from arcadeshell.spec import GameSpec
 
 from magicallocks.drawing.dress import dressed
@@ -18,9 +19,10 @@ from magicallocks.drawing.lock import RIM, lives_text, traps_left
 from magicallocks.drawing.zones import overview
 from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
-from magicallocks.lock import SIZES
-from magicallocks.modes import MODES
+from magicallocks.lock import SIZES, Size
+from magicallocks.modes import DIFFICULTY, MODES
 from magicallocks.runes import DEALT, TELLS
+from magicallocks.vaultuse import tools, use_tool
 from magicallocks.words import is_closed, says
 
 CONTROLS = (
@@ -29,7 +31,7 @@ CONTROLS = (
 )
 """How to play, on the desktop: the mouse works as a finger does on the phone."""
 TOUCH_HELP = (
-    "New to it? Pick Tutorial from the sizes: it shows you each move on a lock of its own.",
+    "New to it? Pick Tutorial from Classic's sizes: it shows you each move on a lock of its own.",
     "Each stone of the lock holds arcane energy, and some hide traps. Dissipate every stone"
     " that isn't a trap to open the lock.",
     "A number is how many traps are round that stone.",
@@ -43,8 +45,10 @@ TOUCH_HELP = (
     "The sanctum and bigger are in sectors: clear one and its traps are shown and sealed.",
     "The Vault of the Ancients is a long game in walled zones: clear a zone to uncover the"
     " zones beside it. Each zone has its own lives; lose them and only that zone starts again.",
-    "In the vault, a sector outlined in red is a Guardian: more traps, and a relic or charm"
-    " when it's solved. One outlined in violet has a rune:",
+    "Every sector solved in the vault gives a charm. The buttons under the lock show how many"
+    " you carry: tap one to use it.",
+    "In the vault, a sector outlined in red is a Guardian: more traps, but three charms, and"
+    " perhaps a relic. One outlined in violet has a rune, and gives three charms too:",
     *(TELLS[rule] for rule in DEALT),
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
@@ -55,6 +59,18 @@ TOUCH_HELP = (
 )
 """How to play, on the phone."""
 
+VARIANTS = (*LESSON_VARIANTS, *SIZES)
+GROUPS = (
+    VariantGroup(
+        "classic",
+        "Classic",
+        tuple(key for key, _name in VARIANTS if key != Size.ANCIENTS.key),
+        first=Size.TRINKET.key,
+    ),
+    VariantGroup("vault", "The Vault", (Size.ANCIENTS.key,)),
+)
+"""What there is to play, picked first: a lock of a size, or the Vault of the Ancients."""
+
 SPEC = GameSpec(
     key="locks",
     name="Magical Locks",
@@ -64,8 +80,12 @@ SPEC = GameSpec(
     icon="🔐",
     timed=True,
     ready="",
-    variants=(*LESSON_VARIANTS, *SIZES),
+    variants=VARIANTS,
+    groups=GROUPS,
     modes=MODES,
+    mode_label=DIFFICULTY,
+    tools=tools,
+    use_tool=use_tool,
     counter="TRAPS LEFT",
     shown=traps_left,
     status_caption="LIVES",

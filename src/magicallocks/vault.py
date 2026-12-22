@@ -59,8 +59,10 @@ from magicallocks.vaultnews import Event, ZoneNews
 # (the ground's, from :mod:`magicallocks.vaultmap`; the news, from :mod:`~.vaultnews`)
 __all__ = ["START", "ZONE", "ZONES", "Event", "Zone", "ZoneNews"]
 
-ZONE_TRAPS = 820
-"""The traps in each zone: about one stone in five, as in the archive."""
+ZONE_TRAPS = 740
+"""The traps in each zone: about 18 in a hundred stones, as in the archive."""
+OLD_ZONE_TRAPS = 820
+"""The traps in a zone dealt before 0.13 (one stone in five): it keeps them."""
 ZONE_LIVES = {Mode.STANDARD: 5, Mode.ZEN: None, Mode.HARDCORE: 1}
 """Each zone's lives, by the mode (``None``: they never run out)."""
 KEEP_STEPS = STEPS_A_SECOND
@@ -71,11 +73,15 @@ CLOCK_STEPS = 5 * STEPS_A_SECOND
 
 @dataclass
 class ZoneState:
-    """How one zone stands: its lives left, the traps it waits to deal, cleared or not."""
+    """How one zone stands: its lives left, the traps it waits to deal, cleared or not.
+
+    ``traps`` is how many it holds, dealt or waiting.
+    """
 
     lives: int | None
     to_deal: int = ZONE_TRAPS
     cleared: bool = False
+    traps: int = ZONE_TRAPS
 
 
 class Vault(CharmsInHand):
@@ -107,7 +113,8 @@ class Vault(CharmsInHand):
         self.uncovered: set[Zone] = {START}
         self.here = START  # the zone last touched: its lives and traps show
         self.touched: Cell = (START[0] * ZONE + ZONE // 2, START[1] * ZONE + ZONE // 2)
-        self.hoard = Hoard(lay_out(seed, layout))  # what's hidden, found and carried
+        # What's hidden, found and carried (hearts only where lives can be added to).
+        self.hoard = Hoard(lay_out(seed, layout), hearts=mode is Mode.STANDARD)
         self.clocks = Clocks()  # the timed sectors' clocks running
         self.locked: set[Cell] = set()  # traps a charm found: sealed for good
         self.lives = ZONE_LIVES[mode]  # (the zone last touched: its lives show)
@@ -132,7 +139,8 @@ class Vault(CharmsInHand):
         figure, asked every frame.
         """
         here = self.here
-        return ZONE_TRAPS - sum(1 for cell in self.seals if self.zone_of(cell) == here)
+        sealed = sum(1 for cell in self.seals if self.zone_of(cell) == here)
+        return self.zones[here].traps - sealed
 
     @property
     def zones_left(self) -> int:
@@ -312,19 +320,18 @@ class Vault(CharmsInHand):
         self.seals |= {stone for stone in stones if stone in self.traps}
         zone = self.zone_of(cell)
         state = self.zones[zone]
-        found = self.hoard.find(sector)
-        event = None
-        if self.clocks.stop(sector, self.ticks):  # (a timed sector beaten: a charm more)
-            found, event = self.hoard.earn(), Event.BEAT
-        if found is not None:
-            self._keep_soon()
+        found, charms = self.hoard.find(sector), self.hoard.pay(sector)
+        event = Event.BEAT if self.clocks.stop(sector, self.ticks) else None
+        self._keep_soon()
         left = sum(1 for each in self.zone_sectors(zone) if each not in self.solved)
         if left:
-            self._say(ZoneNews(cell, False, left, state.lives, found=found, event=event))
+            self._say(ZoneNews(cell, False, left, state.lives, found=found, event=event,
+                               charms=charms))  # fmt: skip
             return
         state.cleared = True
         self.uncovered.update(beside(zone))
-        self._say(ZoneNews(cell, False, 0, state.lives, zones_left=self.zones_left, found=found))
+        self._say(ZoneNews(cell, False, 0, state.lives, zones_left=self.zones_left, found=found,
+                           charms=charms))  # fmt: skip
 
     def _spring(self, cell: Cell) -> None:
         """A trap went off: its zone loses a life and resets, or with none left, is lost."""

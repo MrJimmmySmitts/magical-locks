@@ -2,8 +2,8 @@
 
 They go beside the title of arcadeshell's :class:`~arcadeshell.qt.page.GamePage`
 (its ``extras``) and show only while a Vault of the Ancients is played. Charms
-pops up the charms carried, to use one (:func:`magicallocks.vaultuse.use_charm`),
-and the relics found; Abandon vault asks first, then lets the vault go
+pops up what each charm does (they're used from the buttons under the play, the spec's
+``tools``) and the relics found; Abandon vault asks first, then lets the vault go
 (:func:`magicallocks.vaultuse.abandon`) and begins a new one. They need only the
 page, where the vaults are kept, the relics found and somewhere to say things, so
 an app showing the game on its own page can have them too.
@@ -18,8 +18,8 @@ from arcadeshell.qt.style import set_kind
 from PySide6.QtWidgets import QMessageBox, QPushButton
 
 from magicallocks.vault import Vault
-from magicallocks.vaultuse import abandon, in_play, use_charm
-from magicallocks.vaultwords import CHARMS, RELICS_BUTTON, charm_label, charms_text, relic_lines
+from magicallocks.vaultuse import abandon, in_play
+from magicallocks.vaultwords import CHARMS, RELICS_BUTTON, charms_text, relic_lines
 from magicallocks.words import ABANDON, ABANDONED, abandon_question
 
 if TYPE_CHECKING:
@@ -45,7 +45,7 @@ class VaultButtons:
         self.say = say
         self.charms = QPushButton(CHARMS)
         set_kind(self.charms, kind="secondary", size="small")
-        self.charms.setToolTip("Use a ward, a scrying stone or a heart; see the relics found")
+        self.charms.setToolTip("What the charms do, and the relics found")
         self.charms.clicked.connect(lambda _checked=False: self.show_charms())
         self.abandon = QPushButton(ABANDON)
         set_kind(self.abandon, kind="secondary", size="small")
@@ -79,28 +79,18 @@ class VaultButtons:
         return True
 
     def show_charms(self) -> QMessageBox | None:
-        """Pop up the charms carried: use one, or see the relics; return the pop-up."""
+        """Pop up what the charms do, and the relics a press away; return the pop-up."""
         game = self.page.view.game
         if not isinstance(game, Vault) or not in_play(game):
             return None
         box = QMessageBox(self.page)
         box.setWindowTitle(CHARMS)
         box.setText(charms_text(game))
-        uses = {}
-        for kind in game.hoard.layout.charms:
-            button = box.addButton(charm_label(game, kind), QMessageBox.ButtonRole.ActionRole)
-            button.setEnabled(game.hoard.ready(kind))
-            uses[button] = kind
         relics = box.addButton(RELICS_BUTTON, QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Close)
         box.exec()
-        chosen = box.clickedButton()
-        if chosen is relics:
+        if box.clickedButton() is relics:
             self.show_relics()
-        elif chosen in uses:
-            said = use_charm(game, uses[chosen])
-            if said:
-                self.say(said)
         return box
 
     def show_relics(self) -> QMessageBox:

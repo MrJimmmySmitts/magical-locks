@@ -44,6 +44,8 @@ class Mode(Enum):
         return next((mode for mode in cls if mode.key == key), cls.STANDARD)
 
 
+DIFFICULTY = "Difficulty"
+"""What the list of modes is of, as the player reads it."""
 MODES = tuple((mode.key, mode.label) for mode in Mode)
 """(key, name) for each mode, the default first: the game's modes."""
 
