@@ -7,7 +7,8 @@ noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
 ``tell`` (the screen's status bar, or a message on the phone). It keeps the settings
 too (:mod:`magicallocks.settings`), and what the title menu asked for: the next game's
-size (:attr:`Keeper.start`) and where it was shown (:attr:`Keeper.frame`).
+size (:attr:`Keeper.start`), whether the tour of the modes comes first (:attr:`Keeper.touring`)
+and where it was shown (:attr:`Keeper.frame`).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from magicallocks.glasskeep import GlassKeeper, SavedGlass
 from magicallocks.ledger import RANKING, board_key, note
 from magicallocks.lessons import LESSONS, lesson_of
 from magicallocks.modes import Mode
+from magicallocks.modestour import modes_tour
 from magicallocks.practice import is_practice, practice_text
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
@@ -36,6 +38,7 @@ from magicallocks.words import finished_text
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
     from arcadeshell.spec import GameSpec
+    from arcadeshell.tour import GameTour
     from recordkit.board import Board
     from sketchkit.palette import Palette
 
@@ -66,6 +69,7 @@ class Keeper:
             tell(why)
         self.frame: Frame | None = None  # where the title menu was last shown
         self.start: str | None = None  # the size the next game starts at, if not the last
+        self.touring = False  # the tour of the modes comes first, next time play starts
         self.playing = self.save.size  # the size being played (or about to be)
         self.picking: Callable[[str], None] = lambda _variant: None  # hears each size picked
         self.bar: object | None = None  # the vault's buttons, on the screen that shows them
@@ -92,6 +96,15 @@ class Keeper:
             self.frame.full_screen(bool(self.settings[FULL_SCREEN]))
         elif key == THEME:
             self.frame.light(self.settings[THEME] == LIGHT_THEME)
+
+    def tour(self) -> GameTour | None:
+        """Return the tour of the modes, if it was asked for (once each time it is)."""
+        if not self.touring:
+            return None
+        self.touring = False
+        self.save.toured = True
+        store(self.path, self.save)
+        return modes_tour(lesson_next=not self.save.taught)
 
     @property
     def progress(self) -> Progress:

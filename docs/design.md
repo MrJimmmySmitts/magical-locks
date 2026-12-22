@@ -155,6 +155,19 @@ that reasoning alone opens what's left.
 The save notes whether the tutorial has been offered (`taught`); a save from before it
 counts as taught if any lock was played. Picking anything from the list marks it.
 
+## The tour of the modes
+
+The first Play opens on a tour: the mode list, Classic, The Vault, The Hourglass and the
+difficulty list, each lit in turn with a card beside it. What's on the page is a sample,
+partly solved and standing still: it's never kept or recorded, and when the tour ends (or is
+skipped) the real game takes its place, the tutorial for a new player. The tour is
+arcadeshell's; its words and samples are `modestour`'s. On a phone, which can't say where a
+part is on the screen, everything but the lit part fades instead.
+
+The save notes that it's been shown (`toured`); a save from before it counts as toured if
+the tutorial was offered or any lock was played. To test it again, press T in the settings
+(on a phone, tap the title five times) and **Replay modes tour** shows.
+
 ## Sectors
 
 The sanctum and the bigger locks are split into **sectors** of 16 by 16 stones (six in
@@ -358,7 +371,7 @@ or Menu goes back to it from a lock:
 
 - **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
   can't be pressed while there's none (or it isn't open yet).
-- **Play**: the size last picked (at first, the tutorial).
+- **Play**: the size last picked (at first, the tour of the modes, then the tutorial).
 - **Tutorial**: the lesson, whatever was picked before; it isn't remembered.
 - **Locks** and **Relics**: pages to read, the locks opened and the fastest times, and
   the relics and lore pages found.

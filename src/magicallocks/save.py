@@ -66,6 +66,7 @@ class Save:
     played: dict[str, int] = field(default_factory=dict)
     opened: dict[str, int] = field(default_factory=dict)
     taught: bool = False  # the tutorial's been shown (offered once, the first time)
+    toured: bool = False  # and the tour of the modes (the same)
     relics: list[str] = field(default_factory=list)  # found in vaults, kept for good
     shards: int = 0  # earned in runs of The Hourglass, all told
     crystals: dict[str, int] = field(default_factory=dict)  # those poured, by unlock
@@ -80,6 +81,7 @@ class Save:
             "played": dict(self.played),
             "opened": dict(self.opened),
             "taught": self.taught,
+            "toured": self.toured,
             "relics": list(self.relics),
             "shards": self.shards,
             "crystals": dict(self.crystals),
@@ -96,13 +98,15 @@ class Save:
             raise DamagedError("not a save")
         if data.get("version") != VERSION:
             raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
+        taught = _flag(data, "taught", bool(data.get("played")))
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
             size=check.choice(data.get("size", FIRST), "size", PICKED),
             records=_records(data),
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
-            taught=_taught(data),
+            taught=taught,
+            toured=_flag(data, "toured", taught),
             relics=[
                 check.choice(key, "relic", BY_KEY)
                 for key in check.items(data, "relics", len(BY_KEY))
@@ -112,12 +116,16 @@ class Save:
         )
 
 
-def _taught(data: Mapping[str, Any]) -> bool:
-    """Return whether the tutorial's been shown (a save from before it: if any lock was played)."""
-    taught = data.get("taught", bool(data.get("played")))
-    if not isinstance(taught, bool):
-        raise DamagedError("taught isn't true or false")
-    return taught
+def _flag(data: Mapping[str, Any], name: str, before: bool) -> bool:
+    """Return whether ``name`` has been shown (``before``: what a save from before it means).
+
+    A save from before the tutorial has had it if any lock was played; one from before the
+    tour of the modes, if it's had the tutorial.
+    """
+    shown = data.get(name, before)
+    if not isinstance(shown, bool):
+        raise DamagedError(f"{name} isn't true or false")
+    return shown
 
 
 def _crystals(data: Mapping[str, Any]) -> dict[str, int]:
