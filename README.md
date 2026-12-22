@@ -165,7 +165,9 @@ on Discord (20 MB); the built game checks itself before it's packed (`desktop.sm
 upload key in the repository's Actions secrets (`ANDROID_UPLOAD_KEYSTORE_BASE64`,
 `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
 `ANDROID_UPLOAD_KEY_PASSWORD`); without them it's debug-signed, which phones install
-all the same.
+all the same. The Android build reuses the downloads that the Android downloads workflow
+keeps on `main`, and `tools/retry_downloads.py` waits and builds again if Maven still
+refuses one ("429 Too Many Requests").
 
 ## Licence
 

@@ -81,6 +81,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Reuse the downloads kept on main (android-downloads.yml)
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: android-downloads-${{ hashFiles('requirements/build-android.txt') }}
+          restore-keys: android-downloads-
       - run: python -m pip install -r requirements/build-android.txt
       - name: Build the APK
         # For 64-bit ARM phones: nearly every phone since 2017.
@@ -95,7 +103,7 @@ jobs:
             echo "::warning::No upload key in the Actions secrets: the APK is debug-signed."
           fi
           mkdir -p dist
-          python tools/build_android.py $signing arm64-v8a
+          python tools/retry_downloads.py python tools/build_android.py $signing arm64-v8a
           rm -f "$RUNNER_TEMP/upload.jks"
           cp mobile/build/apk/*.apk "dist/MagicalLocks-$version-android.apk"
       - uses: actions/upload-artifact@v5
