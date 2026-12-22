@@ -46,8 +46,9 @@ class PracticeVault(WalledLesson):
         """Use a charm of ``kind`` in the zone last touched, and say what it did."""
         if self.over or not self.charms.get(kind):
             return
+        before = set(self.locked)
         said = {Kind.DOWSE: self._dowse, Kind.WARD: self._ward, Kind.HEART: self._mend}[kind]()
-        self._tell(said)
+        self._tell(said, about=frozenset(self.locked - before))
 
     def _dowse(self) -> str:
         trap = nearest_trap(self, self.part_cells(self.here), self.touched)

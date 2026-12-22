@@ -15,12 +15,12 @@ from magicallocks.vaultnews import Event, ZoneNews
 
 EVENTS = {
     Event.SOAKED: "The ward soaked up a trap",
-    Event.SCRIED: "A trap is found · it's marked for good",
+    Event.SCRIED: "A trap is found · it's sealed for good",
     Event.NONE_SCRIED: "No hidden trap in this sector · the scrying stone is kept",
     Event.UNDEALT: "Touch this zone once before scrying it",
     Event.WARDED: "A ward is raised in this zone",
     Event.MENDED: "A heart gives this zone a life",
-    Event.DOWSED: "The dowsing rod found a trap · it's marked for good",
+    Event.DOWSED: "The dowsing rod found a trap · it's sealed for good",
 }
 """What's said when a charm does something."""
 CHARM_NAMES = {

@@ -135,11 +135,12 @@ While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
 ## The words
 
 If the game needs a glossary, its theme has taken over its play. So **what a player does is in
-plain words**: *open* a stone, *mark* a trap, *touch* a number to open the rest round it. The
+plain words**: *open* a stone, *seal* a trap, *touch* a number to open the rest round it. The
 theme keeps the names of places, things and people (the vault, the charms, the arcanist),
 each of which says what it does where it's met. Until 0.15 a stone was *charged*, was
-*dissipated*, opened a *quiet* patch, and was *sealed*. The code keeps those names, and so does the
-rest of this document: they're what its rules are written in.
+*dissipated* and opened a *quiet* patch. The code keeps those names, and so does the
+rest of this document: they're what its rules are written in. A trap is **active** until it's **sealed**
+(0.15.0 said *marked*, which left what a mark did unsaid).
 
 ## The tutorial
 
@@ -148,22 +149,26 @@ from context, and asked to play while small pop-ups said what each choice did. S
 tutorial is a **practice lock**, one for each mode, played freely from the first touch.
 Classic's is 8 by 8 with nine traps.
 
-- **Each move is explained** on a card under the stones: what it did, and why. A mark is
+- **Each move is explained** on a card under the stones: what it did, and why. A seal is
   proved (by this number), a guess, or on a safe stone; a touch that does nothing says why.
-- **A move to try** is lit until the player has marked a proven trap and opened the rest
+- **A card names stones only by how they're shown** (0.15.1): *the stone you touched* and *the
+  ringed trap* are ringed in the words' own colour, *the ringed 2* is the number that proves
+  something, with a box round all the stones it touches, and *the glowing stones* are what it
+  proves. Never "it" or "that one" for a stone. One reason at a time.
+- **A move to try** is lit until the player has sealed a proven trap and opened the rest
   round a number, once each. They may do anything else instead. After that, **Show me a move** lights
   one when asked. The stones to touch glow gold, and the numbers that prove it are ringed.
 - **Tooltips, not a glossary** (`tips`): on the computer, the stones of the practice lock and
   the trinket say what they are and what a click does; a vault's marked sectors and covered
   zones do on any vault, and so do the figures over the play. They tell only what's in sight.
   Bigger locks' plain stones have none (they'd cover the stones being read), nor has a run.
-- **It can't be lost.** A trap that goes off is marked, and the number that showed it is lit.
+- **It can't be lost.** A trap that goes off is sealed, and the number that showed it is lit.
   It keeps no record and opens no size.
 
 What's said comes from the lock itself (`reasoning`: one number, then two at a time), never from
-the traps the player can't see, except that a wrong mark which has just set off a trap is
+the traps the player can't see, except that a wrong seal which has just set off a trap is
 lit. Its traps are dealt on the first touch, again and again until those proofs alone open the
-lock and the first teach marking, then opening round a number: so there's always a move to show, which the tests
+lock and the first teach sealing, then opening round a number: so there's always a move to show, which the tests
 check over many deals and random play. The words are all in `coach`.
 
 **It's optional.** A new player's first Play asks: Show me how, or I'll work it out (the

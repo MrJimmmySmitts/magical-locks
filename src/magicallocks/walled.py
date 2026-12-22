@@ -123,17 +123,26 @@ class WalledLesson(GuidedLock):
             return
         self.here, self.touched = part, cell
         self._event = None
+        before = set(self.locked)
         super()._touch(cell, alt=alt)
         if self._event is not None and not self.over:
             said, then = self._event
-            self._tell(said, then, self.advice)  # (a wrong mark that set a trap off stays lit)
+            # (a wrong seal that set a trap off stays lit, and the trap ringed)
+            about = self.about if self.locked - before else frozenset()
+            self._tell(said, then, self.advice, about)
 
     covered_text = ""
     """What's said of a touch on a part still covered."""
 
-    def _tell(self, said: str, next_move: str = "", advice: Advice | None = None) -> None:
-        """Put ``said`` on the card, and what to do next (or the ``advice`` there is already)."""
-        self._card = Card(said, Advice(next_move, frozenset()) if next_move else advice)
+    def _tell(
+        self, said: str, next_move: str = "", advice: Advice | None = None,
+        about: frozenset[Cell] = frozenset(),
+    ) -> None:  # fmt: skip
+        """Put ``said`` on the card, and what to do next (or the ``advice`` there is already).
+
+        ``about`` is the stones ringed, that it's said of.
+        """
+        self._card = Card(said, Advice(next_move, frozenset()) if next_move else advice, about)
 
     def _deal(self, first: Cell) -> None:
         """Deal ``first``'s part round it, so that the numbers always show a move."""

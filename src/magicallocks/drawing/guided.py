@@ -2,10 +2,12 @@
 
 While a move is shown, every stone it isn't about is drawn dimmed: in the same colours faded
 toward the screen's (:func:`dimmed`), so the rest can still be read. The stones to touch glow
-gold; the numbers that prove the move are ringed. Under the stones, in the lock's own room for
-it, a card says what the last touch did and the move to try, over its button. It's all
-drawn in the lock's units, so it's the same on the desktop and the phone, and it zooms and
-moves with the lock.
+gold; the numbers that prove the move are ringed, in a box round all the stones they touch.
+The stone what's said is about is ringed in the words' own colour.
+
+Under the stones, in the lock's own room for it, a card says what the last touch did and the
+move to try, over its button. It's all drawn in the lock's units, so it's the same on the
+desktop and the phone, and it zooms and moves with the lock.
 
 Any other lock is drawn as :func:`magicallocks.drawing.zones.draw` draws it (a vault
 walled into zones, the rest as :func:`magicallocks.drawing.lock.draw` draws them):
@@ -87,8 +89,8 @@ def draw(sketch: Sketch, game: Lock) -> None:
     colours = sketch.colours
     advice = game.advice
     light = advice.light if advice is not None else frozenset()
-    numbers = advice.numbers if advice is not None else frozenset()
-    spot = light | numbers
+    numbers, about = game.numbers, game.about
+    spot = light | numbers | about if light or numbers else frozenset()
     faded = dimmed(colours)
 
     def colours_of(cell: Cell) -> Palette:
@@ -99,10 +101,21 @@ def draw(sketch: Sketch, game: Lock) -> None:
     plain.draw_stones(sketch, game, game.cells(), colours_of)
     if isinstance(game, WalledLesson):
         draw_parts(sketch, game)
-    for x, y in spot:
-        line = colours.amber if (x, y) in light else colours.primary
+    for number in numbers or {cell for cell in about if game.energy(cell)} & game.dissipated:
+        _draw_reach(sketch, game, number)
+    for x, y in light | numbers | about:
+        line = colours.primary if (x, y) in numbers else colours.text
+        line = colours.amber if (x, y) in light else line
         sketch.box(x + SPOT_INSET, y + SPOT_INSET, 1 - 2 * SPOT_INSET, 1 - 2 * SPOT_INSET,
                    line=line, radius=0.16)  # fmt: skip
+
+
+def _draw_reach(sketch: Sketch, game: Lock, number: Cell) -> None:
+    """Draw a box round all the stones ``number`` touches: where its traps can be."""
+    reach = [number, *game.counted(number)]
+    left, top = min(x for x, _y in reach), min(y for _x, y in reach)
+    right, foot = max(x for x, _y in reach) + 1, max(y for _x, y in reach) + 1
+    sketch.box(left, top, right - left, foot - top, line=sketch.colours.primary, radius=0.25)
 
 
 def _draw_card(sketch: Sketch, game: GuidedLock) -> None:

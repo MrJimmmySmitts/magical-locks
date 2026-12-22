@@ -46,7 +46,7 @@ class StoneTests(unittest.TestCase):
                     self.assertIn(said, tip(game, found[0]))
             trap = min(game.traps)
             game.seal(trap)
-            self.assertEqual(tip(game, trap), tips.MARKED)
+            self.assertEqual(tip(game, trap), tips.SEALED)
 
     def test_a_trap_and_a_safe_stone_say_the_same(self) -> None:
         game = GuidedLock(4, TUTORIAL)

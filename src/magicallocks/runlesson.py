@@ -96,9 +96,12 @@ class PracticeRun(WalledLesson, RunCharms):
             self.full += 1
         self._tell(words.PICKED, self._charm_text())
 
-    def _tell(self, said: str, next_move: str = "", advice: Advice | None = None) -> None:
+    def _tell(
+        self, said: str, next_move: str = "", advice: Advice | None = None,
+        about: frozenset[Cell] = frozenset(),
+    ) -> None:  # fmt: skip
         """Put ``said`` on the card; the sand waits while it's read."""
-        super()._tell(said, next_move, advice)
+        super()._tell(said, next_move, advice, about)
         self.reading = READING * STEPS_A_SECOND
 
     def _touch(self, cell: Cell, *, alt: bool) -> None:
@@ -148,6 +151,7 @@ class PracticeRun(WalledLesson, RunCharms):
         self, where: Cell, moment: Moment, seconds: int = 0, gift: Gift | None = None
     ) -> None:
         """Say what a charm did, on the card."""
-        del where, seconds, gift
+        del seconds, gift
         said = {Moment.FOUND: words.FOUND, Moment.STOPPED: words.STOPPED}
-        self._tell(said.get(moment, words.NOTHING))
+        found = frozenset({where}) if moment is Moment.FOUND else frozenset()
+        self._tell(said.get(moment, words.NOTHING), about=found)

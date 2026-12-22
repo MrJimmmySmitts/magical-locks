@@ -89,10 +89,8 @@ class WalledTests(unittest.TestCase):
                         show(game)
                         assert game.advice is not None
                         cell = min(game.advice.light)
-                        marks = (
-                            " to mark it" in game.advice.words or "each to" in game.advice.words
-                        )
-                        game.point(cell[0] + 0.5, cell[1] + 0.5, alt=marks)
+                        seals = "to seal it" in game.advice.words
+                        game.point(cell[0] + 0.5, cell[1] + 0.5, alt=seals)
                         lines = card_lines(game.said, 10)
                         lines += card_lines(game.advice.words, 10) if game.advice else []
                         self.assertLessEqual(len(lines), int(CARD_LINES / card_scale(10)))

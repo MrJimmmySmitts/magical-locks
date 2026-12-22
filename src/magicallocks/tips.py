@@ -13,11 +13,11 @@ from magicallocks.runes import TELLS
 from magicallocks.vault import Vault
 from magicallocks.walled import WalledLesson
 
-TRAPS_TIP = "The traps here, less the stones you've marked"
+TRAPS_TIP = "The active traps here: all of them, less the stones you've sealed"
 LIVES_TIP = "How many more traps you can set off. ∞: as many as you like"
 FIRST = "Click any stone to open it\nThe first is always safe"
-UNOPENED = "Not open yet\nClick to mark it as a trap, or hold the click to open it"
-MARKED = "You marked this as a trap\nClick to take the mark off"
+UNOPENED = "Not open yet\nClick to seal it if it's a trap, or hold the click to open it"
+SEALED = "Sealed: it can't go off\nClick to take the seal off"
 BLANK = "No traps touch this stone"
 COVERED = "Clear a zone beside this one to reach it"
 COVERED_PART = "Clear the part beside this one to reach it"
@@ -46,16 +46,16 @@ def _plain_tip(game: Lock, cell: Cell) -> str:
     if not game.armed_at(cell):
         return FIRST
     if cell in game.seals:
-        return MARKED
+        return SEALED
     if cell not in game.dissipated:
         return UNOPENED
     count = game.energy(cell)
     if count == 0:
         return BLANK
     if count == 1:
-        return "1 trap touches this stone, corners too\nMark it, then click here to open the rest"
+        return "1 trap touches this stone, corners too\nSeal it, then click here to open the rest"
     return (
-        f"{count} traps touch this stone, corners too\nMark them, then click here to open the rest"
+        f"{count} traps touch this stone, corners too\nSeal them, then click here to open the rest"
     )
 
 
