@@ -55,7 +55,9 @@ and on the computer **Tester form** (questions about the game, opened in your br
 your answers and email them), **Settings** (the theme, full screen) and **Quit**. Esc or the Menu
 button goes back to it from a lock.
 
-New to it? The first time you press Play it starts at the **Tutorial**, first in the
+New to it? The first time you press Play, a short tour under a spotlight shows Classic, The
+Vault, The Hourglass and the difficulties on sample locks (**Skip tour**, or Esc, leaves it).
+Then it starts at the **Tutorial**, first in the
 list of sizes: a lock of its own, shown a step at a time under a spotlight (a card says
 what each step teaches, and waits for you to do it on the lit stone), then yours to
 finish. It counts toward nothing and never ends in a loss.
@@ -125,6 +127,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
 | `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
+| `modestour`, `replay` | The tour of the modes before the first game (arcadeshell's spotlight, on sample locks); the hidden button that replays it, for testing |
 | `testform`, `tester-form.html` | The tester form, one offline page (its questions are the `SECTIONS` list in its script), and opening it in the browser with the version and system filled in |
 | `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
 | `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`), for any game page, and `smoke` (the built game's check of itself) |

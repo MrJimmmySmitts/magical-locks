@@ -98,9 +98,10 @@ class TitleTests(unittest.TestCase):
         self.assertIsNone(kept_vault(keeper), "another mode's vault isn't this one")
 
     def test_play_opens_the_size_last_picked_and_tutorial_the_lesson_once(self) -> None:
-        keeper = self.keeper(Save(size=CHEST_ZEN, taught=True))
+        keeper = self.keeper(Save(size=CHEST_ZEN, taught=True, toured=True))
         menu = self.menu(keeper, Window().frame())
         self.assertEqual(self.press(menu, "Play"), Quit(PLAY))
+        self.assertIsNone(keeper.tour(), "they've played before")
         self.assertEqual(keeper.variant(SPEC), CHEST_ZEN)
         self.assertEqual(self.press(menu, "Tutorial"), Quit(PLAY))
         self.assertEqual(keeper.variant(SPEC), "tutorial.standard")

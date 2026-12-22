@@ -12,6 +12,7 @@ keeper (:mod:`magicallocks.app`): the host app keeps its own player, save and me
   and :func:`picked`: a lock, why one is shut, the modes, the lesson, and whether the
   vault is the size picked.
 - :func:`practice_text`: what to say of a game that's noted nowhere (a lesson, a run).
+- :func:`modes_tour`: the spotlight tour of the modes, for arcadeshell to take.
 - :data:`RELICS`: the relics a vault holds, by key.
 - :class:`GlassKeeper` (The Hourglass's shards and crystals, over the host's own
   :class:`~magicallocks.glasskeep.GlassAccess`) and :class:`Glass` (what an arcanist has).
@@ -30,6 +31,7 @@ from magicallocks.lessons import lesson_of
 from magicallocks.levels import make_lock
 from magicallocks.lock import Closed, Lock
 from magicallocks.modes import Mode
+from magicallocks.modestour import modes_tour
 from magicallocks.practice import practice_text
 from magicallocks.relics import BY_KEY as RELICS
 from magicallocks.spec import SPEC
@@ -52,6 +54,7 @@ __all__ = [
     "from_form",
     "lesson_of",
     "make_lock",
+    "modes_tour",
     "picked",
     "practice_text",
     "to_form",

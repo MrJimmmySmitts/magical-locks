@@ -31,5 +31,6 @@ APP: App[Keeper] = App(
     records_tip="The locks you've opened, and your fastest times",
     size=(1120, 820),  # (the page's bar and the vault's buttons fit across)
     menu=title,
+    tour=lambda keeper: keeper.tour(),
 )
 """Magical Locks, standing alone on the desktop and the phone."""
