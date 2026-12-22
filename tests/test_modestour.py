@@ -149,7 +149,9 @@ class AskedForTests(unittest.TestCase):
         self.assertEqual(screen.key("Enter"), Quit(PLAY))
         tour = keeper.tour()
         assert tour is not None
-        self.assertNotIn(LESSON_NEXT, tour.stops[-1].stop.text, "their last lock is next")
+        self.assertIn(LESSON_NEXT, tour.stops[-1].stop.text)
+        self.assertEqual(keeper.variant(SPEC), "tutorial.standard", "as a new player's ends")
+        self.assertEqual(keeper.variant(SPEC), keeper.save.size, "then their own again")
         self.assertEqual([item.label for item in self.settings(keeper).buttons], ["Back"])
 
     def test_on_a_phone_its_taps_on_the_heading(self) -> None:
@@ -193,6 +195,41 @@ class AskedForTests(unittest.TestCase):
         self.assertEqual([each.name for each in self.path.parent.glob("vault*")], [])
         kept = read(self.path)
         self.assertEqual((kept.shards, kept.played, kept.relics), (0, {}, []))
+
+    @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
+    def test_a_new_player_starts_at_the_lesson_however_they_leave_the_tour(self) -> None:
+        from arcadeshell.qt.app import GameWindow
+
+        from magicallocks.desktop.main import DESKTOP
+
+        app = QApplication.instance() or QApplication([])
+        for way in ("skipped", "back to the menu", "closed"):
+            with self.subTest(way), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / NAME
+                window = GameWindow(DESKTOP, path, seed=1)
+                window.show()
+                app.processEvents()
+                window.menu.flow.key("Enter")
+                window.menu.step(0.01)
+                QTest.qWait(50)
+                tour = window.tour
+                assert tour is not None
+                tour.next()
+                if way == "skipped":
+                    tour.card.skip.click()
+                else:
+                    if way == "closed":
+                        window.close()
+                        window = GameWindow(DESKTOP, path, seed=1)
+                        window.show()
+                    else:
+                        window.quit()
+                    app.processEvents()
+                    window.menu.flow.key("Enter")
+                    window.menu.step(0.01)
+                    QTest.qWait(50)
+                self.assertIsInstance(window.page.view.game, GuidedLock)
+                window.close()
 
     @unittest.skipIf(ft is None, "Flet isn't installed")
     def test_on_the_phone_it_ends_on_the_lesson_too(self) -> None:

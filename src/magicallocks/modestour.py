@@ -29,8 +29,7 @@ PICKING = Stop(
 CLASSIC = Stop(
     "classic",
     "Classic",
-    "One lock at a time, in twelve sizes. Dissipate every stone that isn't a trap to open it."
-    " Open enough of one size and the next one up opens to you.",
+    "One lock at a time, multiple sizes to choose from. Clear the smaller locks to open more.",
 )
 VAULT = Stop(
     "vault",
