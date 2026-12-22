@@ -139,6 +139,17 @@ class PhoneTests(unittest.TestCase):
         self.phone.host.remember_variant(self.screen.spec, "trinket.standard")
         self.assertFalse(self.bar.button.visible)
 
+    def test_it_is_a_real_button_as_pause_is(self) -> None:
+        self.assertIs(type(self.bar.button), type(self.screen.pause_button))
+
+    def test_a_run_has_no_difficulty_list_even_picked_from_hardcore(self) -> None:
+        keeper: Any = self.keeper
+        for variant in (RUN, "hourglass"):  # (Hardcore's key is nothing)
+            keeper.save.size = variant
+            screen: Any = self.phone.play()
+            self.assertIsInstance(screen.play.game, Run)
+            self.assertFalse(screen.modes.control.visible, variant)
+
     def opened(self) -> Any:
         """Open the box; return what's in the pop-up."""
         view = self.bar.open()

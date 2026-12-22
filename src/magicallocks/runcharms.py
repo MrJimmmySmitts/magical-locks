@@ -9,7 +9,8 @@ press of its button, or a number key:
 
 The two that find look in the sector last touched, or if there's nothing left there, in the
 nearest open one with something; with none anywhere, they're kept. A bonus (more sand, or a
-life) isn't worth keeping for later, so it's added there and then. :class:`Pouch` is what's
+lost life back) isn't worth keeping for later, so it's added there and then. With no life
+lost, it's :data:`BONUS_XP` XP instead: lives never pile up. :class:`Pouch` is what's
 carried; :class:`RunCharms` is the part of the run that uses it.
 """
 
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
 WATCH_SECONDS = 12  # a stopwatch's: the sand stands still
 BONUS_SECONDS = 10  # a bonus of sand
+BONUS_XP = 15  # in place of a life, with none lost: about a sector's
 
 
 class Charm(Enum):
@@ -44,6 +46,7 @@ class Bonus(Enum):
 
     SAND = "sand"
     LIFE = "life"
+    XP = "xp"  # a life's, with none lost
 
 
 CHARMS = tuple(Charm)

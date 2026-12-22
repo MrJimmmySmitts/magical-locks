@@ -9,7 +9,15 @@ from arcadeshell.play import Play
 from test_hourglass import RIGHT, clear, touch, trap
 
 from magicallocks.hourglass import LIVES, MIDDLE, Run, sand_for
-from magicallocks.runcharms import BONUS_SECONDS, CHARMS, GIFTS, WATCH_SECONDS, Bonus, Charm
+from magicallocks.runcharms import (
+    BONUS_SECONDS,
+    BONUS_XP,
+    CHARMS,
+    GIFTS,
+    WATCH_SECONDS,
+    Bonus,
+    Charm,
+)
 from magicallocks.spec import SPEC
 from magicallocks.words import says
 
@@ -51,11 +59,15 @@ class GiftTests(unittest.TestCase):
         clear(run)
         self.assertEqual(run.seconds_left - before, plain + BONUS_SECONDS)
         self.assertEqual(says(run), f"Sector cleared · +{plain} s · +{BONUS_SECONDS} s more")
-        run = nearly(Bonus.LIFE)
-        clear(run)
-        self.assertEqual((run.lives, run.most_lives), (LIVES + 1, LIVES + 1))
-        self.assertIn("+1 ❤️", says(run))
         self.assertEqual(sum(run.pouch.held.values()), 0)
+
+    def test_with_no_life_lost_a_life_is_xp_instead(self) -> None:
+        run, plain = nearly(Bonus.LIFE), nearly(Bonus.SAND)
+        clear(run)
+        clear(plain)
+        self.assertEqual((run.lives, run.most_lives), (LIVES, LIVES), "they never pile up")
+        self.assertIn(f"+{BONUS_XP} XP", says(run))
+        self.assertEqual(run.climb.xp - plain.climb.xp, BONUS_XP)
 
     def test_a_life_given_to_one_who_has_lost_some_is_one_back(self) -> None:
         run = nearly(Bonus.LIFE)
@@ -63,6 +75,7 @@ class GiftTests(unittest.TestCase):
         run.dissipate(trap(run))
         clear(run)
         self.assertEqual((run.lives, run.most_lives), (LIVES, LIVES))
+        self.assertIn("+1 ❤️", says(run))
 
 
 class CharmTests(unittest.TestCase):

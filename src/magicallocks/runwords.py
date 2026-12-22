@@ -9,6 +9,7 @@ from arcadeshell.tools import Tool
 from magicallocks.hourglass import Run
 from magicallocks.runcharms import (
     BONUS_SECONDS,
+    BONUS_XP,
     CHARMS,
     WATCH_SECONDS,
     Bonus,
@@ -26,6 +27,7 @@ GIVEN: dict[Gift, str] = {
     Charm.WATCH: "a stopwatch",
     Bonus.SAND: f"+{BONUS_SECONDS} s more",
     Bonus.LIFE: "+1 ❤️",
+    Bonus.XP: f"+{BONUS_XP} XP",
 }
 """What's said as each is given."""
 TIPS = {

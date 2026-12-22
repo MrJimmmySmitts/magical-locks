@@ -392,6 +392,11 @@ a solved sector, so the eye goes to what's still to do. A number along its edge 
 stones in a sector not solved yet stays bright, as it's still a clue, and so does a trap a
 charm found or that went off, until its sector is solved. A lock of one sector never fades.
 
+**What can be pressed looks like it.** Anything that does something is a real control, a
+button with its fill or outline as Pause and New game are, so it's plain it can be pressed.
+Words alone are only for a reason of their own, such as a pop-up's Close beside the button
+that matters more. The Shards button was bare words on the phone, and read as a figure.
+
 Inside another app (Number Go Up) the screens round the lock are the app's, but the
 lock is drawn in the game's own colours (`drawing/dress`): the dark theme if the app's
 screens are dark, else the light.
@@ -480,8 +485,10 @@ the four paths, by rarity, so a pick is a choice of what sort of run to have.
 **Gifts.** Each sector cleared gives the next of these, in turn (`magicallocks.runcharms`): a
 scrying stone, a tuning fork, 10 seconds more, a stopwatch, a scrying stone, a tuning fork, a
 life, a stopwatch. The sand and the life are added at once, as there's no good reason to keep
-them for later. The rest are charms, used in one press of the buttons under the lock, or the
-keys 1 to 3:
+them for later. The life only gives back one that was lost; with none lost, it's 15 XP
+instead. (It used to add one past the most, so a good player ended a run of 67 sectors with 7
+lives, and mistakes had stopped mattering.) The rest are charms, used in one press of the
+buttons under the lock, or the keys 1 to 3:
 
 * **Scry** finds a trap somewhere in an open sector.
 * **Tuning fork** finds the nearest trap along an open edge, beside a stone dissipated.

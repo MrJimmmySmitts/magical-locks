@@ -36,6 +36,7 @@ from magicallocks.lock import NEWS_STEPS, Cell
 from magicallocks.modes import Mode
 from magicallocks.runcharms import (
     BONUS_SECONDS,
+    BONUS_XP,
     CHARMS,
     GIFTS,
     Bonus,
@@ -315,11 +316,14 @@ class Run(RunCharms):
     def _give(self) -> Gift:
         """Give what the sector just cleared gives; return it."""
         gift = GIFTS[(len(self.solved) - 1) % len(GIFTS)]
+        if gift is Bonus.LIFE and self.lives >= self.most:
+            gift = Bonus.XP
         if gift is Bonus.SAND:
             self.sand += BONUS_SECONDS * STEPS_A_SECOND
         elif gift is Bonus.LIFE:
             self.lives += 1
-            self.most = max(self.most, self.lives)
+        elif gift is Bonus.XP:
+            self.level_ups += self.climb.gain(BONUS_XP)
         else:
             self.pouch.held[gift] += 1
         return gift
