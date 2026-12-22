@@ -8,7 +8,9 @@ The records are a top 10 of the fastest openings at each variant (a recordkit
 reads as a board with that one opening on it.
 
 The relics and lore pages found in vaults are kept here too (``relics``), so
-they're the arcanist's for good, whatever becomes of the vault they were found in.
+they're the arcanist's for good, whatever becomes of the vault they were found in; so are
+the shards earned in The Hourglass and the crystals filled with them
+(:mod:`magicallocks.unlocks`).
 
 It's a small JSON file on the device, kept with savekit: written whole each
 time, and checked before it's used. A file too big, not JSON, of another shape
@@ -32,9 +34,11 @@ from recordkit.ranking import Ranking
 from savekit import check, jsonfile, place
 from savekit.check import DamagedError
 
+from magicallocks.hourglass import HOURGLASS
 from magicallocks.lock import SIZES, Size
 from magicallocks.modes import MODES, Mode
 from magicallocks.relics import BY_KEY
+from magicallocks.unlocks import HOLDS
 
 VERSION = 1
 NAME = "save.json"
@@ -42,6 +46,8 @@ MOST_BYTES = 64 * 1024  # a save is a few hundred bytes
 MOST_NUMBER = 10**12  # far beyond any count, time or experience
 VARIANTS = tuple(join_variant(size, mode) for size, _name in SIZES for mode, _label in MODES)
 """Every size in every mode: the keys the save counts locks by."""
+PICKED = (*VARIANTS, *(join_variant(HOURGLASS.key, mode) for mode, _label in MODES))
+"""What the arcanist may have picked last: a size, or The Hourglass, in any mode."""
 LONGEST = len(VARIANTS)  # rows in any of its tables
 FIRST = join_variant(Size.TRINKET.key, Mode.STANDARD.key)
 """The variant a new arcanist starts at: the trinket, in Standard."""
@@ -61,6 +67,8 @@ class Save:
     opened: dict[str, int] = field(default_factory=dict)
     taught: bool = False  # the tutorial's been shown (offered once, the first time)
     relics: list[str] = field(default_factory=list)  # found in vaults, kept for good
+    shards: int = 0  # earned in runs of The Hourglass, all told
+    crystals: dict[str, int] = field(default_factory=dict)  # those poured, by unlock
 
     def to_dict(self) -> dict[str, Any]:
         """Return the save as JSON can hold it."""
@@ -73,6 +81,8 @@ class Save:
             "opened": dict(self.opened),
             "taught": self.taught,
             "relics": list(self.relics),
+            "shards": self.shards,
+            "crystals": dict(self.crystals),
         }
 
     @classmethod
@@ -88,7 +98,7 @@ class Save:
             raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
-            size=check.choice(data.get("size", FIRST), "size", VARIANTS),
+            size=check.choice(data.get("size", FIRST), "size", PICKED),
             records=_records(data),
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
@@ -97,6 +107,8 @@ class Save:
                 check.choice(key, "relic", BY_KEY)
                 for key in check.items(data, "relics", len(BY_KEY))
             ],
+            shards=check.whole(data.get("shards", 0), "shards", MOST_NUMBER),
+            crystals=_crystals(data),
         )
 
 
@@ -106,6 +118,13 @@ def _taught(data: Mapping[str, Any]) -> bool:
     if not isinstance(taught, bool):
         raise DamagedError("taught isn't true or false")
     return taught
+
+
+def _crystals(data: Mapping[str, Any]) -> dict[str, int]:
+    counts = check.counts(data, "crystals", len(HOLDS), MOST_NUMBER)
+    for key in counts:
+        check.choice(key, "crystals", HOLDS)
+    return counts
 
 
 def _records(data: Mapping[str, Any]) -> RecordBook:

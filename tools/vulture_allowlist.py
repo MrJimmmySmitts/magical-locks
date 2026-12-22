@@ -19,3 +19,7 @@ _.on_app_lifecycle_state_change  # unused attribute (src\magicallocks\phone\app.
 _.value  # unused attribute (src\magicallocks\phone\app.py): Flet shows a Text's value
 _.visible  # unused attribute (src\magicallocks\phone\app.py): Flet shows a control only while visible
 _.behind  # unused method (src\magicallocks\drawing\menus.py): menukit's Flow calls it
+_.content  # unused attribute (src\magicallocks\phone\glassbar.py): Flet shows a button's and a dialog's content
+_.mousePressEvent  # unused method (src\magicallocks\desktop\jewelbox.py): Qt calls it
+_.paintEvent  # unused method (src\magicallocks\desktop\jewelbox.py): Qt calls it
+_.disabled  # unused attribute (src\magicallocks\phone\jewelbox.py): Flet greys the button

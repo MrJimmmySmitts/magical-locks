@@ -169,6 +169,22 @@ class KeeperTests(unittest.TestCase):
         self.assertEqual(kept.size, "trinket.standard", "a lesson isn't kept as the size")
         self.assertEqual(self.keeper.variant(SPEC), "trinket.standard", "offered once")
 
+    def test_a_run_is_remembered_but_not_noted_yet(self) -> None:
+        self.keeper.remember_variant(SPEC, "hourglass.standard")
+        run = make_lock(1, "hourglass.standard")
+        run.point(105.5, 105.5)
+        run.end()
+        self.assertEqual(self.keeper.finished(SPEC, run, "hourglass.standard"),
+                         "Out of sand · 0 sectors · level 1.")  # fmt: skip
+        self.assertEqual(self.keeper.records(SPEC, "hourglass.standard").entries, ())
+        kept = read(self.path)
+        self.assertEqual((kept.size, kept.played), ("hourglass.standard", {}))
+        self.assertEqual(
+            Keeper(self.path, DARK, self.told.append).variant(SPEC),
+            "hourglass.standard",
+            "opened there again",
+        )
+
     def test_a_lesson_counts_for_nothing_but_says_its_done(self) -> None:
         game = make_lock(1, "tutorial.standard")
         game.won = True

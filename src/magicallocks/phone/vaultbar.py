@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 from arcadeshell.flet.help import show_help
+from arcadeshell.flet.title_button import title_button
 
 from magicallocks.vault import Vault
 from magicallocks.vaultuse import abandon, in_play
@@ -49,8 +50,8 @@ class VaultButtons:
         self.relics = relics
         self.say = say
         self.again = again
-        self.charms = ft.TextButton(CHARMS, on_click=lambda _e: self.show_charms())
-        self.abandon = ft.TextButton(ABANDON, on_click=lambda _e: self.ask_abandon())
+        self.charms = title_button(CHARMS, self.show_charms)
+        self.abandon = title_button(ABANDON, self.ask_abandon)
         self.controls: list[ft.Control] = [self.charms, self.abandon]
 
     def show(self, *, shown: bool) -> None:

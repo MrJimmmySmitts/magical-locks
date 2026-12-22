@@ -55,8 +55,8 @@ As in the original:
 
 What to play is picked first, from the **Mode** list: **Classic** (the tutorial and the
 twelve sizes, picked from a list only Classic shows) or **The Vault** (the Vault of the
-Ancients). [The Hourglass](#the-hourglass-a-run-against-the-clock) joins them once it can be
-played. Going to another mode and back finds the size left there; before one's been played,
+Ancients), or [The Hourglass](#the-hourglass-a-run-against-the-clock), which has no
+difficulties. Going to another mode and back finds the size left there; before one's been played,
 Classic opens at the trinket. How a lock forgives is its **Difficulty**, a list too, Standard
 unless another's picked (`Mode` in the code, from before the lists):
 
@@ -387,12 +387,22 @@ colour (as in the original: 1 in the theme's main colour, 2 green, 3 red, ...; e
 differs in both themes). A seal is an amber star (✦); a trap is a violet dot, and the
 one that went off a red stone with a flare round it.
 
+What's finished with fades into the ground (`drawing/done`): the numbers and starred traps of
+a solved sector, so the eye goes to what's still to do. A number along its edge that counts
+stones in a sector not solved yet stays bright, as it's still a clue, and so does a trap a
+charm found or that went off, until its sector is solved. A lock of one sector never fades.
+
+**What can be pressed looks like it.** Anything that does something is a real control, a
+button with its fill or outline as Pause and New game are, so it's plain it can be pressed.
+Words alone are only for a reason of their own, such as a pop-up's Close beside the button
+that matters more. The Shards button was bare words on the phone, and read as a figure.
+
 Inside another app (Number Go Up) the screens round the lock are the app's, but the
 lock is drawn in the game's own colours (`drawing/dress`): the dark theme if the app's
 screens are dark, else the light.
 
 **Notes** (a sector solved, a trap, a find, a charm used) show for a second and a half,
-in the banner in the middle of the screen, wherever the view is and at any zoom
+in the banner in the middle of the screen, wherever the view is and at any zoom (a trap's in a run of The Hourglass, half that: it's in the way)
 (arcadeshell's `centred_notes`, with a closed lock's words: `words.says`). They were
 drawn over the stone where it happened, for three seconds: lingering, and missed
 whenever that stone was out of sight.
@@ -426,47 +436,111 @@ the lock anywhere carries on, as Pause's button does, and does nothing else.
 
 ## The Hourglass: a run against the clock
 
-Not built yet: agreed in December 2026, to build in the order below. The countdown decides
-everything: how far out dare you go before the sand runs out? Every number is a first guess,
-to be tuned by playing.
+The countdown decides everything: how far out dare you go before the sand runs out? The run
+(`magicallocks.hourglass`), its upgrades (`magicallocks.upgrades`) and its charms
+(`magicallocks.runcharms`) and its unlocks
+(`magicallocks.unlocks`) are built (0.14); the records below aren't yet. Every
+number is a first guess, to be tuned by playing: they're constants at the top of the module.
 
-**The lock.** Endless, in walled sectors of 10 by 10 (16 takes minutes: too slow a beat for a
+**The lock.** Walled sectors of 10 by 10, 21 each way (16 takes minutes: too slow a beat for a
 countdown), each dealt on its first touch as a vault's zone is, with a quiet first touch and
 no guess. The run starts in the middle one; a sector cleared uncovers the four beside it. The
-traps thicken with the distance from the middle, from 10 in a hundred to 28 (tried up to 30:
-each dealt guess-free, in under 10 ms). So each step is a choice: the safe sectors
-near the middle, which run out, or the richer ones further out.
+traps thicken with the distance from the middle, from 10 in a hundred to 28 (30 with
+Deep glass). More could still be dealt without a guess (tried up to 64), but past about 32 the
+traps clump in blocks nobody has to work out, so a sector gets duller, not harder. So each step is a choice: the safe sectors
+near the middle, which run out, or the richer ones further out. One not touched yet says how
+many traps it holds (the middle 10, and 2 more each step out). A number counts only inside
+its walls.
 
-**The clock.** 90 seconds to start. A sector cleared adds 20 seconds and 3 more for each trap
-in it, less 2% for each sector cleared so far, so even the best run ends. It stands still
+**The clock.** 60 seconds to start. A sector cleared adds 20 seconds and 2 more for each trap
+in it, less 4% for each sector cleared so far, so even the best run ends. The time figure
+shows what's left, and the banner warns at 20 seconds. It stands still
 while an upgrade is picked, and pausing hides the lock.
+
+The first numbers (90 seconds, 20 and 3, less 2%) were too generous when played. By a model
+that solves the nearest sectors at a steady pace, 27 seconds for the first and 1.5 more for
+each trap after, a run went on for 45 minutes with over 8 to spare at its most; it's now
+about 12 minutes and 22 sectors, with 2 to spare. Someone taking 35 seconds for the first
+gets about 10 sectors. Upgrades add time, so the bare clock is kept lean.
 
 **Lives.** Three. A trap costs one, and is sealed; play goes on where it was (a reset would
 cost too much against a clock). The run ends with the last life, or the last grain.
 
 **Experience.** A cleared sector pays its traps. It can't be paid seal by seal: that would
-tell which seals are right. Each level in the run offers one upgrade of three:
+tell which seals are right. Level 2 takes 18, and each level after 18 more than the last
+(arcadekit's `Levels`). Each level stops the run, sand and all, for one upgrade of three,
+shown over the play by arcadeshell's `offer`. A choice can't be made in the first half
+second, so the tap that cleared the sector doesn't pick one.
 
-| Kind | Upgrades |
+**Upgrades.** Drawn by arcadekit's `upgrades`, as Plop's are: a card from each of three of
+the four paths, by rarity, so a pick is a choice of what sort of run to have.
+
+| Path | Upgrades |
 | --- | --- |
-| Time | 45 seconds now; a tenth more from every sector; the clock waits 10 seconds in each new sector; once, 30 seconds more at nothing |
-| Lives | a life; a life back every 8 sectors; traps cost 30 seconds, not a life |
-| Hints | each sector starts with a trap sealed; a bigger first patch |
-| Bargains | each with a catch: a life more but a faster clock, more time but more traps, ... |
+| Sand | Full glass: 20 seconds now. Golden sand: a tenth more from every sector. Held breath: the sand stands still for 3 seconds in each new sector. Last grains: once, 30 seconds more as the sand runs out |
+| Lives | Spare life: one more. Mending: a lost life back every 8 sectors. Charmed life: half the time, a trap costs no life |
+| Hints | Keen eye: a trap found in each new sector. Second opening: each new sector opens a second patch |
+| Bargains | Restless heart: two lives, but the sand falls 10% faster. Deep glass: 40 seconds now, but 3 more traps in each new sector. Hungry mind: half as much experience again, but the sand falls 10% faster |
 
-**Charms.** A sector cleared gives one: a ward, a scrying stone, a dowsing rod or an hourglass
-(30 seconds); no hearts, as lives come from upgrades. The same row of buttons under the lock,
-and the keys 1 to 4.
+**Gifts.** Each sector cleared gives the next of these, in turn (`magicallocks.runcharms`): a
+scrying stone, a tuning fork, 10 seconds more, a stopwatch, a scrying stone, a tuning fork, a
+life, a stopwatch. The sand and the life are added at once, as there's no good reason to keep
+them for later. The life only gives back one that was lost; with none lost, it's 15 XP
+instead. (It used to add one past the most, so a good player ended a run of 67 sectors with 7
+lives, and mistakes had stopped mattering.) The rest are charms, used in one press of the
+buttons under the lock, or the keys 1 to 3:
 
-**Between runs.** Sectors cleared earn a currency of their own for a capped set of unlocks:
-more starting time, up to five lives, traps sealed in the first sector, a starting charm, a
-fourth upgrade to pick from.
+* **Scry** finds a trap somewhere in an open sector.
+* **Tuning fork** finds the nearest trap along an open edge, beside a stone dissipated.
+* **Stopwatch** stops the sand for 12 seconds.
 
-**The record** is the sectors cleared. It has no difficulties, and a run is one sitting (at
+The two that find look in the sector last touched, then in the nearest open one, and take
+traps the player hasn't sealed first. With nothing to find, they're kept.
+
+(At first the charms were a ward, a scrying stone held up for the next touch, a dowsing rod
+and an hourglass. The ward and the hourglass were only ever used at once. And Sand for blood
+took 30 seconds in place of every life: too strong, while the lives shown meant nothing.)
+
+**How it was tuned.** By a bot playing the real rules at a steady pace, twelve runs of each
+sort. With the first guesses (30-second glasses, 8 seconds still, a level sooner) a quick
+player's run never ended. Now upgrades and charms take the 27-second player from 22 sectors
+to about 30, and the 35-second one from 10 to about 14. A very quick one (15 seconds a
+sector, as measured) could go past 90 on paper, but every run ends.
+
+**Between runs.** Each sector cleared is a shard of magic crystal (`magicallocks.glasskeep`),
+kept whatever becomes of the run, so one left in the middle still pays. Shards are poured into
+the empty crystals of a **jewellery box** (`magicallocks.unlocks`), as few at a time as you
+like, from the Shards button beside the title. A full crystal counts from the next run (or at
+once, if this one hasn't begun). Opening the box pauses the run.
+
+| Unlock | Each full crystal | The crystals hold |
+| --- | --- | --- |
+| Longer glass | 10 seconds more to start with | 5, 20, 45 |
+| First sight | A trap found in the first sector | 5, 15, 30 |
+| Deep pocket | A charm to start with: a scrying stone, then a tuning fork too | 15, 30 |
+| Stout heart | One life more to start with, up to five | 30, 80 |
+| Fourth card | Four upgrades to pick from at each level | 60 |
+
+They hold 335 shards in all. By the bot, that's about 12 runs for the 27-second player and 21
+for the 35-second one. It helps those who need it: the 45-second player goes from 2 sectors a
+run to 7, while the quick ones hardly change. Only the shards poured are kept, so a crystal
+may be made smaller later but never bigger: that would empty a full one.
+
+The box (`magicallocks.drawing.jewels`) is one drawing for both screens: a lined case with a
+place for each unlock, its crystals in a cut and colour of their own. An empty crystal is an
+outline, shards fill it from the bottom, and a full one shines. A press picks a place, and two
+buttons pour: one shard, or all that fits. What's poured is kept as the box closes
+(`magicallocks.jewelbox`). It's seen pouring (`magicallocks.pouring`): shards fall in, the
+level rises, and a crystal that fills throws out sparks, all in about a second. An app says
+whether things may move; if not, the new level shows at once.
+
+**The record** is the sectors cleared, once runs are noted: until the numbers settle they
+aren't (`magicallocks.practice`), as scores from before a change couldn't be compared, and an
+app that syncs its games would keep them for good. It has no difficulties, and a run is one sitting (at
 first). A day's run, seeded the same for everyone and without unlocks, could follow.
 
-**The order to build it**: a bare run (the lock, the clock, lives, experience), to find out
-whether it's fun; then upgrades and charms; then the unlocks; then Number Go Up.
+**The order to build it**: a bare run (the lock, the clock, lives, experience; done), to find
+out whether it's fun; then upgrades and charms (done); then the unlocks (done); then its records, in Number Go Up too.
 
 ## The save
 
@@ -478,5 +552,6 @@ the records, which kept only the fastest opening of each, as a board with that o
 on it (no date: "earlier"). It's checked as it's
 read; a damaged one is put aside as `save.json.damaged`, never deleted. Each mode's
 Vault of the Ancients is kept in a file of its own beside it, and the relics and lore
-pages found in vaults are in the save itself (`relics`), each checked to be a real one (see
+pages found in vaults are in the save itself (`relics`), each checked to be a real one, as are the shards earned and
+poured into each crystal (`shards`, `crystals`) (see
 [The Vault of the Ancients](#the-vault-of-the-ancients)).

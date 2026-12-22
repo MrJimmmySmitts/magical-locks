@@ -15,10 +15,11 @@ nothing moves, so a lock is drawn again only when it changes.
 
 A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
 is ringed in green with its traps sealed by the lock (a dimmer star than the
-player's own seals); what happened is said in the banner, in the middle of the
-screen (:func:`magicallocks.words.says`), not drawn here. Until the traps of a
-reset are dealt, a number that counts some of them isn't shown: the stone has a
-small ring instead (:data:`WAITING`), so it isn't taken for a quiet one.
+player's own seals), and what's finished with fades (:mod:`magicallocks.drawing.done`).
+What happened is said in the banner, in the middle of the screen
+(:func:`magicallocks.words.says`), not drawn here. Until the traps of a reset are
+dealt, a number that counts some of them isn't shown: the stone has a small ring
+instead (:data:`WAITING`), so it isn't taken for a quiet one.
 
 Only the stones in sight are drawn (:meth:`~sketchkit.sketch.Sketch.seen`): an
 archive has twelve thousand, and a phone shows a few hundred. The map
@@ -35,7 +36,9 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
+from magicallocks.drawing.done import faded, finished
 from magicallocks.drawing.glow import aura, glowing_frame, halo
+from magicallocks.hourglass import Run
 from magicallocks.lock import Cell, Lock
 from magicallocks.palette import arcane
 
@@ -60,12 +63,19 @@ SOLVED_GLOW = 7.0  # a solved sector's glowing ring, in pixels wide
 
 
 def solved_seal(colours: Palette) -> str:
-    """Return the colour of a solved sector's traps' stars: a dimmer amber than a seal's.
+    """Return the colour of the stars on traps the lock shows: a dimmer amber than a seal's.
 
     The lock seals them itself, so they're told apart from the player's own seals.
     """
     fill, _line = charged(colours)
     return mix(colours.amber, fill, SOLVED_SEAL)
+
+
+@functools.cache
+def done_stone(colours: Palette) -> tuple[str, str]:
+    """Return a finished trap's stone and its star: both faded into the ground."""
+    fill, _line = charged(colours)
+    return faded(fill, colours), faded(solved_seal(colours), colours)
 
 
 def energy_colour(energy: int, colours: Palette) -> str:
@@ -96,7 +106,7 @@ def charged(colours: Palette) -> tuple[str, str]:
 
 WHOLE_UP_TO = 1600
 """The most stones in sight drawn one by one (a whole sanctum is 1,536). Further out,
-they're drawn as the map draws them (:func:`_draw_far`): an archive's view on the
+they're drawn as the map draws them (:func:`draw_far`): an archive's view on the
 desktop opens with nearly three thousand, which one by one miss a frame (28 ms a
 paint), and a phone pinched out to the whole archive would send twelve thousand
 shapes at once."""
@@ -109,7 +119,7 @@ def _stone(sketch: Sketch, cell: Cell, fill: str, line: str | None = None) -> No
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, line=line, radius=0.12)
 
 
-def _draw_far(
+def draw_far(
     sketch: Sketch, game: Lock, across: range, down: range, *, numbers: bool = True
 ) -> None:
     """Draw the stones in sight as the map does, with the gaps between them as lines.
@@ -123,12 +133,14 @@ def _draw_far(
     fill, _line = charged(colours)
     size = sketch.points(TEXT)
     readable = numbers and size >= READABLE
+    done = finished(game)
+    done_fill, done_ink = done_stone(colours)
 
     def colour(cell: Cell) -> str:
         if game.exposed(cell) and cell in game.traps and cell not in game.seals:
             return colours.red
         if readable and cell in game.seals:  # (a solved sector's traps are sealed too)
-            return fill  # (its star is written on it)
+            return done_fill if done(cell) else fill  # (its star is written on it)
         return _map_colour(game, cell, colours, fill)
 
     for row in down:
@@ -144,7 +156,8 @@ def _draw_far(
     for cell in ((x, y) for y in down for x in across):
         middle = (cell[0] + 0.5, cell[1] + 0.5)
         if game.revealed(cell):
-            sketch.text(*middle, SEAL, colour=solved_seal(colours), points=size, bold=True)
+            ink = done_ink if done(cell) else solved_seal(colours)
+            sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
             continue
         if cell in game.seals:
             wrong = game.exposed(cell) and cell not in game.traps
@@ -154,6 +167,8 @@ def _draw_far(
         energy = game.energy(cell) if cell in game.dissipated else 0
         if energy and game.told(cell):
             colour_of = energy_colour(energy, colours)
+            if done(cell):
+                colour_of = faded(colour_of, colours)
             sketch.text(*middle, str(energy), colour=colour_of, points=size, bold=True)
 
 
@@ -188,7 +203,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
     sketch.frame(0, 0, game.width, game.height)
     across, down = in_sight(sketch, game)
     if len(across) * len(down) > WHOLE_UP_TO:
-        _draw_far(sketch, game, across, down)
+        draw_far(sketch, game, across, down)
         _draw_overlays(sketch, game)
         return
     colours = sketch.colours
@@ -199,37 +214,54 @@ def draw(sketch: Sketch, game: Lock) -> None:
 def draw_distant(sketch: Sketch, game: Lock) -> None:
     """Draw the lock zoomed out too far to touch: as the map draws it, with no numbers.
 
-    The stones in sight go in runs of one colour, as far out (:func:`_draw_far`)
+    The stones in sight go in runs of one colour, as far out (:func:`draw_far`)
     however few there are, so nothing a finger can't yet point at is drawn stone
     by stone; the sectors and a note go over them as ever.
     """
     draw_rim(sketch, game)
     sketch.frame(0, 0, game.width, game.height)
     across, down = in_sight(sketch, game)
-    _draw_far(sketch, game, across, down, numbers=False)
+    draw_far(sketch, game, across, down, numbers=False)
     _draw_overlays(sketch, game)
 
 
 def draw_stones(
-    sketch: Sketch, game: Lock, cells: Iterable[Cell], colours_of: Callable[[Cell], Palette]
+    sketch: Sketch,
+    game: Lock,
+    cells: Iterable[Cell],
+    colours_of: Callable[[Cell], Palette],
+    *,
+    floored: bool = False,
 ) -> None:
-    """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some)."""
+    """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some).
+
+    ``floored``: the ground under them is drawn in the dissipated stones' colour already,
+    so those need no box of their own (half the shapes, on a lock mostly opened).
+    """
     size = sketch.points(TEXT)
+    done = finished(game)
     for cell in cells:
         colours = colours_of(cell)
         x, y = cell
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
-            _stone(sketch, cell, colours.surface)
+            if not floored:
+                _stone(sketch, cell, colours.surface)
             if not game.told(cell):  # (not a quiet stone: its number waits for the deal)
                 sketch.circle(Vec(*middle), WAITING, line=colours.muted)
                 continue
             energy = game.energy(cell)
             if energy:
                 colour = energy_colour(energy, colours)
+                if done(cell):
+                    colour = faded(colour, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
         elif game.exposed(cell) and cell in game.traps and cell not in game.seals:
             _draw_trap(sketch, game, cell)
+        elif done(cell) and game.revealed(cell):
+            fill, ink = done_stone(colours)
+            _stone(sketch, cell, fill)
+            sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
         else:
             fill, line = charged(colours)
             _stone(sketch, cell, fill, line)
@@ -266,10 +298,14 @@ def _draw_overlays(sketch: Sketch, game: Lock) -> None:
 
 
 def lives_text(game: Lock) -> str:
-    """Return the lives left (the score bar's own figure): ``3/5``, or ``∞`` in Zen."""
+    """Return the lives left (the score bar's own figure): ``3/5``, or ``∞`` in Zen.
+
+    A run's level goes with them: ``3/3 · Lv 2``.
+    """
     if game.lives is None:
         return "∞"
-    return f"{game.lives}/{game.most_lives}"
+    lives = f"{game.lives}/{game.most_lives}"
+    return f"{lives} · Lv {game.level}" if isinstance(game, Run) else lives
 
 
 def _draw_sectors(sketch: Sketch, game: Lock) -> None:

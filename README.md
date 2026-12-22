@@ -28,6 +28,12 @@ Free, offline and private: no accounts, servers or tracking. For Windows, Linux 
 Android. It's also a game in [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up),
 which imports it. The design: [docs/design.md](docs/design.md).
 
+**The Hourglass** is a run against the clock instead: outward from the middle, sector by
+sector, with three lives. Each sector cleared turns a little sand back and gives a charm or a bonus, and
+each level is a pick of three upgrades. Each sector is also a shard, to pour into the
+crystals of a jewellery box for a better start. (It's new: no records are kept yet, while its numbers
+are tuned.)
+
 ## Play
 
 - **Desktop:** download the zip (Windows) or tar.gz (Linux) from the
@@ -97,6 +103,11 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `arcanist`, `levels` | Who's at the lock (the locks they've opened, where their vaults are kept), the clears that open each size, and `make_lock()` |
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (keys to sealed zones, relics) and where; the charms its sectors pay, and what's found and carried; the relics and lore pages |
 | `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
+| `hourglass`, `upgrades`, `runcharms`, `runwords` | A run of The Hourglass: its sectors, sand, lives and experience; the upgrades each level offers; the charms it carries; what it says |
+| `unlocks`, `glasskeep` | The shards runs earn and the crystals they fill; keeping them, here or in an app |
+| `jewelbox`, `pouring`, `glasswords` | The jewellery box while it's open, how shards are seen pouring into it, and what it says |
+| `handling` | What the charm buttons and the pick of three do, in a vault or a run |
+| `practice` | What's played without being noted: the lessons, and for now the runs |
 | `vaultnews`, `vaultcharms` | What a vault says just after something happens; using the charms carried (part of the vault) |
 | `vaultwords` | What a vault says over its stones, its charms' buttons under the lock, and the collection |
 | `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |
@@ -104,14 +115,14 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `vaultuse` | Using a charm and abandoning a vault, the rules every Charms and Abandon vault button follows (the game's or an app's) |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes: a purple-black dark lit by deep arcane purple, a plain light; which one a lock is drawn in inside another app |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `jewels` (the jewellery box), `done` (what's finished with, faded), `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
 | `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
 | `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
-| `desktop/` | The Qt app: `main` (arcadeshell's window, with the vault's buttons), and `vaultbar` (Charms and Abandon vault, for any game page) |
-| `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the vault's buttons), and `vaultbar` (Charms and Abandon vault, for any game screen) |
+| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game page |
+| `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game screen |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app

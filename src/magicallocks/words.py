@@ -6,11 +6,14 @@ from arcadeshell.records import clock_text
 from arcadeshell.spec import join_variant
 
 from magicallocks.arcanist import Arcanist
+from magicallocks.hourglass import Run
 from magicallocks.ledger import Finished, fastest
 from magicallocks.levels import closed
 from magicallocks.lock import Closed, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.progress import Progress
+from magicallocks.runcharms import RunNews
+from magicallocks.runwords import run_news_text, run_over_text
 from magicallocks.save import Save
 from magicallocks.vault import Vault
 from magicallocks.vaultnews import ZoneNews
@@ -71,6 +74,8 @@ def says(game: Lock) -> str:
     ``centred_notes``), so a sector solved or a trap is seen wherever the player is
     looking and at any zoom, for a moment (:data:`~magicallocks.lock.NEWS_STEPS`).
     """
+    if isinstance(game, Run) and game.over:
+        return run_over_text(game)
     news = game.news
     said = closed_note(game) or ("" if news is None else news_text(news))
     if game.mistake is None:
@@ -82,6 +87,8 @@ def news_text(news: News) -> str:
     """Return what's said as a sector is solved, or a trap resets the lock (or a vault's zone)."""
     if isinstance(news, ZoneNews):
         return zone_news_text(news)
+    if isinstance(news, RunNews):
+        return run_news_text(news)
     if not news.trap:
         return f"Sector solved · {news.sectors_left} left"
     if news.lives is None:

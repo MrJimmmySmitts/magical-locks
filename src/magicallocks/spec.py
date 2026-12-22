@@ -1,7 +1,7 @@
 """The locks as arcadeshell's screens show them: :data:`SPEC` (no toolkit).
 
 One :class:`~arcadeshell.spec.GameSpec` for the desktop and the phone: the tutorial,
-the twelve sizes and the Vault of the Ancients (in groups: Classic and The Vault), the
+the twelve sizes, the Vault of the Ancients and The Hourglass (each in its group), the
 three difficulties, the lives left, the charms to use, the drawing and its map (a
 screen of its own, behind the Map button), clicks and taps, and how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
@@ -17,12 +17,13 @@ from magicallocks.drawing.dress import dressed
 from magicallocks.drawing.guided import distant, draw
 from magicallocks.drawing.lock import RIM, lives_text, traps_left
 from magicallocks.drawing.zones import overview
+from magicallocks.handling import choose, offer, tools, use_tool
+from magicallocks.hourglass import HOURGLASS, Run
 from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
-from magicallocks.lock import SIZES, Size
+from magicallocks.lock import SIZES, Lock, Size
 from magicallocks.modes import DIFFICULTY, MODES
 from magicallocks.runes import DEALT, TELLS
-from magicallocks.vaultuse import tools, use_tool
 from magicallocks.words import is_closed, says
 
 CONTROLS = (
@@ -50,6 +51,11 @@ TOUCH_HELP = (
     "In the vault, a sector outlined in red is a Guardian: more traps, but three charms, and"
     " perhaps a relic. One outlined in violet has a rune, and gives three charms too:",
     *(TELLS[rule] for rule in DEALT),
+    "The Hourglass is a run against the clock, outward from the middle. Clear a sector to turn"
+    " sand back and uncover the four beside it. Further out they hold more traps, and turn"
+    " back more. A trap costs a life. The run ends with the last life or the last grain.",
+    "In a run, every sector cleared gives a charm to use from the buttons under the lock, and"
+    " each level a pick of three upgrades: the sand stands still while you choose.",
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
     "When a trap goes off, play stops (the clock too) to show the mistake: the trap, every"
@@ -59,17 +65,25 @@ TOUCH_HELP = (
 )
 """How to play, on the phone."""
 
-VARIANTS = (*LESSON_VARIANTS, *SIZES)
+VARIANTS = (*LESSON_VARIANTS, *SIZES, (HOURGLASS.key, HOURGLASS.label))
 GROUPS = (
     VariantGroup(
         "classic",
         "Classic",
-        tuple(key for key, _name in VARIANTS if key != Size.ANCIENTS.key),
+        tuple(key for key, _name in VARIANTS if key not in {Size.ANCIENTS.key, HOURGLASS.key}),
         first=Size.TRINKET.key,
     ),
     VariantGroup("vault", "The Vault", (Size.ANCIENTS.key,)),
+    VariantGroup("hourglass", HOURGLASS.label, (HOURGLASS.key,), modes=False),
 )
-"""What there is to play, picked first: a lock of a size, or the Vault of the Ancients."""
+"""What there is to play, picked first: a lock of a size, the Vault of the Ancients, or a run
+of The Hourglass (which has no difficulties)."""
+
+
+def time_shown(game: Lock) -> float:
+    """Return the seconds the time figure shows: a run's sand left, any other lock's time."""
+    return game.seconds_left if isinstance(game, Run) else game.seconds
+
 
 SPEC = GameSpec(
     key="locks",
@@ -86,6 +100,9 @@ SPEC = GameSpec(
     mode_label=DIFFICULTY,
     tools=tools,
     use_tool=use_tool,
+    offer=offer,
+    choose=choose,
+    clock=time_shown,
     counter="TRAPS LEFT",
     shown=traps_left,
     status_caption="LIVES",

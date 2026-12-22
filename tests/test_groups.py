@@ -13,11 +13,13 @@ from magicallocks.spec import SPEC
 
 class GroupTests(unittest.TestCase):
     def test_every_variant_is_in_one_group_and_the_vault_has_its_own(self) -> None:
-        classic, vault = SPEC.groups
+        classic, vault, hourglass = SPEC.groups
         self.assertEqual((classic.name, vault.name), ("Classic", "The Vault"))
         self.assertEqual(vault.variants, (Size.ANCIENTS.key,))
         listed = [key for key, _name in SPEC.variants]
-        self.assertEqual(sorted(classic.variants + vault.variants), sorted(listed))
+        self.assertEqual(
+            sorted(classic.variants + vault.variants + hourglass.variants), sorted(listed)
+        )
         self.assertEqual(classic.variants[1:], tuple(key for key, _name in SIZES)[:-1])
 
     def test_classic_opens_at_the_trinket_and_a_new_player_at_the_lesson(self) -> None:
