@@ -228,8 +228,10 @@ class VariantTests(unittest.TestCase):
             assert isinstance(run, Run)
             self.assertEqual((run.lives, run.closed), (LIVES, None))
         group = SPEC.groups[-1]
-        self.assertEqual((group.name, group.variants, group.modes),
-                         ("The Hourglass", (HOURGLASS.key,), False))  # fmt: skip
+        self.assertEqual(
+            (group.name, group.variants, group.modes),
+            ("The Hourglass", ("hourglass-tutorial", HOURGLASS.key), False),
+        )
 
 
 if __name__ == "__main__":

@@ -10,16 +10,17 @@ from magicallocks.finds import CHARMS as CHARM_KINDS
 from magicallocks.finds import Kind
 from magicallocks.relics import BY_KEY, RELICS
 from magicallocks.vault import Vault
+from magicallocks.vaultlesson import PracticeVault
 from magicallocks.vaultnews import Event, ZoneNews
 
 EVENTS = {
     Event.SOAKED: "The ward soaked up a trap",
-    Event.SCRIED: "Scried · a trap is found and sealed for good",
+    Event.SCRIED: "A trap is found · it's marked for good",
     Event.NONE_SCRIED: "No hidden trap in this sector · the scrying stone is kept",
     Event.UNDEALT: "Touch this zone once before scrying it",
     Event.WARDED: "A ward is raised in this zone",
     Event.MENDED: "A heart gives this zone a life",
-    Event.DOWSED: "The dowsing rod found a trap · it's sealed for good",
+    Event.DOWSED: "The dowsing rod found a trap · it's marked for good",
 }
 """What's said when a charm does something."""
 CHARM_NAMES = {
@@ -70,7 +71,7 @@ def zone_news_text(news: ZoneNews) -> str:
     if news.zones_left is not None:
         done, left = "Zone cleared", news.zones_left
     else:
-        done = "Beat the clock" if news.event is Event.BEAT else "Sector solved"
+        done = "Beat the clock" if news.event is Event.BEAT else "Sector cleared"
         left = news.sectors_left
     return " · ".join(part for part in (done, found_text(news), f"{left} left") if part)
 
@@ -95,11 +96,21 @@ def charm_tools(vault: Vault) -> tuple[Tool, ...]:
     )
 
 
+def practice_tools(game: PracticeVault) -> tuple[Tool, ...]:
+    """Return the charms the vault's tutorial has given, as :func:`charm_tools` does a vault's."""
+    if game.over:
+        return ()
+    return tuple(
+        Tool(kind.value, SHORT_NAMES[kind], count, ready=count > 0, tip=TIPS[kind])
+        for kind, count in game.charms.items()
+    )
+
+
 def charms_text(vault: Vault) -> str:
     """Return what the charms do, and how the vault stands, for the charms' pop-up."""
     hoard = vault.hoard
     lines = [f"{CHARM_NAMES[kind]}: {TIPS[kind]}" for kind in CHARM_KINDS]
-    lines.append("Every sector solved gives a charm; a Guardian's or a rune's gives three.")
+    lines.append("Every sector cleared gives a charm; a Guardian's or a rune's gives three.")
     lines.append(f"Keys found: {len(hoard.keys)} of {len(hoard.layout.sealed)}.")
     if vault.here in hoard.warded:
         lines.append("A ward is raised in this zone.")

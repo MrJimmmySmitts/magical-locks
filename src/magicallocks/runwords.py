@@ -16,6 +16,7 @@ from magicallocks.runcharms import (
     Charm,
     Gift,
     Moment,
+    RunCharms,
     RunNews,
 )
 
@@ -68,7 +69,7 @@ def upgrades_offered(game: Run) -> Offer | None:
     return Offer(f"Level {level} · pick one", game.offered)
 
 
-def run_tools(game: Run) -> tuple[Tool, ...]:
+def run_tools(game: RunCharms) -> tuple[Tool, ...]:
     """Return the charms ``game`` carries, a button each: how many, and which can be used."""
     held, playing = game.pouch.held, game.phase is Phase.PLAYING
     return tuple(

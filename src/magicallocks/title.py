@@ -3,9 +3,9 @@
 arcadeshell shows it before the game, and again whenever the player leaves a lock
 (:attr:`~arcadeshell.app.App.menu`). **Carry on the vault** goes back to the Vault of
 the Ancients kept in the mode last played (it can't be pressed while there's none),
-**Play** opens the size last picked (the first time, a tour of the modes, then the lesson),
-**Tutorial** the lesson; **Locks** and **Relics**
-are pages to read (the locks opened and the fastest times, the relics found).
+**Play** has a menu of the modes (:mod:`magicallocks.modemenu`; the first time, it asks whether
+to be shown how), **Tutorials** one of a practice lock for each; **Locks** and **Relics** are
+pages to read (the locks opened and the fastest times, the relics found).
 On the desktop, **Tester form** opens the testers' questions in the browser
 (:mod:`magicallocks.testform`), **Settings** has the theme and full screen, and **Quit** closes
 the game; a phone has none of them (it can't open the form's file, follows its own light or
@@ -24,8 +24,8 @@ from menukit.reading import Reading
 from menukit.screen import Move, Push, Quit
 
 from magicallocks.drawing.menus import ArcaneLook
-from magicallocks.keeper import TUTORIAL
 from magicallocks.lock import Size
+from magicallocks.modemenu import CLASSIC, TUTORIALS, modes_menu, offered, tutorials_menu
 from magicallocks.modes import Mode, mode_of
 from magicallocks.replay import SettingsScreen, TitleMenu
 from magicallocks.spec import SPEC
@@ -43,6 +43,7 @@ LOCKS = "Locks"
 RELICS = "Relics"
 SETTINGS = "Settings"
 TESTER_FORM = "Tester form"
+NEW_HERE = "New to Magical Locks?"
 
 
 def title(keeper: Keeper, frame: Frame) -> Flow:
@@ -52,7 +53,7 @@ def title(keeper: Keeper, frame: Frame) -> Flow:
     items: tuple[Item, ...] = (
         Item(CARRY_ON, lambda: _carry_on(keeper, vault), enabled=vault is not None),
         Item("Play", lambda: _start(keeper)),
-        Item("Tutorial", lambda: _play(keeper, TUTORIAL)),
+        Item(TUTORIALS, lambda: Push(tutorials_menu(keeper))),
         Item(LOCKS, lambda: Push(Reading(LOCKS, record_lines(keeper.save)))),
         Item(RELICS, lambda: Push(Reading(RELICS, relic_lines(keeper.save.relics)))),
     )
@@ -85,8 +86,10 @@ def _carry_on(keeper: Keeper, variant: str | None) -> Move | None:
 
 
 def _start(keeper: Keeper) -> Move:
-    """Play, the tour of the modes first if this arcanist has never had it."""
-    return Quit(PLAY) if keeper.save.toured else _tour(keeper)
+    """Go to the modes; a new arcanist is asked first whether they'd like to be shown how."""
+    if keeper.save.toured:
+        return Push(modes_menu(keeper))
+    return Push(offered(keeper, CLASSIC, NEW_HERE))
 
 
 def _tour(keeper: Keeper) -> Move:
@@ -100,8 +103,3 @@ def _settings(keeper: Keeper) -> SettingsScreen:
 
 def _tester_form(keeper: Keeper) -> Move:
     return Push(Reading(TESTER_FORM, open_form(keeper.path.parent)))
-
-
-def _play(keeper: Keeper, variant: str) -> Move:
-    keeper.start = variant
-    return Quit(PLAY)

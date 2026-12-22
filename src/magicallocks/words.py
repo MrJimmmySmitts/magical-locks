@@ -90,7 +90,7 @@ def news_text(news: News) -> str:
     if isinstance(news, RunNews):
         return run_news_text(news)
     if not news.trap:
-        return f"Sector solved · {news.sectors_left} left"
+        return f"Sector cleared · {news.sectors_left} left"
     if news.lives is None:
         return "A trap went off · the lock resets"
     lives = "1 life" if news.lives == 1 else f"{news.lives} lives"

@@ -84,7 +84,7 @@ class VaultTests(unittest.TestCase):
         news = vault.news
         assert news is not None
         self.assertEqual((news.event, news.where), (Event.DOWSED, trap))
-        said = "The dowsing rod found a trap · it's sealed for good"
+        said = "The dowsing rod found a trap · it's marked for good"
         self.assertEqual(zone_news_text(news), said)
         self.assertEqual(use_charm(vault, Kind.DOWSE), NOT_USED[Kind.DOWSE], "none left")
 

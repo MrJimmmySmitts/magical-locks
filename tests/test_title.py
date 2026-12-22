@@ -13,10 +13,11 @@ from arcadeshell.app import PLAY, Frame
 from menukit.menu import Menu
 from menukit.options import OptionsScreen
 from menukit.reading import Reading
-from menukit.screen import Push, Quit
+from menukit.screen import Back, Push, Quit, Stage
 
 from magicallocks.keeper import Keeper
 from magicallocks.lock import Size
+from magicallocks.modemenu import ALONE, BACK, SHOW_ME, WAYS
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.relics import RELICS
@@ -27,7 +28,7 @@ from magicallocks.title import CARRY_ON, kept_vault, title
 from magicallocks.vaultwords import relic_lines
 from magicallocks.words import record_lines
 
-DESKTOP_ITEMS = [CARRY_ON, "Play", "Tutorial", "Locks", "Relics", "Tester form", "Settings",
+DESKTOP_ITEMS = [CARRY_ON, "Play", "Tutorials", "Locks", "Relics", "Tester form", "Settings",
                  "Quit"]  # fmt: skip
 OPENED = {"archive.standard": 1}  # (an archive opened: the vault is open)
 CHEST_ZEN = f"{Size.CHEST.key}.zen"
@@ -65,6 +66,84 @@ class TitleTests(unittest.TestCase):
     def press(self, menu: Menu, label: str) -> object:
         return next(item for item in menu.items if item.label == label).act()
 
+    def push(self, menu: Menu, label: str) -> Menu:
+        """Press ``label``, and return the menu it opens."""
+        move = self.press(menu, label)
+        assert isinstance(move, Push) and isinstance(move.screen, Menu)
+        return move.screen
+
+    def test_a_new_player_is_asked_once_whether_to_be_shown_how(self) -> None:
+        for answer, opens in ((SHOW_ME, "tutorial.standard"), (ALONE, "trinket.standard")):
+            with self.subTest(answer):
+                keeper = self.keeper(Save())
+                asked = self.push(self.menu(keeper, Window().frame()), "Play")
+                self.assertEqual([item.label for item in asked.items], [SHOW_ME, ALONE])
+                self.assertFalse(read(self.path).toured, "going back, they're asked again")
+                self.assertEqual(self.press(asked, answer), Quit(PLAY))
+                self.assertIsNone(keeper.tour())
+                self.assertEqual(keeper.variant(SPEC), opens)
+                kept = self.keeper()
+                modes = self.push(self.menu(kept, Window().frame()), "Play")
+                self.assertEqual([item.label for item in modes.items][-1], BACK)
+                self.assertEqual(self.press(modes, "Classic"), Quit(PLAY))
+                self.assertEqual(kept.variant(SPEC), "trinket.standard", "never forced on them")
+
+    def test_going_to_the_practice_lock_first_leaves_nothing_to_ask(self) -> None:
+        keeper = self.keeper()
+        menu = self.menu(keeper, Window().frame())
+        self.press(self.push(menu, "Tutorials"), "Classic")
+        self.assertEqual(len(self.push(menu, "Play").items), len(WAYS) + 1, "the modes, at once")
+
+    def test_each_modes_tutorial_is_offered_the_first_time_its_picked(self) -> None:
+        for name, lesson, real in (
+            ("The Vault", "vault-tutorial.standard", "ancients.standard"),
+            ("The Hourglass", "hourglass-tutorial.standard", "hourglass.standard"),
+        ):
+            for answer, opens in ((SHOW_ME, lesson), (ALONE, real)):
+                with self.subTest(name, answer=answer):
+                    keeper = self.keeper(Save(taught=True, toured=True))
+                    modes = self.push(self.menu(keeper, Window().frame()), "Play")
+                    asked = self.push(modes, name)
+                    self.assertEqual(asked.title, f"New to {name}?")
+                    self.assertEqual(self.press(asked, answer), Quit(PLAY))
+                    self.assertEqual(keeper.variant(SPEC), opens)
+                    kept = self.keeper()
+                    again = self.push(self.menu(kept, Window().frame()), "Play")
+                    self.assertEqual(self.press(again, name), Quit(PLAY), "not asked again")
+                    self.assertEqual(kept.variant(SPEC), real)
+                    self.assertEqual(read(self.path).size, real, "remembered")
+
+    def test_every_tutorial_can_be_taken_at_any_time(self) -> None:
+        keeper = self.keeper(Save(taught=True, toured=True))
+        tutorials = self.push(self.menu(keeper, Window().frame()), "Tutorials")
+        for way in WAYS:
+            self.assertEqual(self.press(tutorials, way.name), Quit(PLAY))
+            self.assertEqual(keeper.variant(SPEC), f"{way.lesson.key}.standard")
+        self.assertEqual(self.press(tutorials, BACK), Back())
+
+    def test_classic_opens_at_its_own_last_size_after_another_mode(self) -> None:
+        offered = ["classic", "vault", "hourglass"]
+        save = Save(size=CHEST_ZEN, classic=CHEST_ZEN, taught=True, toured=True, offered=offered)
+        keeper = self.keeper(save)
+        modes = self.push(self.menu(keeper, Window().frame()), "Play")
+        self.press(modes, "The Vault")
+        self.assertEqual(keeper.variant(SPEC), "ancients.zen", "the difficulty kept")
+        self.press(modes, "Classic")
+        self.assertEqual(keeper.variant(SPEC), CHEST_ZEN)
+
+    def test_the_modes_say_what_they_are_under_buttons_that_all_fit(self) -> None:
+        keeper = self.keeper(Save(taught=True, toured=True))
+        modes = self.push(self.menu(keeper, Window().frame()), "Play")
+        stage = Stage()
+        self.assertLess(modes.boxes(stage)[-1].y + modes.boxes(stage)[-1].height, stage.height)
+        said: list[str] = []
+        sketch = mock.MagicMock()
+        sketch.colours = DARK
+        sketch.text.side_effect = lambda _x, _y, words, **_look: said.append(words)
+        modes.draw(sketch, stage)
+        for way in WAYS:
+            self.assertIn(way.hint, said)
+
     def test_the_desktop_has_every_item_and_a_phone_no_form_settings_or_quit(self) -> None:
         keeper = self.keeper()
         menu = self.menu(keeper, Window().frame())
@@ -98,12 +177,14 @@ class TitleTests(unittest.TestCase):
         self.assertIsNone(kept_vault(keeper), "another mode's vault isn't this one")
 
     def test_play_opens_the_size_last_picked_and_tutorial_the_lesson_once(self) -> None:
-        keeper = self.keeper(Save(size=CHEST_ZEN, taught=True, toured=True))
+        keeper = self.keeper(
+            Save(size=CHEST_ZEN, classic=CHEST_ZEN, taught=True, toured=True, offered=["classic"])
+        )
         menu = self.menu(keeper, Window().frame())
-        self.assertEqual(self.press(menu, "Play"), Quit(PLAY))
+        self.assertEqual(self.press(self.push(menu, "Play"), "Classic"), Quit(PLAY))
         self.assertIsNone(keeper.tour(), "they've played before")
         self.assertEqual(keeper.variant(SPEC), CHEST_ZEN)
-        self.assertEqual(self.press(menu, "Tutorial"), Quit(PLAY))
+        self.assertEqual(self.press(self.push(menu, "Tutorials"), "Classic"), Quit(PLAY))
         self.assertEqual(keeper.variant(SPEC), "tutorial.standard")
         self.assertEqual(keeper.playing, "tutorial.standard")
         self.assertEqual(keeper.variant(SPEC), CHEST_ZEN, "only the once")

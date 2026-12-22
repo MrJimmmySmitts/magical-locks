@@ -95,7 +95,7 @@ class Find:
             Kind.SCRY: "a scrying stone",
             Kind.HEART: "a heart",
             Kind.DOWSE: "a dowsing rod",
-            Kind.KEY: "a key to a sealed zone",
+            Kind.KEY: "a key to a locked zone",
         }[self.kind]
 
 

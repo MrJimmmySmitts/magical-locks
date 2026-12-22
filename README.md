@@ -1,9 +1,9 @@
 # Magical Locks
 
-Dissipate a lock's arcane energies without setting off its traps. Each lock is a face of
-rune stones, some hiding a trap: touch a stone to dissipate its energy, and the number it
-shows is how many traps are round it. Seal the stones you're sure hide traps, and open
-the lock by dissipating every other stone, against the clock. Twelve sizes, from a
+Open a lock's stones without setting off its traps. Each lock is a face of
+rune stones, some hiding a trap: touch a stone to open it, and the number it
+shows is how many traps are round it. Mark the stones you're sure hide traps, and open
+every other stone, against the clock, to open the lock. Twelve sizes, from a
 six-by-six trinket to the archive (twelve thousand stones, solved a sector at a time):
 open ten of the smallest, in any mode, and the next one up opens; fewer as they grow, down to
 one of each of the biggest. Open from the start, beside
@@ -11,17 +11,17 @@ them, is the **Vault of the Ancients**, a long game of 331,776 stones in 81 wall
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Every sector solved gives a charm, and a special one three (a ward
 against a trap, a scrying stone that finds a trap in a sector, a heart for a life more, a
-dowsing rod that finds a trap the numbers already prove; a trap a charm finds is sealed
+dowsing rod that finds a trap the numbers already prove; a trap a charm finds is marked
 for good), used in one touch from the buttons under the lock. It hides
-keys to six sealed zones, and relics and lore pages for your collection. Every zone past
+keys to six locked zones, and relics and lore pages for your collection. Every zone past
 the middle has a guardian sector (more traps, and perhaps a relic) and two sectors marked with
 runes: Cross, Far-sight, or Timed (solve it within 90 seconds); the middle zone
 has a Cross and a Far-sight. (Veiled is resting for now: its sectors are plain.) Play in
 Standard (five lives: a trap resets what you haven't solved), Zen (no end of lives) or
 Hardcore (one trap and it stays shut). When a trap goes off and the lock resets, play
 stops, the clock too, on the mistake: the trap, every other trap (in a vault, the zone's)
-and any wrong seal, until your next click or tap. The rules are
-Minesweeper's, and no lock needs a guess: the first stone always opens a quiet patch,
+and any wrong mark, until your next click or tap. The rules are
+Minesweeper's, and no lock needs a guess: the first stone always opens a patch of them,
 and the traps are dealt so that reasoning alone opens the rest.
 
 Free, offline and private: no accounts, servers or tracking. For Windows, Linux and
@@ -49,22 +49,28 @@ are tuned.)
   or files app when asked).
 
 It opens on its title menu: **Carry on the vault** (the Vault of the Ancients you kept,
-in the mode you last played), **Play** (the size you last picked), **Tutorial**,
+in the mode you last played), **Play** (Classic, The Vault or The Hourglass, each where you left
+it), **Tutorials** (one for each),
 **Locks** (what you've opened, and your fastest times), **Relics** (what you've found),
 and on the computer **Tester form** (questions about the game, opened in your browser: save
 your answers and email them), **Settings** (the theme, full screen) and **Quit**. Esc or the Menu
 button goes back to it from a lock.
 
-New to it? The first time you press Play, a short tour under a spotlight shows Classic, The
-Vault, The Hourglass and the difficulties on sample locks (**Skip tour**, or Esc, leaves it).
-Then it starts at the **Tutorial**, first in the
-list of sizes: a lock of its own, shown a step at a time under a spotlight (a card says
-what each step teaches, and waits for you to do it on the lit stone), then yours to
-finish. It counts toward nothing and never ends in a loss.
+New to it? The first time you press Play it asks: **Show me how** opens a practice lock,
+**I'll work it out** the smallest real one. The Vault and The Hourglass each ask the same the
+first time you pick them: The Vault's practice lock has two small zones and charms to try, The
+Hourglass's four small sectors, falling sand and an upgrade to pick. Nobody has to take a
+tutorial, and they're always there: **Tutorials** on the title menu, and first in each mode's list.
 
-The computer and the phone play the same way. The first click (or tap) dissipates; after
-that, click a stone to seal it (either button) and hold the click (or press and hold) to
-dissipate it, and click a number to clear round it once it has as many seals. On the
+A practice lock is played freely: a card says what each move did and why. Classic's
+lights a move to try until you've marked a trap and opened the rest round a number.
+After that, **Show me a move** lights the next one the numbers prove. On the computer, rest the
+pointer on a stone there or in the trinket for what it is and what a click does; in the vault,
+on a marked sector or a covered zone. A practice lock counts toward nothing and never ends in a loss.
+
+The computer and the phone play the same way. The first click (or tap) opens a stone; after
+that, click a stone to mark it as a trap (either button) and hold the click (or press and hold)
+to open it, and click a number to open the rest round it once it has as many marks. On the
 computer, double-click a finished lock (or press Enter) to play again; Space pauses; Esc
 goes back to the title menu. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you can drag
 past its edge until the edge is in the middle of the screen, and a gold rim shows where
@@ -106,7 +112,11 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `setting`, `solver` | Dealing the traps round the first touch (and what's known, after a reset) so no guess is needed, and the reasoner that checks it |
 | `sectors` | The big locks' sectors, solved one at a time |
 | `vault` | The Vault of the Ancients: zones walled apart, dealt one at a time, uncovered as they're cleared, each with its own lives |
-| `guided`, `tutorial`, `lessons` | A lesson: a set board played a step at a time, then finished alone; the tutorial's board and steps; the lessons listed before the sizes |
+| `guided`, `lessons` | A lesson: a small lock played freely, each move explained; the lessons listed before the sizes |
+| `walled`, `vaultlesson`, `runlesson`, `coachmodes` | The tutorials of The Vault and The Hourglass: a lesson walled into parts, what each mode adds to it, and what they say |
+| `modemenu` | The menu of modes after Play, the tutorials' menu, and offering a mode's tutorial the first time |
+| `reasoning`, `coach` | What the numbers in sight prove, a step at a time; what a lesson says of each move, and the move it shows |
+| `tips` | The tooltips: what the stone, sector or zone under the pointer is |
 | `arcanist`, `levels` | Who's at the lock (the locks they've opened, where their vaults are kept), the clears that open each size, and `make_lock()` |
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (keys to sealed zones, relics) and where; the charms its sectors pay, and what's found and carried; the relics and lore pages |
 | `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
@@ -122,15 +132,15 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `vaultuse` | Using a charm and abandoning a vault, the rules every Charms and Abandon vault button follows (the game's or an app's) |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes: a purple-black dark lit by deep arcane purple, a plain light; which one a lock is drawn in inside another app |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `jewels` (the jewellery box), `done` (what's finished with, faded), `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight and card), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `jewels` (the jewellery box), `done` (what's finished with, faded), `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight, card and button), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
 | `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
-| `modestour`, `replay` | The tour of the modes before the first game (arcadeshell's spotlight, on sample locks); the hidden button that replays it, for testing |
+| `modestour`, `replay` | The tour of the modes (arcadeshell's spotlight, on sample locks), for an app that holds the game; the hidden button that shows it here, for testing |
 | `testform`, `tester-form.html` | The tester form, one offline page (its questions are the `SECTIONS` list in its script), and opening it in the browser with the version and system filled in |
 | `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
-| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`), for any game page, and `smoke` (the built game's check of itself) |
+| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`), for any game page, `tips` (the tooltips over the stones and figures) and `smoke` (the built game's check of itself) |
 | `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game screen |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),

@@ -126,7 +126,8 @@ class FindingTests(unittest.TestCase):
         key = Find(Kind.KEY, opens=(0, 0))
         news = ZoneNews((0, 0), False, 4, 5, found=key, charms=(Kind.WARD,))
         self.assertEqual(
-            zone_news_text(news), "Sector solved · found a key to a sealed zone, +1 charm · 4 left"
+            zone_news_text(news),
+            "Sector cleared · found a key to a locked zone, +1 charm · 4 left",
         )
         relic = Find(Kind.RELIC, relic="relic-03")
         news = ZoneNews((0, 0), False, 4, 5, found=relic, charms=CHARMS[:3])
@@ -153,7 +154,7 @@ class FindingTests(unittest.TestCase):
         key = next(s for s, f in vault.hoard.layout.finds.items() if f.opens == sealed)
         vault.hoard.find(key)
         self.assertFalse(vault.is_covered(sealed))
-        self.assertEqual(Find(Kind.KEY, opens=sealed).name, "a key to a sealed zone")
+        self.assertEqual(Find(Kind.KEY, opens=sealed).name, "a key to a locked zone")
 
 
 class CharmTests(unittest.TestCase):
@@ -201,7 +202,7 @@ class CharmTests(unittest.TestCase):
         self.assertEqual((vault.hoard.charms[Kind.SCRY], vault.hoard.scrying), (0, False))
         news = vault.news
         assert isinstance(news, ZoneNews)
-        self.assertEqual(zone_news_text(news), "Scried · a trap is found and sealed for good")
+        self.assertEqual(zone_news_text(news), "A trap is found · it's marked for good")
 
     def test_scrying_finds_a_trap_not_sealed_yet_and_keeps_the_stone_if_none(self) -> None:
         vault = touched()

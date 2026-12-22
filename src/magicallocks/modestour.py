@@ -1,7 +1,8 @@
 """The tour of the modes: a spotlight on each way to play, on a sample of it (no toolkit).
 
-It's taken the first time Play is pressed, before the first lock (then the Tutorial lock
-teaches the moves), and again when asked for (:mod:`magicallocks.replay`). arcadeshell runs
+An app holding the game takes it before the first lock; the game on its own asks a new
+player how they'd like to begin instead (:mod:`magicallocks.title`), and takes the tour only
+when asked for (:mod:`magicallocks.replay`). arcadeshell runs
 it (:mod:`arcadeshell.tour`): :func:`modes_tour` gives the stops, what each says, and a lock
 of its kind partly opened, so there's something to see. The samples are nobody's: none is
 kept, and none pays anything.
@@ -52,16 +53,21 @@ DIFFICULTY = Stop(
 )
 
 
-def modes_tour(*, lesson_next: bool = False) -> GameTour:
-    """Return the tour; its last stop says so if the tutorial lock is next."""
+def modes_tour(*, lesson_next: bool = False, listed: bool = True) -> GameTour:
+    """Return the tour; its last stop says so if the tutorial lock is next.
+
+    Without the modes ``listed`` by the play (:mod:`magicallocks.modemenu` has them), it
+    begins at the first of them.
+    """
     last = DIFFICULTY
     if lesson_next:
         last = Stop(last.key, last.title, last.text + LESSON_NEXT)
     standard = Mode.STANDARD.key
     classic = join_variant(Size.TRINKET.key, standard)
+    picking = (GameStop(PICKING, Part.GROUPS, classic, part_opened),) if listed else ()
     return GameTour(
         (
-            GameStop(PICKING, Part.GROUPS, classic, part_opened),
+            *picking,
             GameStop(CLASSIC, Part.PLAY, classic, part_opened),
             GameStop(VAULT, Part.PLAY, join_variant(Size.ANCIENTS.key, standard), sector_opened),
             GameStop(RUN, Part.PLAY, join_variant(HOURGLASS.key, standard), sector_opened),

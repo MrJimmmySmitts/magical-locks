@@ -7,8 +7,8 @@ noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
 ``tell`` (the screen's status bar, or a message on the phone). It keeps the settings
 too (:mod:`magicallocks.settings`), and what the title menu asked for: the next game's
-size (:attr:`Keeper.start`), whether the tour of the modes comes first (:attr:`Keeper.touring`)
-and where it was shown (:attr:`Keeper.frame`).
+size (:attr:`Keeper.start`, :meth:`Keeper.begin`), whether the tour of the modes comes
+first (:attr:`Keeper.touring`) and where it was shown (:attr:`Keeper.frame`).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from magicallocks.modes import Mode
 from magicallocks.modestour import modes_tour
 from magicallocks.practice import is_practice, practice_text
 from magicallocks.progress import Progress
-from magicallocks.save import load, store
+from magicallocks.save import CLASSIC, load, store
 from magicallocks.settings import FULL_SCREEN, LIGHT_THEME, SHEET, THEME, settings_path
 from magicallocks.vaultkeep import VaultFiles
 from magicallocks.words import finished_text
@@ -111,7 +111,22 @@ class Keeper:
         self.save.toured = True
         store(self.path, self.save)
         self.start = TUTORIAL  # (what the end of the tour puts in place of its samples)
-        return modes_tour(lesson_next=True)
+        return modes_tour(lesson_next=True, listed=False)
+
+    def knows(self, mode: str) -> bool:
+        """Return whether the tutorial of ``mode`` (a group's key) has been offered."""
+        return mode in self.save.offered
+
+    def begin(self, variant: str, mode: str) -> None:
+        """Start the next game at ``variant``: they've said how to begin ``mode``.
+
+        They aren't asked again about it, and no tutorial is put before them unasked.
+        """
+        self.save.taught = self.save.toured = True
+        if not self.knows(mode):
+            self.save.offered.append(mode)
+        store(self.path, self.save)
+        self.start = variant
 
     @property
     def progress(self) -> Progress:
@@ -145,6 +160,8 @@ class Keeper:
         self.save.taught = True
         if lesson_of(variant) is None:
             self.save.size = variant
+            if variant in CLASSIC:
+                self.save.classic = variant
         store(self.path, self.save)
         self.playing = variant
         self.picking(variant)

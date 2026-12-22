@@ -61,7 +61,7 @@ TELLS = {
     Rule.CROSS: "Cross · numbers count only the four stones straight beside them",
     Rule.VEILED: "Veiled · a stone with a dot shows no number; read it from the numbers round",
     Rule.FAR: "Far-sight · numbers count every stone within two steps",
-    Rule.TIMED: f"Timed · solve it within {TIMED_SECONDS} seconds of opening it, for a charm",
+    Rule.TIMED: f"Timed · clear it within {TIMED_SECONDS} seconds of opening it, for a charm",
 }
 """What each rule says, when its sector is first touched."""
 

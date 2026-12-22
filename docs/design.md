@@ -53,10 +53,12 @@ As in the original:
 
 ## Modes and difficulties
 
-What to play is picked first, from the **Mode** list: **Classic** (the tutorial and the
-twelve sizes, picked from a list only Classic shows) or **The Vault** (the Vault of the
-Ancients), or [The Hourglass](#the-hourglass-a-run-against-the-clock), which has no
-difficulties. Going to another mode and back finds the size left there; before one's been played,
+What to play is picked first: **Classic** (the twelve sizes, picked from a list only Classic
+shows), **The Vault** (the Vault of the Ancients) or [The
+Hourglass](#the-hourglass-a-run-against-the-clock), which has no difficulties. On its own, the game
+picks it on a menu after Play, a line under each saying what it is (`modemenu`; from 0.15); an app
+that holds the game has a list by the play instead. Each mode's list begins with its tutorial.
+Going to another mode and back finds the size left there; before one's been played,
 Classic opens at the trinket. How a lock forgives is its **Difficulty**, a list too, Standard
 unless another's picked (`Mode` in the code, from before the lists):
 
@@ -130,43 +132,73 @@ is open from the start too: a long game, not a harder lock.
 
 While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
 
+## The words
+
+If the game needs a glossary, its theme has taken over its play. So **what a player does is in
+plain words**: *open* a stone, *mark* a trap, *touch* a number to open the rest round it. The
+theme keeps the names of places, things and people (the vault, the charms, the arcanist),
+each of which says what it does where it's met. Until 0.15 a stone was *charged*, was
+*dissipated*, opened a *quiet* patch, and was *sealed*. The code keeps those names, and so does the
+rest of this document: they're what its rules are written in.
+
 ## The tutorial
 
-Pick a lesson from the sizes (it's first, and the first time the game opens it starts
-there) and a lock of its own opens: always the same board, laid so each move comes up
-in turn. Each **step** lights a few stones, dims the rest, and puts a card under the
-lock saying what they show and what to do: dissipate the first stone (press and hold),
-read a 1, seal the one charged stone a 1 touches (tap), then clear round a 1 whose trap
-is sealed (tap the number). A step that only tells goes on at any touch; one that asks
-for a move waits for that move on the lit stone and ignores every other touch, its last
-line turning amber once one goes astray. Then the lock is the player's to finish; a
-trap that goes off is sealed for them, and the card says so, so a lesson never ends in a
-loss. It keeps no record and opens no size.
+The first tester (December 2026) found the guided steps hard to follow, worked the words out
+from context, and asked to play while small pop-ups said what each choice did. So the
+tutorial is a **practice lock**, one for each mode, played freely from the first touch.
+Classic's is 8 by 8 with nine traps.
 
-The spotlight is drawn with the lock, in its units: stones out of the light are drawn
-in the palette faded toward the screen's (so they can still be read), and the lit ones
-are ringed in gold, glowing in the dark theme. The card sits in room the lesson's lock
-keeps under its stones, inside the rim, so it's the same on the desktop and the phone
-and moves and zooms with the lock. A lesson is a `Lesson` (its board, traps and steps)
-played by a `GuidedLock`; the tutorial's board was dealt by `set_traps` from its first
-stone, so the rest needs no guess, and a test plays every step as it asks and checks
-that reasoning alone opens what's left.
+- **Each move is explained** on a card under the stones: what it did, and why. A mark is
+  proved (by this number), a guess, or on a safe stone; a touch that does nothing says why.
+- **A move to try** is lit until the player has marked a proven trap and opened the rest
+  round a number, once each. They may do anything else instead. After that, **Show me a move** lights
+  one when asked. The stones to touch glow gold, and the numbers that prove it are ringed.
+- **Tooltips, not a glossary** (`tips`): on the computer, the stones of the practice lock and
+  the trinket say what they are and what a click does; a vault's marked sectors and covered
+  zones do on any vault, and so do the figures over the play. They tell only what's in sight.
+  Bigger locks' plain stones have none (they'd cover the stones being read), nor has a run.
+- **It can't be lost.** A trap that goes off is marked, and the number that showed it is lit.
+  It keeps no record and opens no size.
 
-The save notes whether the tutorial has been offered (`taught`); a save from before it
-counts as taught if any lock was played. Picking anything from the list marks it.
+What's said comes from the lock itself (`reasoning`: one number, then two at a time), never from
+the traps the player can't see, except that a wrong mark which has just set off a trap is
+lit. Its traps are dealt on the first touch, again and again until those proofs alone open the
+lock and the first teach marking, then opening round a number: so there's always a move to show, which the tests
+check over many deals and random play. The words are all in `coach`.
+
+**It's optional.** A new player's first Play asks: Show me how, or I'll work it out (the
+trinket). The answer is kept (`toured` and `taught` in the save) and never asked again.
+The Vault's and The Hourglass's are offered the same way, the first time each is picked (`offered`
+in the save).
+
+**The Vault's and The Hourglass's** (`walled`, `vaultlesson`, `runlesson`) are 10 by 10 in four
+sectors of 5 by 5, so a phone shows every stone big enough to touch. They explain each touch as
+Classic's does, but light a move only when asked, and say what's particular to the mode as it
+first happens (`coachmodes`):
+
+- **The Vault**: two zones, the lower covered until the upper is clear, each with three lives of its
+  own. The first sector gives a dowsing rod, the second a ward, the third a heart: in that order, so
+  each can be tried at once.
+- **The Hourglass**: four sectors from a corner, each saying how many traps it holds. Clearing
+  one turns back sand and gives a charm, and the second offers an upgrade (more sand, a life, or a
+  trap found). The sand waits ten seconds whenever there's something new to read.
+
+Neither ends in a loss: the last life, or the last of the sand, is given back, and the card says
+what it would have meant. They're small versions of the modes' rules, not the modes themselves:
+a trap in The Vault's costs a life but doesn't deal the zone again, which the card says.
 
 ## The tour of the modes
 
-The first Play opens on a tour: the mode list, Classic, The Vault, The Hourglass and the
-difficulty list, each lit in turn with a card beside it. What's on the page is a sample,
+A spotlight on the mode list, Classic, The Vault, The Hourglass and the difficulty list in
+turn, with a card beside each. It opened the first Play until 0.15; now it's for an app that
+holds the game (Number Go Up). What's on the page is a sample,
 partly solved and standing still: it's never kept or recorded, and when the tour ends (or is
-skipped) the tutorial takes its place, when it's replayed too. The tour is
+skipped) the tutorial takes its place. The tour is
 arcadeshell's; its words and samples are `modestour`'s. On a phone, which can't say where a
 part is on the screen, everything but the lit part fades instead.
 
-The save notes that it's been shown (`toured`); a save from before it counts as toured if
-the tutorial was offered or any lock was played. To test it again, press T in the settings
-(on a phone, tap the title five times) and **Replay modes tour** shows.
+To see it in the game itself, press T in the settings (on a phone, tap the title five times)
+and **Replay modes tour** shows.
 
 ## Sectors
 
@@ -371,8 +403,9 @@ or Menu goes back to it from a lock:
 
 - **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
   can't be pressed while there's none (or it isn't open yet).
-- **Play**: the size last picked (at first, the tour of the modes, then the tutorial).
-- **Tutorial**: the lesson, whatever was picked before; it isn't remembered.
+- **Play**: the menu of modes; each opens where it was left (at first, it asks whether to be
+  shown how instead).
+- **Tutorials**: a practice lock for each mode (they aren't remembered as the size picked).
 - **Locks** and **Relics**: pages to read, the locks opened and the fastest times, and
   the relics and lore pages found.
 - **Tester form** (the computer's): opens the testers' questions (how it looks and plays,
@@ -561,7 +594,8 @@ out whether it's fun; then upgrades and charms (done); then the unlocks (done); 
 
 ## The save
 
-`save.json`: the arcanist's experience, the size and mode last picked, and for each
+`save.json`: the arcanist's experience, the size and mode last picked, the one last picked in
+Classic (`classic`), and for each
 size in each mode the locks played and opened and the records: its top 10 of the
 fastest openings, each with its time (to the millisecond) and the day (a recordkit
 `RecordBook` under `records`). An older save reads as Hardcore's, and one from before

@@ -23,3 +23,4 @@ _.content  # unused attribute (src\magicallocks\phone\glassbar.py): Flet shows a
 _.mousePressEvent  # unused method (src\magicallocks\desktop\jewelbox.py): Qt calls it
 _.paintEvent  # unused method (src\magicallocks\desktop\jewelbox.py): Qt calls it
 _.disabled  # unused attribute (src\magicallocks\phone\jewelbox.py): Flet greys the button
+_.eventFilter  # unused method (src\magicallocks\desktop\tips.py): Qt calls it
