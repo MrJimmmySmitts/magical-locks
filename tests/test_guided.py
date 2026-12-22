@@ -1,40 +1,69 @@
-"""Tests for the lessons: the guided lock, the tutorial played through, and its drawing."""
+"""Tests for the practice lock: played freely, each move explained, and its drawing."""
 
 from __future__ import annotations
 
+import random
 import unittest
 from typing import Any
 
-from arcadekit.core import Phase
+from arcadekit.core import Phase, replay
 
+from magicallocks import coach
 from magicallocks.drawing.guided import CARD_LINES, card_lines, dimmed, draw
 from magicallocks.drawing.lock import GAP, charged
-from magicallocks.guided import CARD, TRAP_SEALED, Act, GuidedLock, Lesson
-from magicallocks.lessons import LESSONS, lesson_of
+from magicallocks.guided import CARD, SHOW, GuidedLock, Skill
+from magicallocks.lessons import TUTORIAL, lesson_of
 from magicallocks.levels import make_lock
 from magicallocks.lock import Cell, Lock
 from magicallocks.palette import DARK, LIGHT
-from magicallocks.solver import Reasoner
 from magicallocks.spec import SPEC
-from magicallocks.tutorial import FIRST, TRAP, TUTORIAL
 
-OFF = (99, 99)  # a touch on no stone of the lock (the card, say)
+FIRST = (3, 3)
 
 
-def touch(game: GuidedLock, cell: Cell, act: Act) -> None:
-    """Touch ``cell`` as ``act`` needs: a hold (the first button) or a tap (the second)."""
-    game.point(cell[0] + 0.5, cell[1] + 0.5, alt=act is not Act.DISSIPATE)
+def show(game: GuidedLock) -> None:
+    """Press Show me a move."""
+    game.point(SHOW.x + 0.2, game.size.rows + SHOW.y + 0.2)
+
+
+def hold(game: GuidedLock, cell: Cell) -> None:
+    """Press and hold ``cell``."""
+    game.point(cell[0] + 0.5, cell[1] + 0.5)
+
+
+def tap(game: GuidedLock, cell: Cell) -> None:
+    """Tap ``cell``."""
+    game.point(cell[0] + 0.5, cell[1] + 0.5, alt=True)
+
+
+def begun(seed: int = 4) -> GuidedLock:
+    """Return a practice lock with its first stone opened."""
+    game = GuidedLock(seed, TUTORIAL)
+    hold(game, FIRST)
+    return game
 
 
 def follow(game: GuidedLock) -> None:
-    """Do every step as it asks, up to finishing alone."""
-    while (step := game.teaching) is not None:
-        touch(game, step.at or OFF, step.act)
+    """Make the move being shown, whichever it is."""
+    advice = game.advice
+    assert advice is not None and advice.light, game.said
+    light = advice.light
+    if "to mark" in advice.words or "take it off" in advice.words:
+        tap(game, min(light))
+    elif "to open the rest" in advice.words:
+        tap(game, min(advice.numbers))
+    else:
+        hold(game, min(light))
 
 
-def number(cell: Cell, columns: int) -> int:
-    """Return ``cell``'s number, as the reasoner counts stones."""
-    return cell[0] + cell[1] * columns
+def position(traps: set[Cell], opened: set[Cell], seals: set[Cell] | None = None) -> GuidedLock:
+    """Return a practice lock set by hand."""
+    game = GuidedLock(1, TUTORIAL)
+    game.traps, game.to_deal = frozenset(traps), 0
+    game.start()
+    game.dissipated |= opened
+    game.seals |= seals or set()
+    return game
 
 
 class RecorderSketch:
@@ -60,111 +89,165 @@ class RecorderSketch:
         return [args[2] for kind, args, _ in self.marks if kind == "text"]
 
 
-class TutorialTests(unittest.TestCase):
-    def test_each_step_asks_for_a_move_that_works_where_it_asks(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        for step in TUTORIAL.steps:
-            self.assertIs(game.teaching, step)
-            if step.act is Act.DISSIPATE:
-                self.assertEqual(game.energy(step.at or OFF), 0, "a quiet stone: a patch opens")
-            if step.act is Act.SEAL:
-                self.assertIn(step.at, TUTORIAL.trap_cells, "sealing a real trap")
-            if step.act is Act.CHORD:
-                at = step.at or OFF
-                around = [n for n in game.neighbours(at) if n not in game.dissipated]
-                sealed = [n for n in around if n in game.seals]
-                self.assertEqual(len(sealed), game.energy(at), "its traps all sealed")
-                self.assertGreater(len(around), len(sealed), "and stones to clear")
-            if step.at is not None:
-                self.assertIn(step.at, step.spot, "what it asks for is lit")
-            before = len(game.dissipated) + len(game.seals)
-            touch(game, step.at or OFF, step.act)
-            if step.act is not Act.LOOK:
-                self.assertGreater(len(game.dissipated) + len(game.seals), before, step.words)
-        self.assertIsNone(game.teaching, "the player finishes alone")
-        self.assertFalse(game.over)
+class PlayedThroughTests(unittest.TestCase):
+    def test_the_moves_shown_open_any_deal_without_a_trap_going_off(self) -> None:
+        for seed in range(25):
+            with self.subTest(seed=seed):
+                game = GuidedLock(seed, TUTORIAL)
+                hold(game, (seed % 8, seed // 4))
+                for _ in range(200):
+                    if game.over:
+                        break
+                    show(game)
+                    advice = game.advice
+                    assert advice is not None
+                    if "to mark" in advice.words:
+                        self.assertLessEqual(advice.light, game.traps, "traps, every one")
+                    else:
+                        self.assertFalse(advice.light & game.traps, "safe, every one")
+                    follow(game)
+                self.assertTrue(game.won)
+                self.assertEqual(game.seals, set(game.traps))
+                self.assertEqual((game.said, game.advice), (TUTORIAL.done, None))
 
-    def test_the_rest_opens_by_reasoning_alone(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        follow(game)
-        columns = TUTORIAL.columns
-        reasoner = Reasoner(
-            columns, TUTORIAL.rows, [number(cell, columns) for cell in TUTORIAL.trap_cells],
-            number(FIRST, columns), [number(cell, columns) for cell in game.dissipated],
-            [number(cell, columns) for cell in game.seals],
-        )  # fmt: skip
-        self.assertTrue(reasoner.solve(), "no guess is needed")
+    def test_however_its_played_theres_a_move_to_show_and_the_card_holds_it(self) -> None:
+        for seed in range(40):
+            chance = random.Random(seed)
+            game = GuidedLock(seed, TUTORIAL)
+            for _ in range(150):
+                if game.over:
+                    break
+                if chance.random() < 0.2:
+                    show(game)
+                    self.assertIsNotNone(game.advice, seed)
+                else:
+                    game.point(
+                        chance.uniform(0, 8), chance.uniform(0, 8), alt=chance.random() < 0.5
+                    )
+                lines = card_lines(game.said, 8)
+                if game.advice is not None:
+                    lines += card_lines(game.advice.words, 8)
+                self.assertLessEqual(len(lines), CARD_LINES, lines)
+            for _ in range(100):
+                if not game.over:
+                    show(game)
+                    follow(game)
+            self.assertTrue(game.won, "it's never lost, or past helping")
 
-    def test_the_board_is_its_own_with_room_for_the_card(self) -> None:
+    def test_a_replay_is_the_same(self) -> None:
+        game = begun()
+        for _ in range(4):
+            show(game)
+            follow(game)
+        again = replay(lambda seed: GuidedLock(seed, TUTORIAL), 4, game.inputs, game.ticks)
+        self.assertEqual(again.look(), game.look())
+
+
+class FirstMovesTests(unittest.TestCase):
+    def test_it_waits_for_any_first_stone_and_its_button_works_before_then(self) -> None:
         game = GuidedLock(1, TUTORIAL)
         self.assertEqual((game.width, game.height), (8.0, 8.0 + CARD))
-        self.assertEqual(game.traps, TUTORIAL.trap_cells, "the same, whatever the seed")
-        self.assertTrue(game.armed)
-        self.assertEqual(GuidedLock(7, TUTORIAL).traps, game.traps)
-
-
-class GuidedLockTests(unittest.TestCase):
-    def test_a_look_goes_on_at_any_touch_and_an_act_only_at_its_own(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        self.assertEqual(game.card, (TUTORIAL.steps[0].words, Act.LOOK.hint))
-        game.point(4.0, 11.0)  # (on the card)
-        self.assertIs(game.teaching, TUTORIAL.steps[1])
-        touch(game, (5, 5), Act.DISSIPATE)  # the wrong stone
-        touch(game, FIRST, Act.SEAL)  # the right stone, the wrong move
-        self.assertEqual((game.dissipated, game.seals, game.missed), (set(), set(), 2))
-        self.assertIs(game.teaching, TUTORIAL.steps[1], "still waiting")
-        touch(game, FIRST, Act.DISSIPATE)
-        self.assertIn(FIRST, game.dissipated)
-        self.assertEqual(game.missed, 0, "a new step")
-
-    def test_its_clock_starts_at_the_first_move(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        game.point(4.0, 11.0)
+        self.assertEqual(game.said, coach.WELCOME)
+        show(game)
+        game.point(4.0, 14.9)  # (the card, off its button)
+        assert game.advice is not None
+        self.assertEqual(game.advice.words, coach.BEGIN)
         self.assertIs(game.phase, Phase.READY)
-        touch(game, FIRST, Act.DISSIPATE)
+        hold(game, FIRST)
         self.assertIs(game.phase, Phase.PLAYING)
+        self.assertEqual(game.said, coach.FIRST_OPENED)
 
-    def test_finishing_alone_a_trap_is_sealed_and_play_goes_on(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
+    def test_sealing_then_clearing_are_shown_until_each_is_done(self) -> None:
+        game = begun()
+        assert game.advice is not None
+        self.assertIn("to mark", game.advice.words)
         follow(game)
-        self.assertEqual(game.card, (TUTORIAL.finish, ""))
-        trap = min(TUTORIAL.trap_cells - game.seals)
-        touch(game, trap, Act.DISSIPATE)
-        self.assertFalse(game.over, "a lesson never ends in a loss")
-        self.assertIn(trap, game.seals)
-        self.assertEqual(game.card, (TRAP_SEALED, ""))
-        safe = next(cell for cell in game.cells() if cell not in game.dissipated | game.traps)
-        touch(game, safe, Act.DISSIPATE)
-        self.assertEqual(game.card[0], TUTORIAL.finish, "said once")
+        self.assertEqual(game.learnt, {Skill.SEAL})
+        self.assertIn("Marked as a trap. ", game.said)
+        for _ in range(20):
+            if Skill.CLEAR in game.learnt:
+                break
+            follow(game)
+        self.assertIn("opened the rest", game.said)
+        assert game.advice is not None
+        self.assertEqual(game.advice.words, coach.ON_YOUR_OWN)
+        tap(game, min(game.dissipated))
+        self.assertIsNone(game.advice, "said once; now a move is shown only when asked for")
+        show(game)
+        self.assertIsNotNone(game.advice)
 
-    def test_opening_it_says_so(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        follow(game)
-        for cell in list(game.cells()):
-            if cell not in TUTORIAL.trap_cells:
-                touch(game, cell, Act.DISSIPATE)
+
+class ExplainedTests(unittest.TestCase):
+    """A 1 in the corner by its trap; other numbers as each test needs."""
+
+    def test_a_seal_is_right_wrong_or_a_guess(self) -> None:
+        opened = {(0, 0), (0, 1), (1, 1)}  # (their one unopened stone in common: the trap)
+        game = position({(1, 0), (6, 6)}, opened)
+        tap(game, (1, 0))
+        self.assertIn("This 1 touches only 1 unopened stone, so it's a trap.", game.said)
+        tap(game, (1, 0))
+        self.assertEqual(game.said, coach.MARK_OFF)
+        tap(game, (7, 7))
+        self.assertEqual(game.said, coach.UNPROVEN_MARK)
+        tap(game, (2, 0))
+        self.assertIn("That stone is safe. The trap round this 1 is found", game.said)
+
+    def test_a_trap_is_sealed_and_the_number_that_showed_it_lit(self) -> None:
+        game = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)})
+        hold(game, (1, 0))
+        self.assertEqual(game.said, coach.TRAP)
+        self.assertIn((1, 0), game.seals)
+        assert game.advice is not None
+        self.assertEqual((game.advice.light, game.advice.numbers), ({(1, 0)}, {(0, 0)}))
+        hold(game, (6, 6))
+        self.assertEqual(game.said, coach.TRAP, "no number showed that one")
+        self.assertFalse(game.over)
+
+    def test_a_trap_that_went_off_keeps_its_seal(self) -> None:
+        game = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)})
+        hold(game, (1, 0))
+        for touch in (tap, hold):
+            touch(game, (1, 0))
+            self.assertIn((1, 0), game.seals)
+            self.assertEqual(game.said, coach.SHOWN)
+
+    def test_a_wrong_seal_that_sets_a_trap_off_is_lit(self) -> None:
+        game = position({(1, 0), (6, 6)}, {(1, 1)}, {(2, 2)})
+        tap(game, (1, 1))
+        self.assertEqual(game.said, coach.WRONG_CLEAR)
+        assert game.advice is not None
+        self.assertEqual(game.advice.light, {(2, 2)})
+
+    def test_touches_that_do_nothing_say_why(self) -> None:
+        game = position({(1, 0), (0, 1), (6, 6)}, {(0, 0)}, {(1, 0)})
+        tap(game, (0, 0))
+        self.assertEqual(game.said, coach.too_few_text(2, 1))
+        hold(game, (1, 0))
+        self.assertEqual(game.said, coach.MARKED_HELD)
+        self.assertNotIn((1, 0), game.dissipated)
+        done = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)}, {(1, 0)})
+        tap(done, (0, 0))
+        self.assertEqual(done.said, coach.ALL_DONE)
+
+    def test_a_lucky_stone_is_told_from_one_a_number_proved(self) -> None:
+        game = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)})
+        hold(game, (2, 1))
+        self.assertEqual(game.said, "Safe: 1 trap touches it.")
+        hold(game, (7, 7))
+        self.assertIn("Lucky", game.said)
+
+    def test_two_numbers_together_are_explained(self) -> None:
+        wall = {(x, 1) for x in range(8)}  # numbers under a row of unopened stones
+        below = {(x, y) for x in range(8) for y in range(2, 8)}
+        game = position({(1, 0)}, wall | below)  # 1 1 1 0...: the first two share their trap
+        show(game)
+        for _ in range(12):
+            if game.over:
+                break
+            self.assertIsNotNone(game.advice)
+            follow(game)
+            show(game)
         self.assertTrue(game.won)
-        self.assertEqual(game.card, (TUTORIAL.done, ""))
-
-    def test_the_last_safe_stone_set_off_by_a_wrong_seal_still_opens_it(self) -> None:
-        lesson = Lesson("tiny", "Tiny", 2, 1, frozenset({(1, 0)}), (), "Go on", "Open")
-        game = GuidedLock(1, lesson)
-        game.dissipated.add((0, 0))
-        touch(game, (1, 0), Act.DISSIPATE)
-        self.assertTrue(game.won, "every safe stone is out: it's open")
-
-    def test_finishing_alone_a_seal_comes_off_with_another_tap(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        follow(game)
-        touch(game, TRAP, Act.SEAL)
-        self.assertNotIn(TRAP, game.seals)
-
-    def test_what_it_looks_like_changes_with_its_step(self) -> None:
-        assert SPEC.look is not None
-        game = GuidedLock(1, TUTORIAL)
-        before = SPEC.look(game)  # (as the screens ask: the phone redraws only when it changes)
-        game.point(4.0, 11.0)
-        self.assertNotEqual(SPEC.look(game), before)
 
 
 class ListedTests(unittest.TestCase):
@@ -179,24 +262,24 @@ class ListedTests(unittest.TestCase):
 
 
 class DrawingTests(unittest.TestCase):
-    def test_every_card_fits(self) -> None:
-        for lesson in LESSONS.values():
-            said = [step.words for step in lesson.steps]
-            for words in [*said, lesson.finish, lesson.done, TRAP_SEALED]:
-                lines = card_lines(words, lesson.columns)
-                self.assertLessEqual(len(lines) + 1, CARD_LINES, words)
-
     def test_out_of_the_light_is_dimmed_and_the_light_is_ringed(self) -> None:
-        game = GuidedLock(1, TUTORIAL)
-        game.point(4.0, 11.0)  # to the step that lights the first stone
+        game = begun()
+        assert game.advice is not None
+        lit = min(game.advice.light)
+        dark = next(c for c in game.cells() if c not in game.dissipated | game.advice.light)
         sketch = RecorderSketch()
         draw(sketch, game)  # type: ignore[arg-type]
         fills = {m[1][:2]: m[2].get("fill") for m in sketch.marks if m[0] == "box"}
-        self.assertEqual(fills[FIRST[0] + GAP, FIRST[1] + GAP], charged(DARK)[0], "lit")
-        self.assertEqual(fills[GAP, GAP], charged(dimmed(DARK))[0], "out of the light")
-        rings = [m for m in sketch.marks if m[0] == "box" and m[2].get("line") == DARK.amber]
-        self.assertEqual(len(rings), 2, "the rim's outline and the one lit stone")
-        self.assertIn(Act.DISSIPATE.hint, sketch.words())
+        self.assertEqual(fills[lit[0] + GAP, lit[1] + GAP], charged(DARK)[0], "lit")
+        self.assertEqual(fills[dark[0] + GAP, dark[1] + GAP], charged(dimmed(DARK))[0])
+        self.assertIn(SHOW.label, sketch.words())
+
+    def test_what_it_looks_like_changes_with_its_card(self) -> None:
+        assert SPEC.look is not None
+        game = begun()
+        before = SPEC.look(game)
+        show(game)
+        self.assertNotEqual(SPEC.look(game), before)
 
     def test_dimmed_keeps_the_screen_and_fades_the_rest(self) -> None:
         for colours in (DARK, LIGHT):
@@ -204,15 +287,15 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual((faded.bg, faded.name), (colours.bg, colours.name))
             self.assertNotEqual(faded.text, colours.text)
 
-    def test_without_a_spotlight_nothing_is_dimmed_and_any_other_lock_is_drawn_as_ever(
-        self,
-    ) -> None:
-        sketch = RecorderSketch()
-        draw(sketch, GuidedLock(1, TUTORIAL))  # type: ignore[arg-type]
-        self.assertIn(TUTORIAL.steps[0].words.split()[0], " ".join(sketch.words()))
-        plain = RecorderSketch()
-        draw(plain, Lock(1))  # type: ignore[arg-type]
-        self.assertFalse(any("Tap" in words for words in plain.words()))
+    def test_once_open_the_button_goes_and_any_other_lock_is_drawn_as_ever(self) -> None:
+        game = begun()
+        for cell in set(game.cells()) - game.traps:
+            hold(game, cell)
+        self.assertTrue(game.won)
+        for lock in (game, Lock(1)):
+            sketch = RecorderSketch()
+            draw(sketch, lock)  # type: ignore[arg-type]
+            self.assertNotIn(SHOW.label, sketch.words())
 
 
 if __name__ == "__main__":

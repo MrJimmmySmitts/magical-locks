@@ -36,7 +36,7 @@ from savekit.check import DamagedError
 
 from magicallocks.hourglass import HOURGLASS
 from magicallocks.lock import SIZES, Size
-from magicallocks.modes import MODES, Mode
+from magicallocks.modes import MODES, Mode, size_key
 from magicallocks.relics import BY_KEY
 from magicallocks.unlocks import HOLDS
 
@@ -48,6 +48,12 @@ VARIANTS = tuple(join_variant(size, mode) for size, _name in SIZES for mode, _la
 """Every size in every mode: the keys the save counts locks by."""
 PICKED = (*VARIANTS, *(join_variant(HOURGLASS.key, mode) for mode, _label in MODES))
 """What the arcanist may have picked last: a size, or The Hourglass, in any mode."""
+CLASSIC = tuple(
+    variant for variant in VARIANTS if size_key(variant) != Size.ANCIENTS.key
+)  # fmt: skip
+"""Every size of Classic, in every mode (all but the vault)."""
+WAYS = ("classic", "vault", "hourglass")
+"""The ways to play: the keys of the spec's groups."""
 LONGEST = len(VARIANTS)  # rows in any of its tables
 FIRST = join_variant(Size.TRINKET.key, Mode.STANDARD.key)
 """The variant a new arcanist starts at: the trinket, in Standard."""
@@ -66,7 +72,9 @@ class Save:
     played: dict[str, int] = field(default_factory=dict)
     opened: dict[str, int] = field(default_factory=dict)
     taught: bool = False  # the tutorial's been shown (offered once, the first time)
-    toured: bool = False  # and the tour of the modes (the same)
+    toured: bool = False  # they've said how to begin, or seen the tour of the modes
+    classic: str = FIRST  # the one last picked in Classic
+    offered: list[str] = field(default_factory=list)  # the ways whose tutorial's been offered
     relics: list[str] = field(default_factory=list)  # found in vaults, kept for good
     shards: int = 0  # earned in runs of The Hourglass, all told
     crystals: dict[str, int] = field(default_factory=dict)  # those poured, by unlock
@@ -77,11 +85,13 @@ class Save:
             "version": VERSION,
             "xp": self.xp,
             "size": self.size,
+            "classic": self.classic,
             "records": self.records.to_dict(),
             "played": dict(self.played),
             "opened": dict(self.opened),
             "taught": self.taught,
             "toured": self.toured,
+            "offered": list(self.offered),
             "relics": list(self.relics),
             "shards": self.shards,
             "crystals": dict(self.crystals),
@@ -99,14 +109,20 @@ class Save:
         if data.get("version") != VERSION:
             raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
         taught = _flag(data, "taught", bool(data.get("played")))
+        toured = _flag(data, "toured", taught)
+        size = check.choice(data.get("size", FIRST), "size", PICKED)
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
-            size=check.choice(data.get("size", FIRST), "size", PICKED),
+            size=size,
+            classic=check.choice(
+                data.get("classic", size if size in CLASSIC else FIRST), "classic", CLASSIC
+            ),
             records=_records(data),
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
             taught=taught,
-            toured=_flag(data, "toured", taught),
+            toured=toured,
+            offered=_offered(data, WAYS[:1] if toured else ()),
             relics=[
                 check.choice(key, "relic", BY_KEY)
                 for key in check.items(data, "relics", len(BY_KEY))
@@ -126,6 +142,13 @@ def _flag(data: Mapping[str, Any], name: str, before: bool) -> bool:
     if not isinstance(shown, bool):
         raise DamagedError(f"{name} isn't true or false")
     return shown
+
+
+def _offered(data: Mapping[str, Any], before: tuple[str, ...]) -> list[str]:
+    """Return the ways whose tutorial's been offered (``before``: from before they were kept)."""
+    if "offered" not in data:
+        return list(before)
+    return [check.choice(key, "offered", WAYS) for key in check.items(data, "offered", len(WAYS))]
 
 
 def _crystals(data: Mapping[str, Any]) -> dict[str, int]:

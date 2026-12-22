@@ -203,6 +203,19 @@ class RelicSaveTests(unittest.TestCase):
         del older["relics"]
         self.assertEqual(Save.from_dict(older).relics, [])
 
+    def test_the_ways_offered_and_classics_size_are_kept_and_read_from_an_older_save(self) -> None:
+        save = Save(size="hourglass.zen", classic="vault.zen", toured=True, offered=["vault"])
+        back = Save.from_dict(save.to_dict())
+        self.assertEqual((back.classic, back.offered), ("vault.zen", ["vault"]))
+        older = {"version": 1, "size": "vault.zen", "toured": True}
+        self.assertEqual(Save.from_dict(older).classic, "vault.zen")
+        self.assertEqual(Save.from_dict(older).offered, ["classic"], "they've had that one")
+        self.assertEqual(Save.from_dict(older | {"size": "hourglass"}).classic, "trinket.standard")
+        for wrong in ({"offered": ["snake"]}, {"offered": ["vault"] * 9}, {"offered": "vault"},
+                      {"classic": "ancients.zen"}, {"classic": "'; DROP TABLE"}):  # fmt: skip
+            with self.subTest(wrong), self.assertRaises(DamagedError):
+                Save.from_dict(older | wrong)
+
     def test_relics_that_arent_real_are_refused(self) -> None:
         for relics in (["relic-99"], ["'; DROP TABLE relics; --"], "relic-01", [1],
                        ["relic-01"] * 100):  # fmt: skip

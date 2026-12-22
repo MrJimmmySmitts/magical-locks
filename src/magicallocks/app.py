@@ -8,6 +8,8 @@ takes :mod:`magicallocks.embed` instead, and none of this.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from arcadeshell.app import App
 
 from magicallocks.keeper import Keeper
@@ -20,7 +22,7 @@ from magicallocks.words import arcanist_text, record_lines
 APP: App[Keeper] = App(
     title=TITLE,
     name="locks",
-    spec=SPEC,
+    spec=replace(SPEC, lists_groups=False),  # (the title menu has them)
     light=LIGHT,
     dark=DARK,
     make_host=Keeper,

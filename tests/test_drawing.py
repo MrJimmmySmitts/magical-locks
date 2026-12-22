@@ -263,7 +263,7 @@ class SectorDrawingTests(unittest.TestCase):
         self.assertEqual(stars, [dim], "the trap in a solved sector: the lock's own seal")
         self.assertNotEqual(dim, sketch.colours.amber, "told apart from the player's seals")
         said = news_text(News((0, 31), False, 2, 1))
-        self.assertEqual(said, "Sector solved · 2 left")
+        self.assertEqual(said, "Sector cleared · 2 left")
         self.assertEqual(says(game), said, "in the banner, in the middle of the screen")
         self.assertNotIn(said, sketch.words(), "not on the stones")
         self.assertTrue(SPEC.centred_notes)

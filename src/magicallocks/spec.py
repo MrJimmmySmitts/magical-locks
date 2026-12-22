@@ -19,34 +19,36 @@ from magicallocks.drawing.lock import RIM, lives_text, traps_left
 from magicallocks.drawing.zones import overview
 from magicallocks.handling import choose, offer, tools, use_tool
 from magicallocks.hourglass import HOURGLASS, Run
-from magicallocks.lessons import LESSON_VARIANTS
+from magicallocks.lessons import HOURGLASS_LESSON, LESSON_VARIANTS, TUTORIAL, VAULT_LESSON
 from magicallocks.levels import make_lock
 from magicallocks.lock import SIZES, Lock, Size
 from magicallocks.modes import DIFFICULTY, MODES
 from magicallocks.runes import DEALT, TELLS
+from magicallocks.runlesson import PracticeRun
 from magicallocks.words import is_closed, says
 
 CONTROLS = (
-    "First click opens  ·  click to seal a trap  ·  hold the click to dissipate  ·"
-    "  click a number to clear round it  ·  drag to move, scroll to zoom  ·  M: the map"
+    "First click opens  ·  click to mark a trap  ·  hold the click to open  ·"
+    "  click a number to open the rest round it  ·  drag to move, scroll to zoom  ·  M: the map"
 )
 """How to play, on the desktop: the mouse works as a finger does on the phone."""
 TOUCH_HELP = (
-    "New to it? Pick Tutorial from Classic's sizes: it shows you each move on a lock of its own.",
-    "Each stone of the lock holds arcane energy, and some hide traps. Dissipate every stone"
-    " that isn't a trap to open the lock.",
+    "New to it? Classic, The Vault and The Hourglass each have a tutorial, first in their list:"
+    " a practice lock that explains each move you make.",
+    "Some of the lock's stones hide traps. Open every stone that isn't a trap, and the lock"
+    " is open.",
     "A number is how many traps are round that stone.",
-    "Your first tap dissipates a stone and always opens a quiet patch; no lock needs a guess.",
-    "After that, tap a stone to seal it as a trap; tap it again to take the seal off.",
-    "Press and hold a stone to dissipate it.",
-    "Tap a number to dissipate the stones round it, once at least that many are sealed.",
+    "Your first tap is always safe, and opens a patch of stones; no lock needs a guess.",
+    "After that, tap a stone to mark it as a trap; tap it again to take the mark off.",
+    "Press and hold a stone to open it.",
+    "Tap a number to open the other stones round it, once at least that many are marked.",
     "Drag to move round the lock, and pinch to zoom. Map shows the whole lock: tap a place"
     " to go there.",
     "Stones can be tapped once they're big enough: zoom in if it says so.",
-    "The sanctum and bigger are in sectors: clear one and its traps are shown and sealed.",
+    "The sanctum and bigger are in sectors: clear one and its traps are shown and marked.",
     "The Vault of the Ancients is a long game in walled zones: clear a zone to uncover the"
     " zones beside it. Each zone has its own lives; lose them and only that zone starts again.",
-    "Every sector solved in the vault gives a charm. The buttons under the lock show how many"
+    "Every sector cleared in the vault gives a charm. The buttons under the lock show how many"
     " you carry: tap one to use it.",
     "In the vault, a sector outlined in red is a Guardian: more traps, but three charms, and"
     " perhaps a relic. One outlined in violet has a rune, and gives three charms too:",
@@ -59,7 +61,7 @@ TOUCH_HELP = (
     "Standard: five lives. A trap costs one and resets the lock: cleared sectors stay, the"
     " rest are dealt afresh, and your next tap opens a patch again.",
     "When a trap goes off, play stops (the clock too) to show the mistake: the trap, every"
-    " other trap, and any wrong seal crossed out. Tap to carry on.",
+    " other trap, and any wrong mark crossed out. Tap to carry on.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",
     "Open a few locks of one size to open the next size up: a closed lock says how many.",
 )
@@ -70,11 +72,19 @@ GROUPS = (
     VariantGroup(
         "classic",
         "Classic",
-        tuple(key for key, _name in VARIANTS if key not in {Size.ANCIENTS.key, HOURGLASS.key}),
+        (TUTORIAL.key, *(key for key, _name in SIZES if key != Size.ANCIENTS.key)),
         first=Size.TRINKET.key,
     ),
-    VariantGroup("vault", "The Vault", (Size.ANCIENTS.key,)),
-    VariantGroup("hourglass", HOURGLASS.label, (HOURGLASS.key,), modes=False),
+    VariantGroup(
+        "vault", "The Vault", (VAULT_LESSON.key, Size.ANCIENTS.key), first=Size.ANCIENTS.key
+    ),
+    VariantGroup(
+        "hourglass",
+        HOURGLASS.label,
+        (HOURGLASS_LESSON.key, HOURGLASS.key),
+        first=HOURGLASS.key,
+        modes=False,
+    ),
 )
 """What there is to play, picked first: a lock of a size, the Vault of the Ancients, or a run
 of The Hourglass (which has no difficulties)."""
@@ -82,7 +92,7 @@ of The Hourglass (which has no difficulties)."""
 
 def time_shown(game: Lock) -> float:
     """Return the seconds the time figure shows: a run's sand left, any other lock's time."""
-    return game.seconds_left if isinstance(game, Run) else game.seconds
+    return game.seconds_left if isinstance(game, (Run, PracticeRun)) else game.seconds
 
 
 SPEC = GameSpec(

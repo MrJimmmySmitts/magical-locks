@@ -14,9 +14,8 @@ While the game is being tried out, :data:`ALL_OPEN` opens every size to anyone.
 from __future__ import annotations
 
 from magicallocks.arcanist import Arcanist
-from magicallocks.guided import GuidedLock
 from magicallocks.hourglass import HOURGLASS, Run
-from magicallocks.lessons import lesson_of
+from magicallocks.lessons import lesson_of, make_lesson
 from magicallocks.lock import Closed, Lock, Size
 from magicallocks.modes import mode_of, size_key
 from magicallocks.vault import Vault
@@ -97,7 +96,7 @@ def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock
     """
     lesson = lesson_of(variant)
     if lesson is not None:
-        return GuidedLock(seed, lesson)
+        return make_lesson(seed, lesson)
     if size_key(variant) == HOURGLASS.key:
         glass = (arcanist or Arcanist()).glass
         return Run(seed) if glass is None else glass.run(seed)

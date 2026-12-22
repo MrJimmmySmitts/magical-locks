@@ -110,7 +110,7 @@ class ZoneTests(unittest.TestCase):
                 vault.dissipate(cell)
         news = vault.news
         assert news is not None
-        self.assertRegex(news_text(news), r"^Sector solved · .*\+Ward.* · \d+ left$")
+        self.assertRegex(news_text(news), r"^Sector cleared · .*\+Ward.* · \d+ left$")
         self.assertLess(news.sectors_left, 16)
 
     def test_clearing_a_zone_uncovers_the_zones_beside_it(self) -> None:

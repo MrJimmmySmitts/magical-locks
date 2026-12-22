@@ -1,0 +1,104 @@
+"""The Vault's tutorial: two small zones, walled, with charms to use (no toolkit).
+
+:class:`PracticeVault` has what a player meets first in a Vault of the Ancients: sectors to
+clear, a covered zone, each zone's own lives, and a charm for each sector cleared (a dowsing
+rod, a ward, then a heart), given in that order so each can be tried where it helps.
+"""
+
+from __future__ import annotations
+
+from magicallocks import coachmodes as words
+from magicallocks.dowsing import nearest_trap
+from magicallocks.finds import Kind
+from magicallocks.guided import Lesson
+from magicallocks.walled import Part, WalledLesson
+
+LIVES = 3
+TRAPS = 8
+"""In each zone: about one stone in six, as in the vault."""
+GIVEN = (
+    (Kind.DOWSE, words.ROD, words.ROD_NEXT),
+    (Kind.WARD, words.WARD, words.WARD_NEXT),
+    (Kind.HEART, words.HEART, words.HEART_NEXT),
+)
+"""What each sector gives as it's cleared, and what's said (the last opens the lock)."""
+
+
+class PracticeVault(WalledLesson):
+    """A vault of two zones, one over the other, of two sectors each."""
+
+    part_size = (10, 5)
+    covered_text = words.COVERED
+
+    def __init__(self, seed: int, lesson: Lesson) -> None:
+        """Start with the upper zone uncovered, and no charms."""
+        super().__init__(seed, lesson, words.VAULT_WELCOME, words.VAULT_BEGIN, LIVES)
+        self.charms = dict.fromkeys((kind for kind, _said, _next in GIVEN), 0)
+        self.warded: set[Part] = set()
+        self._lives = dict.fromkeys(self.parts(), LIVES)  # each zone's
+
+    def traps_in(self, part: Part) -> int:
+        """Return how many traps the zone ``part`` holds."""
+        del part
+        return TRAPS
+
+    def use(self, kind: Kind) -> None:
+        """Use a charm of ``kind`` in the zone last touched, and say what it did."""
+        if self.over or not self.charms.get(kind):
+            return
+        said = {Kind.DOWSE: self._dowse, Kind.WARD: self._ward, Kind.HEART: self._mend}[kind]()
+        self._tell(said)
+
+    def _dowse(self) -> str:
+        trap = nearest_trap(self, self.part_cells(self.here), self.touched)
+        if trap is None:
+            return words.ROD_KEPT
+        self.charms[Kind.DOWSE] -= 1
+        self.locked.add(trap)
+        self.seals.add(trap)
+        return words.ROD_USED
+
+    def _ward(self) -> str:
+        if self.here in self.warded or all(
+            self.sectors.of(cell) in self.solved for cell in self.part_cells(self.here)
+        ):
+            return words.WARD_KEPT
+        self.charms[Kind.WARD] -= 1
+        self.warded.add(self.here)
+        return words.WARD_USED
+
+    def _mend(self) -> str:
+        self.charms[Kind.HEART] -= 1
+        self._lives[self.here] += 1
+        self.lives = self._lives[self.here]
+        return words.HEART_USED
+
+    def _touch(self, cell: tuple[int, int], *, alt: bool) -> None:
+        """Touch ``cell``: its zone's lives show, and the first touch of all says of zones."""
+        part = self.part_of(cell)
+        if part in self.uncovered:
+            self.lives = self._lives[part]
+        first = not self.opened
+        super()._touch(cell, alt=alt)
+        if first and self.opened and self._event is None:
+            self._tell(words.VAULT_FIRST)
+
+    def _trap(self) -> None:
+        """Take a life from the zone, unless a ward soaks the trap up."""
+        if self.here in self.warded:
+            self.warded.discard(self.here)
+            self._event = (words.WARDED, "")
+            return
+        left = self._lives[self.here] - 1
+        self._lives[self.here] = self.lives = left or LIVES
+        self._event = (words.vault_trap_text(left), "")
+
+    def _reward(self) -> None:
+        """Give the next charm; a zone cleared uncovers the other."""
+        if all(self.sectors.of(cell) in self.solved for cell in self.part_cells(self.here)):
+            self.uncovered.update(self.parts())
+        if len(self.solved) > len(GIVEN):
+            return
+        kind, said, then = GIVEN[len(self.solved) - 1]
+        self.charms[kind] += 1
+        self._event = (said, then)

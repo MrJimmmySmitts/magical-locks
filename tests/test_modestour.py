@@ -77,6 +77,8 @@ class SampleTests(unittest.TestCase):
         self.assertEqual((tour.stops[0].part, tour.stops[-1].part), (Part.GROUPS, Part.MODES))
         self.assertNotIn(LESSON_NEXT, tour.stops[-1].stop.text)
         self.assertIn(LESSON_NEXT, modes_tour(lesson_next=True).stops[-1].stop.text)
+        alone = modes_tour(listed=False)
+        self.assertEqual(alone.stops, tour.stops[1:], "no list of modes to light")
 
 
 class KeptTests(unittest.TestCase):
@@ -120,23 +122,16 @@ class AskedForTests(unittest.TestCase):
         assert isinstance(move, Push) and isinstance(move.screen, SettingsScreen)
         return move.screen
 
-    def test_the_first_play_has_the_tour_then_the_lesson_and_only_once(self) -> None:
+    def test_the_tour_is_taken_once_each_time_its_asked_for(self) -> None:
         keeper = self.keeper()
-        self.assertEqual(self.press(self.menu(keeper), "Play"), Quit(PLAY))
+        self.assertIsNone(keeper.tour())
+        keeper.touring = True
         tour = keeper.tour()
         assert tour is not None
         self.assertIn(LESSON_NEXT, tour.stops[-1].stop.text)
         self.assertEqual(keeper.variant(SPEC), "tutorial.standard")
         self.assertTrue(read(self.path).toured, "kept, even if the game's closed mid-tour")
-        self.press(self.menu(keeper), "Play")
         self.assertIsNone(keeper.tour())
-
-    def test_going_straight_to_the_tutorial_leaves_the_tour_for_play(self) -> None:
-        keeper = self.keeper()
-        self.press(self.menu(keeper), "Tutorial")
-        self.assertIsNone(keeper.tour())
-        self.press(self.menu(keeper), "Play")
-        self.assertIsNotNone(keeper.tour())
 
     def test_the_replay_is_hidden_in_the_settings_until_t_is_pressed(self) -> None:
         keeper = self.keeper(Save(taught=True, toured=True))
@@ -181,8 +176,9 @@ class AskedForTests(unittest.TestCase):
         self.addCleanup(window.close)
         window.show()
         app.processEvents()
-        window.menu.flow.key("Enter")  # (Play: there's no vault to carry on)
-        window.menu.step(0.01)
+        assert isinstance(window.host, Keeper)
+        window.host.touring = True
+        window.play()
         QTest.qWait(50)
         tour = window.tour
         assert tour is not None
@@ -190,46 +186,11 @@ class AskedForTests(unittest.TestCase):
         for _ in range(tour.count):
             kinds.append(type(window.page.view.game))
             tour.next()
-        self.assertEqual(kinds, [Lock, Lock, Vault, Run, Lock])
+        self.assertEqual(kinds, [Lock, Vault, Run, Lock])
         self.assertIsInstance(window.page.view.game, GuidedLock)
         self.assertEqual([each.name for each in self.path.parent.glob("vault*")], [])
         kept = read(self.path)
         self.assertEqual((kept.shards, kept.played, kept.relics), (0, {}, []))
-
-    @unittest.skipIf(QApplication is None, "PySide6 isn't installed")
-    def test_a_new_player_starts_at_the_lesson_however_they_leave_the_tour(self) -> None:
-        from arcadeshell.qt.app import GameWindow
-
-        from magicallocks.desktop.main import DESKTOP
-
-        app = QApplication.instance() or QApplication([])
-        for way in ("skipped", "back to the menu", "closed"):
-            with self.subTest(way), tempfile.TemporaryDirectory() as folder:
-                path = Path(folder) / NAME
-                window = GameWindow(DESKTOP, path, seed=1)
-                window.show()
-                app.processEvents()
-                window.menu.flow.key("Enter")
-                window.menu.step(0.01)
-                QTest.qWait(50)
-                tour = window.tour
-                assert tour is not None
-                tour.next()
-                if way == "skipped":
-                    tour.card.skip.click()
-                else:
-                    if way == "closed":
-                        window.close()
-                        window = GameWindow(DESKTOP, path, seed=1)
-                        window.show()
-                    else:
-                        window.quit()
-                    app.processEvents()
-                    window.menu.flow.key("Enter")
-                    window.menu.step(0.01)
-                    QTest.qWait(50)
-                self.assertIsInstance(window.page.view.game, GuidedLock)
-                window.close()
 
     @unittest.skipIf(ft is None, "Flet isn't installed")
     def test_on_the_phone_it_ends_on_the_lesson_too(self) -> None:
@@ -239,8 +200,9 @@ class AskedForTests(unittest.TestCase):
         page.overlay = []
         page.platform_brightness = ft.Brightness.DARK
         phone = build(page, self.path, seed=1)
-        phone.menu.flow.key("Enter")
-        phone.menu.step(0.01)
+        assert isinstance(phone.host.host, Keeper)
+        phone.host.host.touring = True
+        phone.play()
         tour, screen = phone.tour, phone.screen
         assert tour is not None and screen is not None
         self.assertEqual(len(page.overlay), 1)

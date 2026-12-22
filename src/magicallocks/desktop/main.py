@@ -20,6 +20,7 @@ from arcadeshell.qt import app as frame
 from magicallocks.app import APP
 from magicallocks.desktop import smoke
 from magicallocks.desktop.glassbar import GlassButton
+from magicallocks.desktop.tips import StoneTips
 from magicallocks.desktop.vaultbar import VaultButtons
 
 if TYPE_CHECKING:
@@ -29,9 +30,10 @@ if TYPE_CHECKING:
 
 
 def add_buttons(keeper: Keeper, window: GameWindow) -> None:
-    """Put Charms, Abandon vault and Unlocks beside the title of ``window``'s page."""
+    """Put the vault's and the run's buttons beside ``window``'s title, and tips on its stones."""
     keeper.bar = VaultButtons(window.page, keeper.vaults, lambda: keeper.save.relics, window.say)
     keeper.unlocks = GlassButton(window.page, keeper.glass)
+    StoneTips(window.page)
 
 
 DESKTOP = replace(APP, desktop_extras=add_buttons)

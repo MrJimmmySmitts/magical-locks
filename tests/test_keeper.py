@@ -12,6 +12,7 @@ from records_help import book, times
 
 from magicallocks.keeper import Keeper
 from magicallocks.ledger import note
+from magicallocks.lessons import TUTORIAL
 from magicallocks.levels import make_lock
 from magicallocks.lock import Lock, Size
 from magicallocks.modes import Mode
@@ -19,7 +20,6 @@ from magicallocks.palette import DARK
 from magicallocks.progress import STEP, TOP, XP, Progress, xp_for
 from magicallocks.save import NAME, Save, read
 from magicallocks.spec import SPEC
-from magicallocks.tutorial import TUTORIAL
 from magicallocks.words import arcanist_text, finished_text, record_lines
 
 PADLOCK, CHEST = Size.PADLOCK.key, Size.CHEST.key  # (Hardcore: as before modes)
