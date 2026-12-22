@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from dataclasses import dataclass, field
 from pathlib import Path
+from unittest import mock
 
 from arcadeshell.app import PLAY, Frame
 from menukit.menu import Menu
@@ -26,7 +27,8 @@ from magicallocks.title import CARRY_ON, kept_vault, title
 from magicallocks.vaultwords import relic_lines
 from magicallocks.words import record_lines
 
-DESKTOP_ITEMS = [CARRY_ON, "Play", "Tutorial", "Locks", "Relics", "Settings", "Quit"]
+DESKTOP_ITEMS = [CARRY_ON, "Play", "Tutorial", "Locks", "Relics", "Tester form", "Settings",
+                 "Quit"]  # fmt: skip
 OPENED = {"archive.standard": 1}  # (an archive opened: the vault is open)
 CHEST_ZEN = f"{Size.CHEST.key}.zen"
 PADLOCK = f"{Size.PADLOCK.key}.standard"
@@ -63,7 +65,7 @@ class TitleTests(unittest.TestCase):
     def press(self, menu: Menu, label: str) -> object:
         return next(item for item in menu.items if item.label == label).act()
 
-    def test_the_desktop_has_every_item_and_a_phone_no_settings_or_quit(self) -> None:
+    def test_the_desktop_has_every_item_and_a_phone_no_form_settings_or_quit(self) -> None:
         keeper = self.keeper()
         menu = self.menu(keeper, Window().frame())
         self.assertEqual([item.label for item in menu.items], DESKTOP_ITEMS)
@@ -116,6 +118,17 @@ class TitleTests(unittest.TestCase):
             page = move.screen
             assert isinstance(page, Reading)
             self.assertEqual((page.title, page.lines), (label, lines))
+
+    def test_the_tester_form_opens_in_the_browser_from_beside_the_save(self) -> None:
+        menu = self.menu(self.keeper(), Window().frame())
+        with mock.patch("webbrowser.open", return_value=True) as opened:
+            move = self.press(menu, "Tester form")
+        form = self.path.parent.resolve() / "tester-form.html"
+        self.assertTrue(form.is_file())
+        opened.assert_called_once_with(form.as_uri())
+        assert isinstance(move, Push)
+        assert isinstance(move.screen, Reading)
+        self.assertIn(str(form), move.screen.lines)
 
     def test_the_settings_go_to_the_window_and_are_kept(self) -> None:
         keeper = self.keeper()

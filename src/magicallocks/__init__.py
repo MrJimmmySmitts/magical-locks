@@ -9,3 +9,5 @@ are kept in a save (:mod:`magicallocks.save`, :mod:`magicallocks.ledger`);
 :mod:`magicallocks.spec` the game as they show it. The apps:
 :mod:`magicallocks.desktop` (Qt) and :mod:`magicallocks.phone` (Flet).
 """
+
+__version__ = "0.14.3"
