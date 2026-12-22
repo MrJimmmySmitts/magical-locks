@@ -2,7 +2,7 @@
 
 It shows :data:`~magicallocks.app.APP` (the title menu, then the game), with beside
 the title the arcanist's level, the vault's **Charms** and **Abandon vault** (only while
-the Vault of the Ancients is picked: :mod:`magicallocks.phone.vaultbar`), **Unlocks** (only
+the Vault of the Ancients is picked: :mod:`magicallocks.phone.vaultbar`), **Shards** (only
 while The Hourglass is: :mod:`magicallocks.phone.glassbar`) and **Locks**.
 The theme follows the phone's light or dark mode, and the game pauses when the app goes
 to the background. Run it with ``flet run`` on ``mobile/src`` (or the APK).

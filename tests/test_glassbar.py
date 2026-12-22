@@ -140,7 +140,9 @@ class PhoneTests(unittest.TestCase):
         self.assertFalse(self.bar.button.visible)
 
     def test_it_is_a_real_button_as_pause_is(self) -> None:
-        self.assertIs(type(self.bar.button), type(self.screen.pause_button))
+        keeper: Any = self.keeper
+        for button in (self.bar.button, keeper.bar.charms, keeper.bar.abandon):
+            self.assertIs(type(button), type(self.screen.pause_button))
 
     def test_a_run_has_no_difficulty_list_even_picked_from_hardcore(self) -> None:
         keeper: Any = self.keeper

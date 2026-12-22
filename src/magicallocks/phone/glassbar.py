@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 import flet as ft
 from arcadekit.core import Phase
+from arcadeshell.flet.title_button import title_button
 
 from magicallocks.glasswords import BOX_TITLE, button_text
 from magicallocks.hourglass import HOURGLASS
@@ -50,7 +51,7 @@ class GlassButton:
         self.screen = screen
         self.keeper = keeper
         self.view: JewelView | None = None  # while the box is open
-        self.button = ft.OutlinedButton(BOX_TITLE, on_click=lambda _e: self.open(), visible=False)
+        self.button = title_button(BOX_TITLE, self.open, visible=False)
 
     def show(self, variant: str) -> None:
         """Show the button and its shards if ``variant`` is The Hourglass's, or hide it."""
