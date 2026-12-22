@@ -51,9 +51,16 @@ As in the original:
   boards). Opening a lock pops them up, the new opening marked and any other size's or
   mode's a pick away.
 
-## Modes
+## Modes and difficulties
 
-| Mode | Lives | A trap going off |
+What to play is picked first, from the **Mode** list: **Classic** (the tutorial and the
+twelve sizes, picked from a list only Classic shows) or **The Vault** (the Vault of the
+Ancients). [The Hourglass](#the-hourglass-a-run-against-the-clock) joins them once it can be
+played. Going to another mode and back finds the size left there; before one's been played,
+Classic opens at the trinket. How a lock forgives is its **Difficulty**, a list too, Standard
+unless another's picked (`Mode` in the code, from before the lists):
+
+| Difficulty | Lives | A trap going off |
 | --- | --- | --- |
 | Standard (the first) | 5 | costs a life, and the lock resets; the last life spent ends it |
 | Zen | no end | resets the lock |
@@ -90,25 +97,28 @@ size opened in any mode stays open. Zen earns half the experience (at least 1).
 
 | Size | Key | Stones | Traps | Open this many to open the next |
 | --- | --- | --- | --- | --- |
-| Trinket | `trinket` | 6 by 6 | 4 | 3 |
-| Padlock | `beginner` | 9 by 9 | 10 | 5 |
-| Coffer | `coffer` | 12 by 12 | 20 | 5 |
-| Chest | `intermediate` | 16 by 16 | 40 | 8 |
-| Strongbox | `strongbox` | 22 by 16 | 64 | 8 |
-| Door | `expert` | 30 by 16 | 99 | 10 |
-| Vault | `vault` | 30 by 24 | 150 | 10 |
-| Reliquary | `reliquary` | 36 by 28 | 210 | 10 |
-| Sanctum | `sanctum` | 48 by 32 | 320 | 12 |
-| Citadel | `citadel` | 64 by 48 | 640 | 12 |
-| Labyrinth | `labyrinth` | 96 by 64 | 1,280 | 15 |
-| Archive | `archive` | 128 by 96 | 2,560 | 1 |
-| Vault of the Ancients | `ancients` | 576 by 576 | 66,420 | – |
+| Trinket | `trinket` | 6 by 6 | 4 | 10 |
+| Padlock | `beginner` | 9 by 9 | 10 | 10 |
+| Coffer | `coffer` | 12 by 12 | 18 | 8 |
+| Chest | `intermediate` | 16 by 16 | 35 | 6 |
+| Strongbox | `strongbox` | 22 by 16 | 56 | 5 |
+| Door | `expert` | 30 by 16 | 85 | 4 |
+| Vault | `vault` | 30 by 24 | 130 | 3 |
+| Reliquary | `reliquary` | 36 by 28 | 182 | 2 |
+| Sanctum | `sanctum` | 48 by 32 | 275 | 1 |
+| Citadel | `citadel` | 64 by 48 | 550 | 1 |
+| Labyrinth | `labyrinth` | 96 by 64 | 1,100 | 1 |
+| Archive | `archive` | 128 by 96 | 2,200 | – |
+| Vault of the Ancients | `ancients` | 576 by 576 | 59,940 | – |
 
 Progress went too fast, above all for new players, so the ladder has small steps and
 asks for practice on each: the trinket is open from the start, and each size after it
-opens once the size before it has been opened that many times, in any mode (99 locks
-from the trinket to the Vault of the Ancients). The trap density climbs with the size, from one stone
-in nine to the door's one in five, and stays about there beyond. A size opened once
+opens once the size before it has been opened that many times, in any mode (51 locks
+from the trinket to the archive). The trap density climbs with the size, from one stone
+in nine to the door's 18 in a hundred, and stays about there beyond. Until 0.13 it climbed
+to one in five; that was a little too hard, so every size from the coffer up has about a
+tenth fewer traps (the trinket and the padlock, already the gentlest, are as they were).
+The records made before are kept beside the new ones. A size opened once
 stays open, so a player who opened a size under the old rule, when levels opened
 sizes, keeps it.
 
@@ -161,7 +171,8 @@ lock. Solved sectors are what a reset keeps.
 
 A long game, played over many evenings: 576 by 576 stones (331,776, twenty-seven
 archives), in 9 by 9 **zones** of 64 by 64, each in sixteen sectors of 16. The trap
-density is the archive's, one stone in five (820 a zone).
+density is the archive's, 18 stones in a hundred (740 a zone; 820 until 0.13, and a zone
+dealt before then keeps its 820).
 
 - **Zones are chambers.** Walls of the rim's tarnished gold stand between them; a
   stone's number counts only the traps in its zone, and a quiet patch stops at the
@@ -199,7 +210,7 @@ file of its own beside the save (`vault-standard.json`, `vault-zen.json`,
 `vault-hardcore.json`), so the save stays small and a damaged vault never costs the
 records. Read back, it's hostile until checked (`vaultform`): its size and shape, each
 zone's stones unpacked no further than a zone's worth, and that it adds up (each zone's
-traps and traps to deal make 820, a seal only on a charged stone, a cleared zone wholly
+traps and traps to deal make as many as it holds, a seal only on a charged stone, a cleared zone wholly
 cleared). A file that doesn't is put aside (`.damaged`), never deleted, and a new vault
 begins, saying why. An app that brings its own arcanist without somewhere to keep vaults
 has them last as long as they're played.
@@ -213,7 +224,7 @@ back), and begins a new game, which deals a new vault.
 ### Finds, charms and sealed zones
 
 The vault's seed also lays out what's hidden in it (`finds`), the same every time, so
-only what's been found is kept. Two sectors in each zone hide something, 162 in all,
+only what's been found is kept. Six sectors hide a key and 24 a relic or a lore page,
 found when the sector is solved (never under a trap, and found only once: a zone lost
 and solved again gives nothing more):
 
@@ -225,9 +236,16 @@ and solved again gives nothing more):
 * **Relics and lore pages**, twelve of each (`relics`; placeholder names and words for
   now, to be written). Found, each joins the arcanist's collection in the save
   (`relics`), kept for good, whatever becomes of the vault.
-* **Charms**, the rest, in turn, each carried until the arcanist chooses to use it,
-  from **Charms** beside Abandon vault (a pop-up on both desktop and phone, its buttons
-  showing how many of each are carried, those with none greyed):
+* **Charms**. Every sector solved pays one, and a guardian or a sector with a rune three:
+  about 1,700 in a vault, some 21 a zone, where until 0.13 they were hidden in 132 sectors.
+  They come in turn (a ward, a scrying stone, a heart, a dowsing rod), and each sector pays
+  once, even if its zone is lost and it's solved again. Hearts are paid only in Standard:
+  Hardcore is one life, and Zen has none to add to. A vault begun before 0.13 pays from
+  then on; the sectors it had solved give nothing more. Each is carried until the arcanist
+  uses it, in one touch, from **the row of buttons under the lock** (arcadeshell's
+  `tools`): each shows how many are carried, one that can't be used is faint, and a
+  scrying stone held up is lit. On the desktop the keys 1 to 4 press them too. The
+  **Charms** button beside Abandon vault tells what each does, and shows the relics:
   * a **ward**, raised in the zone last touched (one at a time there, ringed in the
     primary colour), soaks up the next trap that goes off in it: the trap is shown,
     sealed, and no life is lost and nothing reset;
@@ -257,8 +275,9 @@ and solved again gives nothing more):
   own kind (`LOCKED_TRAP`), and read back there may be no more of them than charms
   that find a trap were used.
 
-Each find is said as it's found ("Sector solved · found a ward!"), and
-the vault is kept at once. The vault's form (version 2) keeps the sectors found, the
+What a sector gave is said as it's solved ("Sector solved · +Ward +Scry +Heart · 12 left"), and
+the vault is kept at once. The vault's form (version 4) keeps the sectors found, those that
+have paid their charms and how many they paid, the
 charms carried and the wards raised, checked as they're read back: a find only where
 one is hidden, and no more of a charm carried and raised than were found. A version 1
 vault, kept before the finds, reads as one with nothing found.
@@ -268,9 +287,10 @@ laid out (`finds.lay_out`) would move what's under a vault already played. So th
 layout has a version of its own (`Layout.version`): 1 before 0.9, 2 since, with three
 runes in the middle zone and dowsing rods among the charms (a ward, a scrying stone, a
 heart, a rod, in turn). The middle's runes are placed by randomness of their own, so the
-rest of a vault is laid out the same either way. A new vault is written as version 3 of
-the form; a vault of layout 1 stays version 2, and reads back laid out as it was
-(`tests/fixtures/vault_v2.json`, written by 0.8.1). Abandon it, or open it, and the
+rest of a vault is laid out the same either way. From version 4 of the form, a vault says
+which layout it has; versions 1 and 2 had layout 1, and 3 layout 2, and each reads back
+laid out as it was
+(`tests/fixtures/vault_v2.json`, written by 0.8.1, and `vault_v3.json`, by 0.12.0). Abandon it, or open it, and the
 next is laid out anew.
 
 ### Guardians and runes
@@ -283,10 +303,10 @@ Timed: no clock costs a life before the first zone is cleared), so a new vault s
 each way of counting from the start; with none there, a player saw no rune until a
 zone was cleared:
 
-* A **guardian** (outlined in red) is dealt 38 traps where a plain sector has about
-  25 (the zone keeps its 820: the rest have fewer), and holds one of the zone's two
-  finds. The relics and lore pages are held only by guardians, so the collection is
-  earned against danger; the guardians past them hold charms.
+* A **guardian** (outlined in red) is dealt 58 traps where a plain sector has about
+  45 (the zone keeps its 740: the rest have fewer), and pays three charms. The relics and
+  lore pages are held only by guardians, so the collection is earned against danger. Until
+  0.13 a guardian had 38, when a plain sector had about 52: it was the easy one, by mistake.
 * Two **runes** (outlined in violet), in equal measure across the vault (`runes`).
   A rune can be rested (`runes.RESTING`): it's still laid out, so the rest of every
   vault stays where it was, but its sectors are left plain. **Veiled is resting** (since
@@ -300,8 +320,7 @@ zone was cleared:
   * **Far-sight**: numbers count the 24 stones within two steps, up to 24.
   * **Timed**: plain numbers, but once a stone in it is dissipated a clock starts
     (`vaultclocks`; in Standard and Hardcore, not Zen), shown by its name: solve the
-    sector in 90 seconds for a charm (a ward, a scrying stone, a heart, a dowsing rod,
-    in turn), or
+    sector in 90 seconds for its three charms, or
     the zone loses a life as for a trap, and the sector's clock starts again when next
     touched. It runs in the game's steps, so pausing stops it.
 
@@ -312,8 +331,8 @@ every stone it counts), so a first stone that shows no number still needs no gue
 Mending keeps the guardian's share: a trap moved stays in its region or out of it.
 A zone with runes takes longer to deal: about 0.2 s here, at most half a second.
 
-The vault's form keeps the charms earned (`earned`, counted with the finds when the
-charms are checked) and each running clock's steps left (`clocks`), refused for a
+The vault's form keeps the charms earned by beating clocks before 0.13 (`earned`, counted
+with the finds when the charms are checked) and each running clock's steps left (`clocks`), refused for a
 sector that isn't timed, is solved, or has more time than a clock gives.
 
 ## The arcanist
@@ -402,27 +421,52 @@ it was too small to steer by on an archive.
 
 Lives left show beside the time: `3/5`, `∞` in Zen, `1/1` in Hardcore.
 
-## Ideas: a roguelike mode
+**Paused**, the lock is hidden and the banner says "Click to resume" (or "tap"): pressing
+the lock anywhere carries on, as Pause's button does, and does nothing else.
 
-Not built: a design to settle first. A run against a countdown: clearing a sector
-adds time and offers a choice of upgrades, each with a downside to weigh against it.
+## The Hourglass: a run against the clock
 
-- **The clock.** A run starts with a little time (a minute?) and counts down; clearing
-  a sector adds some (more for a bigger or harder one). At nothing, the run ends.
-- **Upgrades, each with a catch.** At each sector cleared (or every few), pick one of
-  two or three. For example:
-  * a life more, but the clock runs faster;
-  * more time for each sector, but more traps in the next;
-  * fewer traps in the next sectors, but less time for each;
-  * a charm (a ward, a dowsing rod), but the next sector is a rune's;
-  * more experience for the run, but a life less.
-- **What it's played on.** An endless lock of sectors dealt as they're reached (as the
-  vault's zones are), or a ladder of locks, each bigger than the last?
-- **Questions.** Is a run seeded, so a day's run is the same for everyone (a record
-  board for it)? Do lives carry from sector to sector, or come with upgrades only? What
-  does a run earn (experience by sectors cleared?), and is its record the sectors
-  cleared, the time survived, or a score? Do Zen and Hardcore apply, or is it a mode of
-  its own? Does it keep between sessions, as the vault does, or is a run one sitting?
+Not built yet: agreed in December 2026, to build in the order below. The countdown decides
+everything: how far out dare you go before the sand runs out? Every number is a first guess,
+to be tuned by playing.
+
+**The lock.** Endless, in walled sectors of 10 by 10 (16 takes minutes: too slow a beat for a
+countdown), each dealt on its first touch as a vault's zone is, with a quiet first touch and
+no guess. The run starts in the middle one; a sector cleared uncovers the four beside it. The
+traps thicken with the distance from the middle, from 10 in a hundred to 28 (tried up to 30:
+each dealt guess-free, in under 10 ms). So each step is a choice: the safe sectors
+near the middle, which run out, or the richer ones further out.
+
+**The clock.** 90 seconds to start. A sector cleared adds 20 seconds and 3 more for each trap
+in it, less 2% for each sector cleared so far, so even the best run ends. It stands still
+while an upgrade is picked, and pausing hides the lock.
+
+**Lives.** Three. A trap costs one, and is sealed; play goes on where it was (a reset would
+cost too much against a clock). The run ends with the last life, or the last grain.
+
+**Experience.** A cleared sector pays its traps. It can't be paid seal by seal: that would
+tell which seals are right. Each level in the run offers one upgrade of three:
+
+| Kind | Upgrades |
+| --- | --- |
+| Time | 45 seconds now; a tenth more from every sector; the clock waits 10 seconds in each new sector; once, 30 seconds more at nothing |
+| Lives | a life; a life back every 8 sectors; traps cost 30 seconds, not a life |
+| Hints | each sector starts with a trap sealed; a bigger first patch |
+| Bargains | each with a catch: a life more but a faster clock, more time but more traps, ... |
+
+**Charms.** A sector cleared gives one: a ward, a scrying stone, a dowsing rod or an hourglass
+(30 seconds); no hearts, as lives come from upgrades. The same row of buttons under the lock,
+and the keys 1 to 4.
+
+**Between runs.** Sectors cleared earn a currency of their own for a capped set of unlocks:
+more starting time, up to five lives, traps sealed in the first sector, a starting charm, a
+fourth upgrade to pick from.
+
+**The record** is the sectors cleared. It has no difficulties, and a run is one sitting (at
+first). A day's run, seeded the same for everyone and without unlocks, could follow.
+
+**The order to build it**: a bare run (the lock, the clock, lives, experience), to find out
+whether it's fun; then upgrades and charms; then the unlocks; then Number Go Up.
 
 ## The save
 

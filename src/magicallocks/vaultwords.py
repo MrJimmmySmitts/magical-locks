@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Collection
 
+from arcadeshell.tools import Tool
+
+from magicallocks.finds import CHARMS as CHARM_KINDS
 from magicallocks.finds import Kind
 from magicallocks.relics import BY_KEY, RELICS
 from magicallocks.vault import Vault
@@ -25,18 +28,37 @@ CHARM_NAMES = {
     Kind.HEART: "Heart",
     Kind.DOWSE: "Dowsing rod",
 }
-"""Each charm's name, on its button."""
+"""Each charm's name."""
+SHORT_NAMES = {Kind.WARD: "Ward", Kind.SCRY: "Scry", Kind.HEART: "Heart", Kind.DOWSE: "Dowse"}
+"""Each charm's name on its button: four share a phone's width."""
+TIPS = {
+    Kind.WARD: "raise it in the zone you're in; it soaks up the next trap there.",
+    Kind.SCRY: "hold it up, then touch a stone; a trap in its sector is found.",
+    Kind.HEART: "a life more for the zone you're in.",
+    Kind.DOWSE: "finds a trap the numbers already prove, near where you are.",
+}
+"""What each charm does."""
+
+
+def found_text(news: ZoneNews) -> str:
+    """Return what a sector solved gave, such as ``+Ward +Scry`` (``""``: nothing).
+
+    With a key or a relic its charms are only counted, so it all fits in the banner.
+    """
+    if news.found is None:
+        return " ".join(f"+{SHORT_NAMES[kind]}" for kind in news.charms)
+    count = len(news.charms)
+    charms = "" if not count else ", +1 charm" if count == 1 else f", +{count} charms"
+    return f"found {news.found.name}{charms}"
 
 
 def zone_news_text(news: ZoneNews) -> str:
     """Return what's said in a vault's zone: a sector or the zone cleared, a find, a trap."""
-    if news.event is Event.BEAT and news.found is not None:
-        return f"Beat the clock · found {news.found.name}!"
     if news.event is Event.TIMED_OUT:
         lives = "" if news.lives is None else f" · {news.lives} left in this zone"
         return ("The clock ran out · the zone's last life is gone" if news.lost
                 else f"The clock ran out · a life lost{lives}")  # fmt: skip
-    if news.event is not None:
+    if news.event is not None and news.event is not Event.BEAT:
         return EVENTS[news.event]
     if news.lost:
         return "The zone's last life is gone · it starts again"
@@ -45,39 +67,43 @@ def zone_news_text(news: ZoneNews) -> str:
             return "A trap went off · the zone resets"
         lives = "1 life" if news.lives == 1 else f"{news.lives} lives"
         return f"A trap went off · {lives} left in this zone"
-    found = f"found {news.found.name}" if news.found is not None else ""
     if news.zones_left is not None:
-        return " · ".join(
-            part for part in (f"Zone cleared · {news.zones_left} left", found) if part
+        done, left = "Zone cleared", news.zones_left
+    else:
+        done = "Beat the clock" if news.event is Event.BEAT else "Sector solved"
+        left = news.sectors_left
+    return " · ".join(part for part in (done, found_text(news), f"{left} left") if part)
+
+
+def charm_tools(vault: Vault) -> tuple[Tool, ...]:
+    """Return the charms as the buttons under the play: how many of each, and which can be used.
+
+    Hearts show only where they can be: carried, or paid by this vault's sectors.
+    """
+    hoard = vault.hoard
+    return tuple(
+        Tool(
+            kind.value,
+            SHORT_NAMES[kind],
+            hoard.charms[kind],
+            ready=hoard.ready(kind),
+            held=kind is Kind.SCRY and hoard.scrying,
+            tip=TIPS[kind],
         )
-    if found:
-        return f"Sector solved · {found}!"
-    return f"Sector solved · {news.sectors_left} left in this zone"
-
-
-def charm_label(vault: Vault, kind: Kind) -> str:
-    """Return a charm's button, with how many are carried: ``Ward (2)``."""
-    held = " · held up" if kind is Kind.SCRY and vault.hoard.scrying else ""
-    return f"{CHARM_NAMES[kind]} ({vault.hoard.charms[kind]}){held}"
+        for kind in CHARM_KINDS
+        if kind in hoard.turns or hoard.charms[kind]
+    )
 
 
 def charms_text(vault: Vault) -> str:
-    """Return what the charms do and what's carried, for the charms' pop-up."""
+    """Return what the charms do, and how the vault stands, for the charms' pop-up."""
     hoard = vault.hoard
-    warded = "A ward is raised in this zone." if vault.here in hoard.warded else ""
-    lines = [
-        "Ward: raise it in the zone you're in; it soaks up the next trap there.",
-        "Scrying stone: hold it up, then touch a stone; a trap in its sector is found.",
-        "Heart: a life more for the zone you're in.",
-        (
-            "Dowsing rod: finds a trap the numbers already prove, near where you are."
-            if Kind.DOWSE in hoard.layout.charms
-            else ""
-        ),  # (none in a vault laid out before)
-        f"Keys found: {len(hoard.keys)} of {len(hoard.layout.sealed)}.",
-        warded,
-    ]
-    return "\n".join(line for line in lines if line)
+    lines = [f"{CHARM_NAMES[kind]}: {TIPS[kind]}" for kind in CHARM_KINDS]
+    lines.append("Every sector solved gives a charm; a Guardian's or a rune's gives three.")
+    lines.append(f"Keys found: {len(hoard.keys)} of {len(hoard.layout.sealed)}.")
+    if vault.here in hoard.warded:
+        lines.append("A ward is raised in this zone.")
+    return "\n".join(lines)
 
 
 def relic_lines(found: Collection[str]) -> tuple[str, ...]:
@@ -92,7 +118,7 @@ def relic_lines(found: Collection[str]) -> tuple[str, ...]:
 
 
 CHARMS = "Charms"
-"""The button that opens the charms."""
+"""The button that tells what the charms do, and shows the relics."""
 RELICS_BUTTON = "Relics"
 """The button that shows the collection."""
 NOT_USED = {

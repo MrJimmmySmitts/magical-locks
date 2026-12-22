@@ -40,7 +40,7 @@ def clear_zone(vault: Vault, zone: tuple[int, int]) -> None:
 
 class ShapeTests(unittest.TestCase):
     def test_the_vault_is_as_agreed(self) -> None:
-        self.assertEqual((ZONE, ZONES, ZONE_TRAPS, START), (64, 9, 820, (4, 4)))
+        self.assertEqual((ZONE, ZONES, ZONE_TRAPS, START), (64, 9, 740, (4, 4)))
         self.assertEqual(ZONE_LIVES, {Mode.STANDARD: 5, Mode.ZEN: None, Mode.HARDCORE: 1})
         size = Size.ANCIENTS
         self.assertEqual((size.columns, size.rows), (ZONE * ZONES, ZONE * ZONES))
@@ -110,7 +110,7 @@ class ZoneTests(unittest.TestCase):
                 vault.dissipate(cell)
         news = vault.news
         assert news is not None
-        self.assertEqual(news_text(news), f"Sector solved · {news.sectors_left} left in this zone")
+        self.assertRegex(news_text(news), r"^Sector solved · .*\+Ward.* · \d+ left$")
         self.assertLess(news.sectors_left, 16)
 
     def test_clearing_a_zone_uncovers_the_zones_beside_it(self) -> None:
@@ -124,7 +124,7 @@ class ZoneTests(unittest.TestCase):
         assert isinstance(news, ZoneNews)
         self.assertEqual((news.trap, news.sectors_left, news.zones_left), (False, 0, 80))
         self.assertFalse(vault.over, "the vault opens only once every zone is cleared")
-        self.assertTrue(news_text(news).startswith("Zone cleared · 80 left"))
+        self.assertRegex(news_text(news), r"^Zone cleared · .* · 80 left$")
 
 
 class LivesTests(unittest.TestCase):

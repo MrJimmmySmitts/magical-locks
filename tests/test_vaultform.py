@@ -191,16 +191,15 @@ class FindsKeptTests(unittest.TestCase):
         finds = self.vault.hoard.layout.finds
         wards = [sector for sector, find in finds.items() if find.kind is Kind.WARD][:3]
         self.vault.hoard.found |= set(wards)
-        self.vault.hoard.charms[Kind.WARD] = 2
+        self.wards = self.vault.hoard.had(Kind.WARD)
+        self.vault.hoard.charms[Kind.WARD] = self.wards - 1
         self.vault.hoard.warded = {START}
         self.form = through_json(to_form(self.vault))
 
     def test_a_hearts_life_past_the_first_is_kept_but_no_more_than_hearts_gave(self) -> None:
         vault = played()
         hoard = vault.hoard
-        hearts = [s for s, find in hoard.layout.finds.items() if find.kind is Kind.HEART][:2]
-        hoard.found |= set(hearts)
-        hoard.charms[Kind.HEART] = 2
+        self.assertGreaterEqual(hoard.charms[Kind.HEART], 2, "paid by the sectors solved")
         before = vault.zones[vault.here].lives or 0
         self.assertTrue(vault.mend() and vault.mend(), "two hearts given")
         lives = vault.zones[vault.here].lives
@@ -210,19 +209,14 @@ class FindsKeptTests(unittest.TestCase):
         self.assertEqual(from_form(form, Mode.STANDARD).zones[vault.here].lives, lives,
                          "a vault with a heart's life reads back (it was put aside)")  # fmt: skip
         key = f"{vault.here[0]},{vault.here[1]}"
-        finds = hoard.layout.finds
-        used = (sum(1 for s in hoard.found if finds[s].kind is Kind.HEART)
-                + hoard.earned_of(Kind.HEART) - hoard.charms[Kind.HEART])  # fmt: skip
+        used = hoard.had(Kind.HEART) - hoard.charms[Kind.HEART]
+        self.assertEqual(used, 2)
         form["zones"][key]["lives"] = 5 + used + 1  # (one more than the hearts used gave)
         with self.assertRaises(DamagedError):
             from_form(form, Mode.STANDARD)
 
     def test_the_traps_charms_found_are_kept_but_no_more_than_charms_used(self) -> None:
         vault = played()
-        hoard = vault.hoard
-        stones = [s for s, find in hoard.layout.finds.items() if find.kind is Kind.SCRY][:1]
-        hoard.found |= set(stones)
-        hoard.charms[Kind.SCRY] = 1
         start = next(c for c in vault.zone_cells(BESIDE)
                      if c not in vault.dissipated and c not in vault.seals)  # fmt: skip
         vault.point(start[0] + 0.5, start[1] + 0.5, alt=False)  # (the zone dealt again)
@@ -262,30 +256,73 @@ class FindsKeptTests(unittest.TestCase):
         self.assertEqual(back.hoard.charms[Kind.HEART], 1)
         self.assertEqual(back.zones[(START[0] + 1, START[1])].lives, 2, "its lives, as kept")
         again = through_json(to_form(back))
-        self.assertEqual(again["version"], 2, "and it's written so")
+        self.assertEqual((again["version"], again["layout"]), (4, 1), "and it's written so")
+        self.assertEqual(from_form(again, Mode.STANDARD).hoard.layout, layout)
         self.assertEqual(from_form(again, Mode.STANDARD).dissipated, back.dissipated)
-        self.assertEqual(self.form["version"], 3, "a new vault: the new layout")
+        self.assertEqual((self.form["version"], self.form["layout"]), (4, 2), "a new one")
         self.assertEqual(from_form(self.form, Mode.STANDARD).hoard.layout.version, 2)
+
+    def test_a_vault_kept_before_sectors_paid_pays_from_now_on(self) -> None:
+        # (vault_v3.json was written by 0.12.0: a zone cleared, one part played, one only sealed)
+        kept = json.loads((Path(__file__).parent / "fixtures" / "vault_v3.json").read_text())
+        self.assertEqual(kept["version"], 3)
+        back = from_form(kept, Mode.STANDARD)
+        hoard = back.hoard
+        self.assertEqual(hoard.charms, {Kind.WARD: 1, Kind.SCRY: 1, Kind.HEART: 0, Kind.DOWSE: 1})
+        self.assertEqual((len(back.solved), hoard.given), (19, 0), "those solved give nothing")
+        self.assertEqual(hoard.paid, back.solved | hoard.found)
+        below = (START[0], START[1] + 1)
+        self.assertEqual(back.zones[BESIDE].traps, 820, "a zone dealt keeps its traps")
+        self.assertEqual((back.zones[below].traps, back.zones[below].to_deal), (740, 740),
+                         "one not dealt gets the fewer")  # fmt: skip
+        self.assertEqual(back.zones[(0, 0)].traps, 740)
+        for step in (back, from_form(through_json(to_form(back)), Mode.STANDARD)):
+            self.assertEqual((step.zones, step.traps, step.locked, step.hoard.paid),
+                             (back.zones, back.traps, back.locked, hoard.paid))  # fmt: skip
+        sector = next(s for s in back.zone_sectors(BESIDE) if s not in hoard.paid)
+        for cell in back.sectors.cells(sector):
+            if cell not in back.traps:
+                back.dissipate(cell)
+        self.assertEqual(hoard.given, hoard.worth(sector), "the next one solved pays")
+
+    def test_a_zone_that_holds_no_number_of_traps_one_ever_did_is_refused(self) -> None:
+        key = f"{START[0]},{START[1]}"
+        for traps in (0, 741, 10**9, "820", None):
+            form = json.loads(json.dumps(self.form))
+            form["zones"][key]["traps"] = traps
+            with self.subTest(traps=traps), self.assertRaises(DamagedError):
+                from_form(form, Mode.STANDARD)
 
     def test_a_vault_kept_before_the_finds_reads_with_nothing_found(self) -> None:
         old = {key: value for key, value in self.form.items()
-               if key not in {"found", "charms", "warded"}}  # fmt: skip
+               if key not in {"found", "charms", "warded", "layout", "paid", "given"}}  # fmt: skip
         old["version"] = 1
+        old["zones"] = {}  # (its zones held other numbers of traps: vault_v3.json has some)
         back = from_form(old, Mode.STANDARD)
         self.assertEqual((back.hoard.found, back.hoard.warded), (set(), set()))
         self.assertEqual(set(back.hoard.charms.values()), {0})
-        self.assertEqual(back.dissipated, self.vault.dissipated)
 
     def test_finds_that_dont_add_up_are_refused(self) -> None:
         finds = self.vault.hoard.layout.finds
         empty = next(s for s in self.vault.sectors if s not in finds)
-        wards = sum(1 for s in self.vault.hoard.found if finds[s].kind is Kind.WARD)
-        too_many = [[n % 9, n // 9] for n in range(wards - 2 + 1)]  # (with the 2 carried)
+        too_many = [[0, 0], [1, 0]]  # (with all but one carried)
         for change in (
             {"found": [list(empty)]},  # (where nothing's hidden)
             {"found": [[99, 99]]},
             {"found": "everything"},
-            {"charms": {"ward": 9}},  # (more than were found)
+            {"charms": {"ward": self.wards + 1}},  # (more than were had)
+            {"given": 10**6},  # (more than the sectors paid)
+            {"given": -1},
+            {"given": None},
+            {"paid": "0"},  # (the sectors solved never paid)
+            {"paid": "f" * 325},  # (more sectors than there are)
+            {"paid": "0x1f"},
+            {"paid": "-1"},
+            {"paid": ""},
+            {"paid": [1]},
+            {"layout": 0},
+            {"layout": 3},
+            {"layout": "2"},
             {"charms": {"ward": 2, "sword": 1}},
             {"charms": ["ward"]},
             {"warded": too_many},  # (one more raised and carried than were found)

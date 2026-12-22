@@ -151,15 +151,20 @@ class DesktopTests(unittest.TestCase):
         with mock.patch.object(QMessageBox, "exec"):
             box = self.bar.show_charms()
         assert box is not None
-        buttons = {button.text(): button.isEnabled() for button in box.buttons()}
-        self.assertEqual(buttons["Ward (1)"], True)
-        self.assertEqual((buttons["Scrying stone (0)"], buttons["Heart (0)"]), (False, False))
-        self.assertIn("Relics", buttons)
+        self.assertIn("Relics", [button.text() for button in box.buttons()])
+        self.assertIn("Ward: raise it", box.text())
+        tools = self.window.page.tools
+        self.window.page.show_play()
+        shown = {button.text(): button.isEnabled() for button in tools.buttons.values()}
+        self.assertEqual(
+            shown, {"Ward · 1": True, "Scry · 0": False, "Heart · 0": False, "Dowse · 0": False}
+        )
         self.window.page.pick("trinket.standard")
         self.assertTrue(self.bar.charms.isHidden())
+        self.assertTrue(tools.isHidden(), "Classic has no charms")
         self.assertIsNone(self.bar.show_charms())
 
-    def test_choosing_a_charm_uses_it(self) -> None:
+    def test_one_press_uses_a_charm_and_the_pop_up_shows_the_relics(self) -> None:
         from PySide6.QtWidgets import QMessageBox
 
         vault = self.window.page.view.game
@@ -167,17 +172,17 @@ class DesktopTests(unittest.TestCase):
         vault.point(*MIDDLE, alt=False)
         vault.hoard.charms[Kind.SCRY] = 1
 
-        with mock.patch.object(QMessageBox, "exec"), mock.patch.object(
-            QMessageBox, "clickedButton",
-            lambda box: next(b for b in box.buttons() if b.text().startswith("Scrying")),
-        ):  # fmt: skip
-            self.bar.show_charms()
+        page = self.window.page
+        page.show_play()
+        page.tools.buttons["scry"].click()
         self.assertTrue(vault.hoard.scrying)
         self.assertEqual(self.window.statusBar().currentMessage(), SCRYING)
         with mock.patch.object(QMessageBox, "exec"), mock.patch.object(
-            QMessageBox, "clickedButton", lambda box: box.buttons()[3]
-        ):  # fmt: skip
-            self.bar.show_charms()  # (Relics)
+            QMessageBox, "clickedButton",
+            lambda box: next((b for b in box.buttons() if b.text() == "Relics"), None),
+        ), mock.patch.object(self.bar, "show_relics") as relics:  # fmt: skip
+            self.bar.show_charms()
+        relics.assert_called_once()
 
 
 class PhoneTests(unittest.TestCase):
@@ -234,7 +239,7 @@ class PhoneTests(unittest.TestCase):
         self.assertIsInstance(fresh, Vault)
         self.assertIsNot(fresh, vault)
 
-    def test_charms_pop_up_and_a_charm_chosen_is_used(self) -> None:
+    def test_one_tap_uses_a_charm_and_the_pop_up_tells_what_each_does(self) -> None:
         vault = self.screen.play.game
         assert isinstance(vault, Vault)
         vault.point(*MIDDLE, alt=False)
@@ -242,10 +247,11 @@ class PhoneTests(unittest.TestCase):
         self.assertTrue(self.bar.charms.visible)
         dialog = self.bar.show_charms()
         assert dialog is not None
-        column = dialog.content
-        uses = list(column.controls[1:])  # type: ignore[union-attr]
-        self.assertEqual([use.disabled for use in uses], [True, True, False, True])
-        uses[2].on_click(None)
+        self.screen.redraw()
+        uses = self.screen.tools.control.controls
+        ready = [use.on_click is not None for use in uses]  # type: ignore[attr-defined]
+        self.assertEqual(ready, [False, False, True, False])
+        uses[2].on_click(None)  # type: ignore[attr-defined]
         self.assertEqual(vault.zones[START].lives, 6, "the heart gave a life")
         relics, _close = dialog.actions or []
         self.assertIsNotNone(relics.on_click(None))  # type: ignore[attr-defined]

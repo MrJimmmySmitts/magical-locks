@@ -109,23 +109,24 @@ class Size(Enum):
     (:mod:`magicallocks.levels`). The padlock, the chest and the door keep the
     original's difficulty keys, so records kept under them (by an app that had the
     original) carry on; every size's key stays as it is, for the same reason. The
-    trap density climbs from about one stone in nine to the door's one in five; the
-    big ones' sectors are each a chest's size, so each is a puzzle of its own.
+    trap density climbs from about one stone in nine to 18 in a hundred from the door
+    on (one in five before 0.13); the big ones' sectors are each a chest's size, so each
+    is a puzzle of its own.
     """
 
     TRINKET = ("trinket", "Trinket", 6, 6, 4, 0)
     PADLOCK = ("beginner", "Padlock", 9, 9, 10, 0)
-    COFFER = ("coffer", "Coffer", 12, 12, 20, 0)
-    CHEST = ("intermediate", "Chest", 16, 16, 40, 0)
-    STRONGBOX = ("strongbox", "Strongbox", 22, 16, 64, 0)
-    DOOR = ("expert", "Door", 30, 16, 99, 0)
-    VAULT = ("vault", "Vault", 30, 24, 150, 0)
-    RELIQUARY = ("reliquary", "Reliquary", 36, 28, 210, 0)
-    SANCTUM = ("sanctum", "Sanctum", 48, 32, 320, 16)
-    CITADEL = ("citadel", "Citadel", 64, 48, 640, 16)
-    LABYRINTH = ("labyrinth", "Labyrinth", 96, 64, 1280, 16)
-    ARCHIVE = ("archive", "Archive", 128, 96, 2560, 16)
-    ANCIENTS = ("ancients", "Vault of the Ancients", 576, 576, 66420, 16)
+    COFFER = ("coffer", "Coffer", 12, 12, 18, 0)
+    CHEST = ("intermediate", "Chest", 16, 16, 35, 0)
+    STRONGBOX = ("strongbox", "Strongbox", 22, 16, 56, 0)
+    DOOR = ("expert", "Door", 30, 16, 85, 0)
+    VAULT = ("vault", "Vault", 30, 24, 130, 0)
+    RELIQUARY = ("reliquary", "Reliquary", 36, 28, 182, 0)
+    SANCTUM = ("sanctum", "Sanctum", 48, 32, 275, 16)
+    CITADEL = ("citadel", "Citadel", 64, 48, 550, 16)
+    LABYRINTH = ("labyrinth", "Labyrinth", 96, 64, 1100, 16)
+    ARCHIVE = ("archive", "Archive", 128, 96, 2200, 16)
+    ANCIENTS = ("ancients", "Vault of the Ancients", 576, 576, 59940, 16)
 
     def __init__(  # noqa: PLR0917 - an enum member's value, unpacked
         self, key: str, label: str, columns: int, rows: int, traps: int, sector: int

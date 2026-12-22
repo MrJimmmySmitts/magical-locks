@@ -61,7 +61,7 @@ class SizeTests(unittest.TestCase):
         self.assertIs(Size.from_key("expert"), Size.DOOR)
         self.assertIs(Size.from_key("nightmare"), Size.PADLOCK)
         game = Lock(1, Size.DOOR)
-        self.assertEqual((game.width, game.height, game.safe_cells), (30, 16, 381))
+        self.assertEqual((game.width, game.height, game.safe_cells), (30, 16, 395))
 
 
 class LockTests(unittest.TestCase):

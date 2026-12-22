@@ -16,17 +16,17 @@ from magicallocks.progress import STEP, TOP, XP, Progress, level_for, xp_for
 LADDER = [
     ("trinket", "Trinket", 6, 6, 4, 0, 10),
     ("beginner", "Padlock", 9, 9, 10, 0, 10),
-    ("coffer", "Coffer", 12, 12, 20, 0, 8),
-    ("intermediate", "Chest", 16, 16, 40, 0, 6),
-    ("strongbox", "Strongbox", 22, 16, 64, 0, 5),
-    ("expert", "Door", 30, 16, 99, 0, 4),
-    ("vault", "Vault", 30, 24, 150, 0, 3),
-    ("reliquary", "Reliquary", 36, 28, 210, 0, 2),
-    ("sanctum", "Sanctum", 48, 32, 320, 16, 1),
-    ("citadel", "Citadel", 64, 48, 640, 16, 1),
-    ("labyrinth", "Labyrinth", 96, 64, 1280, 16, 1),
-    ("archive", "Archive", 128, 96, 2560, 16, None),
-    ("ancients", "Vault of the Ancients", 576, 576, 66420, 16, None),
+    ("coffer", "Coffer", 12, 12, 18, 0, 8),
+    ("intermediate", "Chest", 16, 16, 35, 0, 6),
+    ("strongbox", "Strongbox", 22, 16, 56, 0, 5),
+    ("expert", "Door", 30, 16, 85, 0, 4),
+    ("vault", "Vault", 30, 24, 130, 0, 3),
+    ("reliquary", "Reliquary", 36, 28, 182, 0, 2),
+    ("sanctum", "Sanctum", 48, 32, 275, 16, 1),
+    ("citadel", "Citadel", 64, 48, 550, 16, 1),
+    ("labyrinth", "Labyrinth", 96, 64, 1100, 16, 1),
+    ("archive", "Archive", 128, 96, 2200, 16, None),
+    ("ancients", "Vault of the Ancients", 576, 576, 59940, 16, None),
 ]
 """Every size, smallest first, with the clears that open the next: pinned by value, as
 records are kept under the keys and players climb the ladder."""

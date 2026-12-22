@@ -2,8 +2,8 @@
 
 They go beside the title of arcadeshell's game screen (its host's ``extras``),
 shown only while a Vault of the Ancients open to the arcanist is picked
-(:meth:`VaultButtons.show`). Charms pops up the charms carried, to use one
-(:func:`magicallocks.vaultuse.use_charm`), and the relics found; Abandon vault
+(:meth:`VaultButtons.show`). Charms pops up what each charm does (they're
+used from the buttons under the play, the spec's ``tools``) and the relics found; Abandon vault
 asks first, then lets the vault go (:func:`magicallocks.vaultuse.abandon`) and
 begins a new one. They need only the page, the game in play, where the vaults are
 kept, the relics found, somewhere to say things and a way to begin again, so an
@@ -19,10 +19,9 @@ from typing import TYPE_CHECKING
 import flet as ft
 from arcadeshell.flet.help import show_help
 
-from magicallocks.finds import Kind
 from magicallocks.vault import Vault
-from magicallocks.vaultuse import abandon, in_play, use_charm
-from magicallocks.vaultwords import CHARMS, RELICS_BUTTON, charm_label, charms_text, relic_lines
+from magicallocks.vaultuse import abandon, in_play
+from magicallocks.vaultwords import CHARMS, RELICS_BUTTON, charms_text, relic_lines
 from magicallocks.words import ABANDON, ABANDONED, abandon_question
 
 if TYPE_CHECKING:
@@ -62,21 +61,13 @@ class VaultButtons:
                 button.update()
 
     def show_charms(self) -> ft.AlertDialog | None:
-        """Pop up the charms carried: use one, or see the relics; return the pop-up."""
+        """Pop up what the charms do, and the relics a tap away; return the pop-up."""
         game = self.game()
         if not isinstance(game, Vault) or not in_play(game):
             return None
-        uses = [
-            ft.TextButton(
-                charm_label(game, kind),
-                disabled=not game.hoard.ready(kind),
-                on_click=lambda _e, kind=kind: self.use(game, kind),
-            )
-            for kind in game.hoard.layout.charms
-        ]
         dialog = ft.AlertDialog(
             title=ft.Text(CHARMS),
-            content=ft.Column([ft.Text(charms_text(game), size=14), *uses], tight=True),
+            content=ft.Text(charms_text(game), size=14),
             actions=[
                 ft.TextButton(RELICS_BUTTON, on_click=lambda _e: self.show_relics()),
                 ft.TextButton("Close", on_click=lambda _e: self.page.pop_dialog()),
@@ -84,13 +75,6 @@ class VaultButtons:
         )
         self.page.show_dialog(dialog)
         return dialog
-
-    def use(self, game: Vault, kind: Kind) -> None:
-        """Use a charm of ``kind`` (the player chose it), and say what came of it."""
-        self.page.pop_dialog()
-        said = use_charm(game, kind)
-        if said:
-            self.say(said)
 
     def show_relics(self) -> ft.AlertDialog:
         """Pop up the relics and lore pages found; return the pop-up."""

@@ -11,7 +11,7 @@ none of its stones is left but traps).
 Read back, a form is hostile until checked (:func:`from_form`): its shape and
 sizes, each zone's stones (decompressed no further than a zone's worth, so a
 small file can't unpack into a huge one), and that it all adds up (each zone's
-traps and traps to deal make :data:`~magicallocks.vault.ZONE_TRAPS`; a seal only
+traps and traps to deal make as many as it holds; a seal only
 on a stone still charged; a cleared zone wholly cleared). Anything else is
 refused with :class:`~savekit.check.DamagedError`, saying why.
 """
@@ -28,22 +28,32 @@ from typing import Any
 from savekit import check
 from savekit.check import DamagedError
 
-from magicallocks.finds import CHARMS, Kind
+from magicallocks.finds import CHARMS, LAYOUT, Kind
+from magicallocks.hoard import SPECIAL_PAYS
 from magicallocks.lock import Closed
 from magicallocks.modes import Mode
 from magicallocks.runes import Rule
-from magicallocks.vault import START, ZONE, ZONE_LIVES, ZONE_TRAPS, ZONES, Vault, Zone
+from magicallocks.vault import (
+    OLD_ZONE_TRAPS,
+    START,
+    ZONE,
+    ZONE_LIVES,
+    ZONE_TRAPS,
+    ZONES,
+    Vault,
+    Zone,
+)
 from magicallocks.vaultclocks import TIMED_STEPS
 from magicallocks.vaultmap import SIDE, Sector
 
-VERSION = 3
-VERSIONS = (1, 2, VERSION)  # (1: before the finds, read as nothing found)
+VERSION = 4
+VERSIONS = (1, 2, 3, VERSION)  # (1: before the finds, read as nothing found)
 LAYOUTS = {1: 1, 2: 1, 3: 2}
-"""The layout (:func:`~magicallocks.finds.lay_out`) of a vault kept in each version: before
-3, none had runes in the middle zone, and a vault keeps the layout it was begun with, so
-one of the old layout is still written as version 2 (:data:`WRITTEN_AS`)."""
-WRITTEN_AS = {1: 2, 2: VERSION}
-"""The version a vault of each layout is written in."""
+"""The layout (:func:`~magicallocks.finds.lay_out`) of a vault kept in each version before 4:
+until 3, none had runes in the middle zone. A vault keeps the layout it was begun with, so
+from version 4 the form says which it is."""
+ACROSS = ZONES * SIDE  # the vault's side, in sectors
+MOST_CHARMS = SPECIAL_PAYS * ACROSS * ACROSS + 1000  # (1000: found and earned before 0.13)
 MOST_TICKS = 10**12  # far beyond any time played
 MOST_SEED = 2**63
 STONES = ZONE * ZONE  # in a zone
@@ -75,17 +85,20 @@ def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, An
         zones.pop(key, None)
         state = vault.zones[zone]
         stones = _stones(vault, zone)
-        fresh = state.to_deal == ZONE_TRAPS and state.lives == ZONE_LIVES[vault.mode]
+        untouched = state.to_deal == state.traps == ZONE_TRAPS
+        fresh = untouched and state.lives == ZONE_LIVES[vault.mode]
         if fresh and not any(stones):
             continue
         zones[key] = {
             "lives": state.lives,
             "to_deal": state.to_deal,
+            "traps": state.traps,
             "cleared": state.cleared,
             "stones": base64.b64encode(zlib.compress(stones, 9)).decode("ascii"),
         }
     return {
-        "version": WRITTEN_AS[vault.hoard.layout.version],
+        "version": VERSION,
+        "layout": vault.hoard.layout.version,
         "seed": vault.seed,
         "ticks": vault.ticks,
         "uncovered": sorted([list(zone) for zone in vault.uncovered]),
@@ -94,6 +107,8 @@ def to_form(vault: Vault, written: dict[str, Any] | None = None) -> dict[str, An
         "charms": {kind.value: count for kind, count in vault.hoard.charms.items()},
         "warded": sorted([list(zone) for zone in vault.hoard.warded]),
         "earned": vault.hoard.earned,
+        "paid": _paid_text(vault.hoard.paid),
+        "given": vault.hoard.given,
         "clocks": sorted([*sector, due - vault.ticks] for sector, due in vault.clocks.due.items()),
         "zones": dict(zones),
     }
@@ -132,32 +147,38 @@ def from_form(
         raise DamagedError(f"version {data.get('version')!r}, not one of {VERSIONS}")
     seed = check.whole(data.get("seed"), "seed", MOST_SEED)
     ticks = check.whole(data.get("ticks", 0), "ticks", MOST_TICKS)
-    vault = Vault(seed, closed, mode, keep, LAYOUTS[data["version"]])
+    version = data["version"]
+    layout = LAYOUTS.get(version) or check.whole(data.get("layout"), "layout", LAYOUT)
+    if layout == 0:
+        raise DamagedError("layout 0, which there never was")
+    vault = Vault(seed, closed, mode, keep, layout)
     vault.random.seed(seed * 1_000_003 + ticks)  # (not the deals a new vault of the seed makes)
     vault.uncovered = _uncovered(data)
     zones = data.get("zones", {})
     if not isinstance(zones, Mapping) or len(zones) > ZONES * ZONES:
         raise DamagedError("zones isn't a table of at most every zone")
     for key, kept in zones.items():
-        _restore(vault, _zone(key), kept)
+        _restore(vault, _zone(key), kept, old=version < VERSION)
     vault.to_deal = sum(state.to_deal for state in vault.zones.values())
     vault.score = len(vault.dissipated)
     vault.ticks = ticks
     vault.here = _pair(data.get("here", list(START)))
     vault.lives = vault.zones[vault.here].lives
-    _restore_hoard(vault, data)
     for sector in vault.sectors:
         stones = vault.sectors.cells(sector)
         if all(cell in vault.dissipated or cell in vault.traps for cell in stones):
             vault.solved.add(sector)
+    _restore_hoard(vault, data, old=version < VERSION)
     _restore_clocks(vault, data)  # (after the sectors solved: none of theirs may run)
     return vault
 
 
-def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
+def _restore_hoard(vault: Vault, data: Mapping[str, Any], *, old: bool) -> None:
     """Put the finds found, charms carried and wards raised into ``vault``, if they add up.
 
-    No more of a charm is carried, raised or not, than its kind has been found; the
+    No more charms were paid than the sectors that paid are worth (in a vault kept before
+    sectors paid, ``old``, those solved or found by then count as paid: they give nothing);
+    no more of a charm is carried, raised or not, than its kind has been had; the
     zones have no more lives past their first than the hearts used gave them; and no
     more traps are sealed for good than charms that find one were used (each finds one).
     """
@@ -172,12 +193,20 @@ def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
         hoard.found.add(sector)
     hoard.warded = {_pair(item) for item in check.items(data, "warded", ZONES * ZONES)}
     hoard.earned = check.whole(data.get("earned", 0), "earned", len(finds))
+    if old:
+        hoard.paid = vault.solved | hoard.found
+    else:
+        hoard.paid = _paid(data.get("paid"))
+        worth = sum(hoard.worth(sector) for sector in hoard.paid)
+        hoard.given = check.whole(data.get("given"), "given", worth)
+        if not vault.solved <= hoard.paid:
+            raise DamagedError("a sector is solved that never paid its charms")
     charms = data.get("charms", {})
     if not isinstance(charms, Mapping) or set(charms) - {kind.value for kind in CHARMS}:
         raise DamagedError("charms isn't a table of the charms")
     for kind in CHARMS:
-        hoard.charms[kind] = check.whole(charms.get(kind.value, 0), "charms", len(finds))
-        found = sum(1 for s in hoard.found if finds[s].kind is kind) + hoard.earned_of(kind)
+        hoard.charms[kind] = check.whole(charms.get(kind.value, 0), "charms", MOST_CHARMS)
+        found = hoard.had(kind)
         raised = len(hoard.warded) if kind is Kind.WARD else 0
         if hoard.charms[kind] + raised > found:
             raise DamagedError(f"more {kind.value} charms than were found")
@@ -192,6 +221,21 @@ def _restore_hoard(vault: Vault, data: Mapping[str, Any]) -> None:
         given = sum(max((state.lives or 0) - most, 0) for state in vault.zones.values())
         if given > hearts_used:
             raise DamagedError("the zones have more lives than hearts gave them")
+
+
+def _paid_text(paid: set[Sector]) -> str:
+    """Return the sectors in ``paid`` as one hexadecimal number, a bit each, row by row."""
+    return f"{sum(1 << (down * ACROSS + across) for across, down in paid):x}"
+
+
+def _paid(text: object) -> set[Sector]:
+    """Return the sectors ``text`` (from :func:`_paid_text`) says have paid."""
+    if not isinstance(text, str) or not 0 < len(text) <= ACROSS * ACROSS // 4:
+        raise DamagedError("the sectors paid aren't text of a vault's size")
+    if set(text) - set("0123456789abcdef"):
+        raise DamagedError("the sectors paid aren't a hexadecimal number")
+    bits = int(text, 16)
+    return {(at % ACROSS, at // ACROSS) for at in range(ACROSS * ACROSS) if bits >> at & 1}
 
 
 def _restore_clocks(vault: Vault, data: Mapping[str, Any]) -> None:
@@ -243,8 +287,12 @@ def _pair(item: object) -> Zone:
     return (check.whole(across, "zone", ZONES - 1), check.whole(down, "zone", ZONES - 1))
 
 
-def _restore(vault: Vault, zone: Zone, kept: object) -> None:
-    """Put ``kept``, one zone's form, into ``vault``, if it adds up."""
+def _restore(vault: Vault, zone: Zone, kept: object, *, old: bool) -> None:
+    """Put ``kept``, one zone's form, into ``vault``, if it adds up.
+
+    A zone kept before 0.13 (``old``) holds the traps zones did then, unless none is dealt
+    yet: then it's dealt as a new one.
+    """
     if not isinstance(kept, Mapping):
         raise DamagedError("a zone isn't a table")
     state = vault.zones[zone]
@@ -255,10 +303,14 @@ def _restore(vault: Vault, zone: Zone, kept: object) -> None:
             raise DamagedError("a zone has lives in Zen")
     else:
         # (a heart gives a life past the first: checked against the hearts used, with the hoard)
-        state.lives = check.whole(lives, "lives", most + len(vault.hoard.layout.finds))
+        state.lives = check.whole(lives, "lives", most + MOST_CHARMS)
         if state.lives == 0:
             raise DamagedError("a zone has no lives left")
-    state.to_deal = check.whole(kept.get("to_deal"), "to_deal", ZONE_TRAPS)
+    holds = OLD_ZONE_TRAPS if old else kept.get("traps")
+    state.traps = check.whole(holds, "traps", OLD_ZONE_TRAPS)
+    if state.traps not in {ZONE_TRAPS, OLD_ZONE_TRAPS}:
+        raise DamagedError("a zone holds no number of traps one ever did")
+    state.to_deal = check.whole(kept.get("to_deal"), "to_deal", state.traps)
     cleared = kept.get("cleared")
     if not isinstance(cleared, bool):
         raise DamagedError("cleared isn't true or false")
@@ -275,8 +327,10 @@ def _restore(vault: Vault, zone: Zone, kept: object) -> None:
         if code in {Stone.SEALED, Stone.SEALED_TRAP, Stone.LOCKED_TRAP}:
             vault.seals.add(cell)
     vault.traps = vault.traps | traps
-    if len(traps) + state.to_deal != ZONE_TRAPS:
+    if len(traps) + state.to_deal != state.traps:
         raise DamagedError("a zone's traps don't add up")
+    if old and not traps:
+        state.traps = state.to_deal = ZONE_TRAPS
     charged = any(code in {Stone.CHARGED, Stone.SEALED} for code in stones)
     if cleared and (state.to_deal or charged):
         raise DamagedError("a zone said to be cleared isn't")
