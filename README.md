@@ -28,6 +28,11 @@ Free, offline and private: no accounts, servers or tracking. For Windows, Linux 
 Android. It's also a game in [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up),
 which imports it. The design: [docs/design.md](docs/design.md).
 
+**The Hourglass** is a run against the clock instead: outward from the middle, sector by
+sector, with three lives. Each sector cleared turns a little sand back and gives a charm, and
+each level is a pick of three upgrades. (It's new: no records are kept yet, while its numbers
+are tuned.)
+
 ## Play
 
 - **Desktop:** download the zip (Windows) or tar.gz (Linux) from the
@@ -97,6 +102,9 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `arcanist`, `levels` | Who's at the lock (the locks they've opened, where their vaults are kept), the clears that open each size, and `make_lock()` |
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (keys to sealed zones, relics) and where; the charms its sectors pay, and what's found and carried; the relics and lore pages |
 | `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
+| `hourglass`, `upgrades`, `runcharms`, `runwords` | A run of The Hourglass: its sectors, sand, lives and experience; the upgrades each level offers; the charms it carries; what it says |
+| `handling` | What the charm buttons and the pick of three do, in a vault or a run |
+| `practice` | What's played without being noted: the lessons, and for now the runs |
 | `vaultnews`, `vaultcharms` | What a vault says just after something happens; using the charms carried (part of the vault) |
 | `vaultwords` | What a vault says over its stones, its charms' buttons under the lock, and the collection |
 | `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |

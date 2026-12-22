@@ -18,8 +18,10 @@ from sketchkit.palette import mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing import lock as plain
+from magicallocks.drawing import run
 from magicallocks.drawing.glow import glowing_frame
 from magicallocks.drawing.marks import draw_marks
+from magicallocks.hourglass import Run
 from magicallocks.lock import Lock
 from magicallocks.vault import ZONE, ZONES, Vault, Zone
 
@@ -37,7 +39,10 @@ WARD_GLOW = 10.0  # a raised ward's glowing ring, in pixels wide
 
 
 def draw(sketch: Sketch, game: Lock) -> None:
-    """Draw ``game``, a vault walled into zones, or any other lock as it is (or its mistake)."""
+    """Draw ``game``: a vault walled into zones, a run, or any other lock (or its mistake)."""
+    if isinstance(game, Run):
+        run.draw(sketch, game)
+        return
     game = game.mistake or game  # (a trap just went off: the lock as it left it)
     plain.draw(sketch, game)
     if isinstance(game, Vault):
@@ -46,6 +51,9 @@ def draw(sketch: Sketch, game: Lock) -> None:
 
 def distant(sketch: Sketch, game: Lock) -> None:
     """Draw ``game`` zoomed out too far to touch: its stones plain, its zones and names as ever."""
+    if isinstance(game, Run):
+        run.distant(sketch, game)
+        return
     game = game.mistake or game
     plain.draw_distant(sketch, game)
     if isinstance(game, Vault):
@@ -54,6 +62,9 @@ def distant(sketch: Sketch, game: Lock) -> None:
 
 def overview(sketch: Sketch, game: Lock, seen: tuple[float, float, float, float]) -> None:
     """Draw the map of ``game``; a vault's by sector, with its zones on it."""
+    if isinstance(game, Run):
+        run.overview(sketch, game, seen)
+        return
     if not isinstance(game, Vault):
         plain.overview(sketch, game, seen)
         return

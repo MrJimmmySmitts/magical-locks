@@ -36,6 +36,7 @@ from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing.glow import aura, glowing_frame, halo
+from magicallocks.hourglass import Run
 from magicallocks.lock import Cell, Lock
 from magicallocks.palette import arcane
 
@@ -96,7 +97,7 @@ def charged(colours: Palette) -> tuple[str, str]:
 
 WHOLE_UP_TO = 1600
 """The most stones in sight drawn one by one (a whole sanctum is 1,536). Further out,
-they're drawn as the map draws them (:func:`_draw_far`): an archive's view on the
+they're drawn as the map draws them (:func:`draw_far`): an archive's view on the
 desktop opens with nearly three thousand, which one by one miss a frame (28 ms a
 paint), and a phone pinched out to the whole archive would send twelve thousand
 shapes at once."""
@@ -109,7 +110,7 @@ def _stone(sketch: Sketch, cell: Cell, fill: str, line: str | None = None) -> No
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, line=line, radius=0.12)
 
 
-def _draw_far(
+def draw_far(
     sketch: Sketch, game: Lock, across: range, down: range, *, numbers: bool = True
 ) -> None:
     """Draw the stones in sight as the map does, with the gaps between them as lines.
@@ -188,7 +189,7 @@ def draw(sketch: Sketch, game: Lock) -> None:
     sketch.frame(0, 0, game.width, game.height)
     across, down = in_sight(sketch, game)
     if len(across) * len(down) > WHOLE_UP_TO:
-        _draw_far(sketch, game, across, down)
+        draw_far(sketch, game, across, down)
         _draw_overlays(sketch, game)
         return
     colours = sketch.colours
@@ -199,28 +200,38 @@ def draw(sketch: Sketch, game: Lock) -> None:
 def draw_distant(sketch: Sketch, game: Lock) -> None:
     """Draw the lock zoomed out too far to touch: as the map draws it, with no numbers.
 
-    The stones in sight go in runs of one colour, as far out (:func:`_draw_far`)
+    The stones in sight go in runs of one colour, as far out (:func:`draw_far`)
     however few there are, so nothing a finger can't yet point at is drawn stone
     by stone; the sectors and a note go over them as ever.
     """
     draw_rim(sketch, game)
     sketch.frame(0, 0, game.width, game.height)
     across, down = in_sight(sketch, game)
-    _draw_far(sketch, game, across, down, numbers=False)
+    draw_far(sketch, game, across, down, numbers=False)
     _draw_overlays(sketch, game)
 
 
 def draw_stones(
-    sketch: Sketch, game: Lock, cells: Iterable[Cell], colours_of: Callable[[Cell], Palette]
+    sketch: Sketch,
+    game: Lock,
+    cells: Iterable[Cell],
+    colours_of: Callable[[Cell], Palette],
+    *,
+    floored: bool = False,
 ) -> None:
-    """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some)."""
+    """Draw ``cells``' stones one by one, each in its own colours (a lesson dims some).
+
+    ``floored``: the ground under them is drawn in the dissipated stones' colour already,
+    so those need no box of their own (half the shapes, on a lock mostly opened).
+    """
     size = sketch.points(TEXT)
     for cell in cells:
         colours = colours_of(cell)
         x, y = cell
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
-            _stone(sketch, cell, colours.surface)
+            if not floored:
+                _stone(sketch, cell, colours.surface)
             if not game.told(cell):  # (not a quiet stone: its number waits for the deal)
                 sketch.circle(Vec(*middle), WAITING, line=colours.muted)
                 continue
@@ -266,10 +277,14 @@ def _draw_overlays(sketch: Sketch, game: Lock) -> None:
 
 
 def lives_text(game: Lock) -> str:
-    """Return the lives left (the score bar's own figure): ``3/5``, or ``∞`` in Zen."""
+    """Return the lives left (the score bar's own figure): ``3/5``, or ``∞`` in Zen.
+
+    A run's level goes with them: ``3/3 · Lv 2``.
+    """
     if game.lives is None:
         return "∞"
-    return f"{game.lives}/{game.most_lives}"
+    lives = f"{game.lives}/{game.most_lives}"
+    return f"{lives} · Lv {game.level}" if isinstance(game, Run) else lives
 
 
 def _draw_sectors(sketch: Sketch, game: Lock) -> None:

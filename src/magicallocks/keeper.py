@@ -25,6 +25,7 @@ from magicallocks.arcanist import Arcanist
 from magicallocks.ledger import RANKING, board_key, note
 from magicallocks.lessons import LESSONS, lesson_of
 from magicallocks.modes import Mode
+from magicallocks.practice import is_practice, practice_text
 from magicallocks.progress import Progress
 from magicallocks.save import load, store
 from magicallocks.settings import FULL_SCREEN, LIGHT_THEME, SHEET, THEME, settings_path
@@ -126,24 +127,24 @@ class Keeper:
     def records(self, spec: GameSpec[Any], variant: str) -> Board:
         """Return the fastest openings of ``variant`` (the size, in its mode): its top 10.
 
-        A lesson keeps none.
+        A lesson keeps none, and nor does a run yet (:mod:`magicallocks.practice`).
         """
         del spec
-        if lesson_of(variant) is not None:
+        if is_practice(variant):
             return RecordBook().board(variant, RANKING)
         return self.save.records.board(board_key(variant), RANKING)
 
     def finished(self, spec: GameSpec[Any], game: ArcadeGame, variant: str) -> str:
         """Note a finished lock and write the save; return what to say about it.
 
-        A lesson isn't noted (it counts for nothing), but it's been taught.
+        Practice isn't noted (:mod:`magicallocks.practice`), but a lesson's been taught.
         """
         del spec
-        lesson = lesson_of(variant)
-        if lesson is not None:
+        practice = practice_text(variant, game)
+        if practice is not None:
             self.save.taught = True
             store(self.path, self.save)
-            return lesson.done if game.won else ""
+            return practice
         done = note(self.save, variant, game)
         store(self.path, self.save)
         self.changed()

@@ -394,8 +394,10 @@ class Lock(ArcadeGame):
         if sum(1 for n in around if n in self.seals) < self.energy(cell):
             return
         for neighbour in around:
+            trap = neighbour in self.traps and neighbour not in self.seals
             self.dissipate(neighbour)
-            if self.over or not self.armed_at(cell):  # (opened, or a trap ended or reset it)
+            # (opened, or a trap went off: one touch, one at most, whatever took it)
+            if self.over or trap or not self.armed_at(cell):
                 return
 
     def _deal(self, first: Cell) -> None:

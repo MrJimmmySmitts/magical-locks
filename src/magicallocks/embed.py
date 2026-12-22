@@ -11,6 +11,7 @@ keeper (:mod:`magicallocks.app`): the host app keeps its own player, save and me
 - :class:`Lock`, :class:`Closed`, :func:`make_lock`, :class:`Mode`, :func:`lesson_of`
   and :func:`picked`: a lock, why one is shut, the modes, the lesson, and whether the
   vault is the size picked.
+- :func:`practice_text`: what to say of a game that's noted nowhere (a lesson, a run).
 - :data:`RELICS`: the relics a vault holds, by key.
 
 The vault's buttons beside the title are each toolkit's:
@@ -26,6 +27,7 @@ from magicallocks.lessons import lesson_of
 from magicallocks.levels import make_lock
 from magicallocks.lock import Closed, Lock
 from magicallocks.modes import Mode
+from magicallocks.practice import practice_text
 from magicallocks.relics import BY_KEY as RELICS
 from magicallocks.spec import SPEC
 from magicallocks.vault import Vault
@@ -45,5 +47,6 @@ __all__ = [
     "lesson_of",
     "make_lock",
     "picked",
+    "practice_text",
     "to_form",
 ]

@@ -32,6 +32,7 @@ from recordkit.ranking import Ranking
 from savekit import check, jsonfile, place
 from savekit.check import DamagedError
 
+from magicallocks.hourglass import HOURGLASS
 from magicallocks.lock import SIZES, Size
 from magicallocks.modes import MODES, Mode
 from magicallocks.relics import BY_KEY
@@ -42,6 +43,8 @@ MOST_BYTES = 64 * 1024  # a save is a few hundred bytes
 MOST_NUMBER = 10**12  # far beyond any count, time or experience
 VARIANTS = tuple(join_variant(size, mode) for size, _name in SIZES for mode, _label in MODES)
 """Every size in every mode: the keys the save counts locks by."""
+PICKED = (*VARIANTS, *(join_variant(HOURGLASS.key, mode) for mode, _label in MODES))
+"""What the arcanist may have picked last: a size, or The Hourglass, in any mode."""
 LONGEST = len(VARIANTS)  # rows in any of its tables
 FIRST = join_variant(Size.TRINKET.key, Mode.STANDARD.key)
 """The variant a new arcanist starts at: the trinket, in Standard."""
@@ -88,7 +91,7 @@ class Save:
             raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
-            size=check.choice(data.get("size", FIRST), "size", VARIANTS),
+            size=check.choice(data.get("size", FIRST), "size", PICKED),
             records=_records(data),
             played=_by_size(data, "played"),
             opened=_by_size(data, "opened"),
