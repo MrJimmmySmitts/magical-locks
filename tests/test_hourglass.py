@@ -72,6 +72,20 @@ class SectorTests(unittest.TestCase):
         )
         self.assertEqual(traps_in((x - 1, y - 1)), 14, "two steps out, walking")
 
+    def test_a_number_counts_the_traps_beside_it_inside_its_own_walls(self) -> None:
+        run = self.run_
+        clear(run)
+        clear(run, RIGHT)
+        for sector in (MIDDLE, RIGHT):
+            left, top, width, height = run.sectors.box(sector)
+            for x, y in run.sectors.cells(sector):
+                beside = [
+                    (nx, ny) for nx in (x - 1, x, x + 1) for ny in (y - 1, y, y + 1)
+                    if (nx, ny) != (x, y)
+                    and left <= nx < left + width and top <= ny < top + height
+                ]  # fmt: skip
+                self.assertEqual(run.energy((x, y)), sum(cell in run.traps for cell in beside))
+
     def test_each_sector_deals_its_own_traps_quiet_first_and_without_a_guess(self) -> None:
         for seed in range(12):
             run = Run(seed)

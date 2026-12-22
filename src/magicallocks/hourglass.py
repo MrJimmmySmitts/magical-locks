@@ -117,6 +117,7 @@ class Run(RunCharms):
         self.level_ups = 0  # not yet picked for
         self.uncovered: set[Sector] = {MIDDLE}
         self.dealt: dict[Sector, int] = {}  # and how many traps each was dealt
+        self._counts: dict[Cell, int] = {}  # each number, worked out as its sector's dealt
         self.locked: set[Cell] = set()  # traps that went off: sealed for good
         self.here = MIDDLE  # the sector last touched: its traps left show
         self.touched: Cell = (0, 0)  # the stone
@@ -196,6 +197,14 @@ class Run(RunCharms):
                 if (nx, ny) != cell:
                     yield nx, ny
 
+    def energy(self, cell: Cell) -> int:
+        """Return how many traps ``cell``'s number counts.
+
+        Worked out for a whole sector as it's dealt, and kept: its walls mean no other
+        sector's traps change it, and a drag that brings a sector near needn't count then.
+        """
+        return self._counts.get(cell, 0)
+
     # ----- input and the rules -----
 
     def step(self) -> None:
@@ -265,7 +274,11 @@ class Run(RunCharms):
         chance = random.Random(f"{self.seed}:{sector}")  # noqa: S311 - a game, not a secret
         count = self.traps_at(sector)
         new = set_traps(chance, width, height, count, (first[0] - left, first[1] - top))
-        self.traps |= {(x + left, y + top) for x, y in new}
+        traps = {(x + left, y + top) for x, y in new}
+        self.traps |= traps
+        for trap in traps:
+            for beside in self.neighbours(trap):
+                self._counts[beside] = self._counts.get(beside, 0) + 1
         self.dealt[sector] = count
         self.still += up.STILL_SECONDS * STEPS_A_SECOND * self.taken.times(up.STILL)
         self.start()
