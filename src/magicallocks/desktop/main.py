@@ -5,16 +5,20 @@ with the vault's Charms and Abandon vault, and The Hourglass's Unlocks, beside t
 (:mod:`magicallocks.desktop.vaultbar`, :mod:`magicallocks.desktop.glassbar`).
 Options: ``--light`` for the light theme, ``--seed N`` for a set first lock. The save is kept in
 :func:`~magicallocks.save.save_dir` (``MAGICALLOCKS_HOME`` to try it with a throwaway one).
+``--smoke-test FILE`` checks a built copy (:mod:`magicallocks.desktop.smoke`).
 """
 
 from __future__ import annotations
 
+import sys
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from arcadeshell.qt import app as frame
 
 from magicallocks.app import APP
+from magicallocks.desktop import smoke
 from magicallocks.desktop.glassbar import GlassButton
 from magicallocks.desktop.vaultbar import VaultButtons
 
@@ -36,4 +40,7 @@ DESKTOP = replace(APP, desktop_extras=add_buttons)
 
 def main(arguments: list[str] | None = None) -> int:
     """Open the game's window and run until it's closed; return the exit status."""
+    given = sys.argv[1:] if arguments is None else arguments
+    if len(given) == 2 and given[0] == smoke.OPTION:
+        return smoke.smoke_test(DESKTOP, Path(given[1]))
     return frame.main(DESKTOP, arguments)

@@ -36,9 +36,13 @@ are tuned.)
 
 ## Play
 
-- **Desktop:** download the zip (Windows) or tar.gz (Linux) from the
-  [releases](https://github.com/MrJimmmySmitts/magical-locks/releases), unpack it anywhere,
-  and run `MagicalLocks`. Or, with Python 3.11+,
+- **Windows:** download `MagicalLocks-<version>-setup.exe` from the
+  [releases](https://github.com/MrJimmmySmitts/magical-locks/releases) and run it. It isn't
+  signed yet, so if **Windows protected your PC** appears, choose **More info**, then **Run
+  anyway**. It installs for you only, with no admin password. Rather not install? Unpack the
+  zip anywhere and run `MagicalLocks`.
+- **Linux:** download the tar.gz, unpack it anywhere and run `MagicalLocks`.
+- **From the source:** with Python 3.11+,
   `python -m pip install -r requirements/app.txt -e .` then `python -m magicallocks`
   (`--light` for the light theme).
 - **Android:** install the APK from the releases (allow installing from your browser
@@ -83,7 +87,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save in `.preview/`), `task preview:charms` (the same, with one more of each charm in every mode's vault), `task phone` (the phone's screen in a window) |
 | Before every commit | `task check` |
-| Builds | `task build:desktop`, `task build:android` (on Windows, an administrator's PowerShell) |
+| Builds | `task build:desktop` (on Windows it needs [Inno Setup 6](https://jrsoftware.org/isdl.php) for the installer: `winget install JRSoftware.InnoSetup`), `task build:android` (on Windows, an administrator's PowerShell) |
 
 GitHub Actions (`.github/workflows/checks.yml`) runs `task check` on Linux for a pull
 request (not a draft, and not one that changes only docs), and nothing again on merge.
@@ -121,7 +125,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
 | `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
 | `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
-| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game page |
+| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`), for any game page, and `smoke` (the built game's check of itself) |
 | `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game screen |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
@@ -138,7 +142,9 @@ fastest openings of each size in each mode).
 
 Bump the version in `pyproject.toml` and `mobile/pyproject.toml` (a test checks they
 agree), commit, then push a tag such as `v0.2.0`: the Release workflow builds the
-downloads and makes a draft release to check and publish. The APK is signed with the
+downloads and makes a draft release to check and publish. The Windows build leaves out what
+the game doesn't use (`packaging/magicallocks.spec`), so its installer is small enough to send
+on Discord (20 MB); the built game checks itself before it's packed (`desktop.smoke`). The APK is signed with the
 upload key in the repository's Actions secrets (`ANDROID_UPLOAD_KEYSTORE_BASE64`,
 `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
 `ANDROID_UPLOAD_KEY_PASSWORD`); without them it's debug-signed, which phones install

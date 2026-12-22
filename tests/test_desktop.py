@@ -189,6 +189,18 @@ class MainTests(unittest.TestCase):
             settings = Path(folder) / "settings.json"
             self.assertFalse(settings.exists(), "written only once one's changed")
 
+    def test_the_built_game_can_check_itself_and_says_what_went_wrong(self) -> None:
+        from magicallocks.desktop import main as starting
+
+        QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "report.txt"
+            self.assertEqual(starting.main(["--smoke-test", str(report)]), 0)
+            self.assertEqual(report.read_text(encoding="utf-8"), "ok\n")
+            with mock.patch.object(starting.smoke, "GameWindow", side_effect=OSError("no Qt")):
+                self.assertEqual(starting.main(["--smoke-test", str(report)]), 1)
+            self.assertIn("no Qt", report.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
