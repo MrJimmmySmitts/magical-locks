@@ -30,6 +30,7 @@ UNUSED = re.compile(
 analysis = Analysis(  # noqa: F821
     [str(ROOT / "MagicalLocks.pyw")],
     pathex=[str(ROOT / "src")],
+    datas=[(str(ROOT / "src" / "magicallocks" / "tester-form.html"), "magicallocks")],
     excludes=EXCLUDES,
     noarchive=False,
 )

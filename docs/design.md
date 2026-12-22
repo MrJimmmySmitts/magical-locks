@@ -362,9 +362,13 @@ or Menu goes back to it from a lock:
 - **Tutorial**: the lesson, whatever was picked before; it isn't remembered.
 - **Locks** and **Relics**: pages to read, the locks opened and the fastest times, and
   the relics and lore pages found.
+- **Tester form** (the computer's): opens the testers' questions (how it looks and plays,
+  balance, replayability, open comments) in the browser. It's one offline page, copied beside
+  the save with the version and system filled in; nothing in it has to be answered, and
+  nothing is sent: the tester saves their answers as a file and emails it.
 - **Settings** (the computer's): the theme and full screen, kept in `settings.json`
   beside the save. A phone follows its own light or dark and fills its screen, so it
-  has neither, nor **Quit**.
+  has neither, nor the form or **Quit**.
 
 Inside Number Go Up the game has no title menu: the app's Side Quests card is its menu,
 and it takes only `magicallocks.embed` (the game, its vault and the vault's buttons),

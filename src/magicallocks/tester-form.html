@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magical Locks: tester form</title>
+<!-- One file, with nothing loaded from anywhere and nothing sent: "Save my answers" makes a
+     text file, which the tester emails. magicallocks.testform copies it beside the save and
+     fills in the two data- values below; opened as it is, they're left for the tester.
+     The questions are the SECTIONS list in the script. -->
+<style>
+  :root {
+    /* The game's dark theme (magicallocks.palette.DARK). */
+    --bg: #0A0614; --surface: #150D25; --raised: #21143A; --field: #0E0819; --border: #35225A;
+    --edge: #7A62AE; --text: #F0E9FF; --muted: #A898CC; --primary: #A974FF;
+    --bright: #C29BFF; --soft: #2B1656; --green: #10B981; --amber: #F5B03B;
+    --sans: "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.5 var(--sans); }
+  main { max-width: 820px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 38px; line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 0; color: var(--bright); }
+  p { margin: 0 0 12px; }
+  a { color: var(--bright); }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  section { background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+            padding: 24px; margin-top: 24px; }
+  .question { border: 0; margin: 24px 0 0; padding: 0; min-width: 0; }
+  legend, .question > label { display: block; padding: 0; margin-bottom: 8px; font-weight: 600; }
+  .options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .options label { position: relative; cursor: pointer; }
+  .options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+                   opacity: 0; cursor: pointer; }
+  .options span { display: flex; align-items: center; min-height: 44px; padding: 0 16px;
+                  border: 1px solid var(--edge); border-radius: 10px; background: var(--field); }
+  .options label:hover span { background: var(--soft); }
+  .options input:checked + span { background: var(--primary); border-color: var(--primary);
+                                  color: var(--bg); font-weight: 600; }
+  .options input:focus-visible + span { outline: 2px solid var(--amber); outline-offset: 2px; }
+  textarea, input[type=text] { width: 100%; font: inherit; color: var(--text);
+    background: var(--field); border: 1px solid var(--edge); border-radius: 10px;
+    padding: 10px 12px; }
+  textarea { min-height: 96px; resize: vertical; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+  button, .button { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px;
+    font: 600 16px var(--sans); border-radius: 10px; cursor: pointer; text-decoration: none;
+    border: 1px solid var(--edge); background: var(--raised); color: var(--text); }
+  button:hover, .button:hover { background: var(--soft); }
+  button.main { background: var(--primary); border-color: var(--primary); color: var(--bg); }
+  button.main:hover { background: var(--bright); }
+  ol { padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  #state { min-height: 24px; color: var(--green); }
+  #state.bad { color: var(--amber); }
+  @media (max-width: 599px) { h1 { font-size: 30px; } section { padding: 16px; }
+                              main { padding-top: 24px; } }
+</style>
+</head>
+<body data-version="" data-system="">
+<main>
+  <h1>Magical Locks: tester form</h1>
+  <p>Thank you for testing. <strong>Every question is optional</strong>: answer the ones you
+    have something to say about and skip the rest. Blunt answers are the most useful.</p>
+  <p class="muted">Your answers stay on this computer until you email them. They're kept in this
+    browser as you go, so you can play some more and come back. To clear an answer, pick it
+    again.</p>
+
+  <form id="form" autocomplete="off">
+    <div id="sections"></div>
+    <section aria-labelledby="h-send">
+      <h2 id="h-send">Save and send</h2>
+      <ol style="margin-top: 16px">
+        <li><strong>Save my answers</strong> puts a text file in your Downloads folder.</li>
+        <li>Email that file to <a class="mail" href="mailto:hello@alloworld.com.au">hello@alloworld.com.au</a>.
+          <strong>Start the email</strong> opens your email program; you attach the file.</li>
+      </ol>
+      <div class="buttons">
+        <button type="submit" class="main">Save my answers</button>
+        <a class="button mail" href="mailto:hello@alloworld.com.au">Start the email</a>
+        <button type="button" id="copy">Copy my answers</button>
+      </div>
+      <p id="state" role="status"></p>
+      <p class="small muted">No email program? Write to hello@alloworld.com.au from wherever you
+        read your email, and attach the file or paste the copied answers.</p>
+      <div class="buttons"><button type="button" id="clear">Clear the form</button></div>
+    </section>
+  </form>
+  <noscript><p>This form needs JavaScript, which is turned off in this browser. You can
+    email your thoughts to hello@alloworld.com.au instead.</p></noscript>
+</main>
+
+<script>
+"use strict";
+
+/* Answers to pick from, used by more than one question. */
+const AGREE = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
+const HARD = ["Much too easy", "A bit easy", "About right", "A bit hard", "Much too hard", "Didn't play it"];
+const PACE = ["Much too slow", "A bit slow", "About right", "A bit fast", "Much too fast"];
+
+/* Each question: [key, kind, words, answers]. Kinds: "one" (pick one), "many" (pick any),
+   "line" (a short answer) and "text" (an open comment). A key is never shown: it's what the
+   draft is kept under, so don't reuse one for a different question. */
+const SECTIONS = [
+  ["About you and your play", [
+    ["name", "line", "Your name or nickname"],
+    ["version", "line", "Game version"],
+    ["system", "one", "What did you play on?", ["Windows", "Linux", "Android"]],
+    ["before", "one", "How well did you know Minesweeper before this?",
+      ["Never played", "Played a little", "Played a lot", "I'm an expert"]],
+    ["hours", "one", "How long have you played Magical Locks?",
+      ["Under 30 minutes", "30 minutes to 2 hours", "2 to 5 hours", "5 to 10 hours", "Over 10 hours"]],
+    ["modes", "many", "What have you played?",
+      ["Tutorial", "Classic", "The Vault", "The Hourglass"]],
+    ["difficulties", "many", "Which difficulties?", ["Standard", "Zen", "Hardcore"]],
+  ]],
+  ["How it looks (UI)", [
+    ["ui-look", "one", "I like how the game looks.", AGREE],
+    ["ui-read", "one", "The numbers and words are easy to read.", AGREE],
+    ["ui-tell", "one", "I can tell charged stones, cleared stones, seals and traps apart at a glance.", AGREE],
+    ["ui-figures", "one", "The figures on screen (traps left, lives, time) are easy to find.", AGREE],
+    ["ui-buttons", "one", "It's clear what can be pressed and what each button does.", AGREE],
+    ["ui-theme", "one", "Which theme do you use?", ["Dark", "Light", "Both"]],
+    ["ui-text", "text", "Did anything look wrong, cluttered or hard to read? Where?"],
+  ]],
+  ["How it plays (UX)", [
+    ["ux-learn", "one", "I understood how to play within a few minutes.", AGREE],
+    ["ux-tutorial", "one", "The tutorial taught me what I needed.", [...AGREE, "Didn't play it"]],
+    ["ux-controls", "one", "The controls (click to seal, hold to dissipate) feel natural.", AGREE],
+    ["ux-slips", "one", "How often did the game do something you didn't mean?",
+      ["Never", "Once or twice", "Sometimes", "Often"]],
+    ["ux-move", "one", "Moving, zooming and the map work well on big locks.", [...AGREE, "Didn't use them"]],
+    ["ux-mistake", "one", "When a trap went off, I understood what I'd got wrong.", AGREE],
+    ["ux-menus", "one", "I could find the mode, size or page I wanted.", AGREE],
+    ["ux-smooth", "one", "The game ran smoothly.", AGREE],
+    ["ux-text", "text", "Where did you get stuck, confused or annoyed?"],
+  ]],
+  ["Balance", [
+    ["bal-small", "one", "Classic: the small locks (trinket to chest)", HARD],
+    ["bal-large", "one", "Classic: the bigger locks (strongbox and up)", HARD],
+    ["bal-biggest", "line", "What's the biggest lock you've opened?"],
+    ["bal-unlock", "one", "How quickly do new sizes open up?", PACE],
+    ["bal-lives", "one", "Standard's five lives are",
+      ["Far too few", "A few too few", "About right", "A few too many", "Far too many"]],
+    ["bal-vault", "one", "The Vault", HARD],
+    ["bal-vault-charms", "one", "The Vault's charms (ward, scrying stone, heart, dowsing rod) are",
+      ["Too weak", "About right", "Too strong", "I didn't use them"]],
+    ["bal-glass", "one", "The Hourglass", HARD],
+    ["bal-sectors", "line", "The Hourglass: about how many sectors did your best run clear?"],
+    ["bal-end", "one", "The Hourglass: what usually ends your runs?",
+      ["Out of time", "Out of lives", "I stop playing", "Didn't play it"]],
+    ["bal-upgrades", "one", "The Hourglass: when choosing an upgrade,",
+      ["One is nearly always best", "There's a real choice", "None of them matter much", "Didn't play it"]],
+    ["bal-shards", "one", "The Hourglass: how quickly do shards fill the jewellery box?",
+      [...PACE, "Didn't play it"]],
+    ["bal-text", "text", "Was anything unfair, too strong, too weak or pointless? Which upgrades or charms do you always take, or never?"],
+  ]],
+  ["Coming back for more (replayability)", [
+    ["re-again", "one", "When a lock or run ends, I want to start another.", AGREE],
+    ["re-varied", "one", "Each game feels different enough from the last.", AGREE],
+    ["re-goal", "one", "I usually have something I'm working towards.", AGREE],
+    ["re-favourite", "one", "What would you go back to first?", ["Classic", "The Vault", "The Hourglass", "None of them"]],
+    ["re-pull", "many", "What makes you want to come back?",
+      ["Beating my best times", "Opening bigger locks", "Finding relics and lore", "Clearing the Vault",
+       "Going further in The Hourglass", "Filling the jewellery box", "It's relaxing"]],
+    ["re-month", "one", "Will you still be playing in a month?",
+      ["Definitely not", "Probably not", "Maybe", "Probably", "Definitely"]],
+    ["re-text", "text", "What would keep you playing longer? What made you stop?"],
+  ]],
+  ["Open comments", [
+    ["open-best", "text", "What did you enjoy most?"],
+    ["open-worst", "text", "What did you enjoy least?"],
+    ["open-change", "text", "If you could add, change or remove one thing, what would it be?"],
+    ["open-bugs", "text", "Did anything break? What were you doing, and what happened?"],
+    ["open-else", "text", "Anything else?"],
+  ]],
+];
+
+const DRAFT = "magical-locks-tester-form";
+const LONGEST = { line: 200, text: 5000 };
+const form = document.getElementById("form");
+const state = document.getElementById("state");
+const questions = SECTIONS.flatMap(([, asked]) => asked);
+
+function make(tag, values = {}, ...inside) {
+  const made = Object.assign(document.createElement(tag), values);
+  made.append(...inside);
+  return made;
+}
+
+function question([key, kind, words, answers]) {
+  if (answers) {
+    const type = kind === "one" ? "radio" : "checkbox";
+    const options = answers.map((value) => make("label", {},
+      make("input", { type, name: key, value }), make("span", { textContent: value })));
+    return make("fieldset", { className: "question" },
+      make("legend", { textContent: words + (kind === "many" ? " (pick any)" : "") }),
+      make("div", { className: "options" }, ...options));
+  }
+  const field = kind === "line" ? make("input", { type: "text" }) : make("textarea");
+  Object.assign(field, { id: key, name: key, maxLength: LONGEST[kind] });
+  return make("div", { className: "question" },
+    make("label", { htmlFor: key, textContent: words }), field);
+}
+
+SECTIONS.forEach(([title, asked], at) => {
+  const heading = make("h2", { id: `h-${at}`, textContent: title });
+  const section = make("section", {}, heading, ...asked.map(question));
+  section.setAttribute("aria-labelledby", heading.id);
+  document.getElementById("sections").append(section);
+});
+
+/* The answers given, by key: a list of those picked, or the words written. */
+function given() {
+  const found = {};
+  for (const [key, , , answers] of questions) {
+    const value = answers
+      ? [...form.querySelectorAll(`input[name="${key}"]:checked`)].map((input) => input.value)
+      : document.getElementById(key).value.trim();
+    if (value.length) found[key] = value;
+  }
+  return found;
+}
+
+function fill(kept) {
+  for (const [key, , , answers] of questions) {
+    const value = Object.hasOwn(kept, key) ? kept[key] : "";
+    if (answers) {
+      for (const input of form.querySelectorAll(`input[name="${key}"]`)) {
+        input.checked = Array.isArray(value) && value.includes(input.value);
+      }
+    } else {
+      document.getElementById(key).value = typeof value === "string" ? value : "";
+    }
+  }
+}
+
+/* What the game knows of itself; the version is always the one just opened. */
+function fillFromGame() {
+  const { version, system } = document.body.dataset;
+  if (version) document.getElementById("version").value = version;
+  if (system && !given().system) {
+    for (const input of form.querySelectorAll('input[name="system"]')) input.checked = input.value === system;
+  }
+}
+
+function keepDraft() {
+  try { localStorage.setItem(DRAFT, JSON.stringify(given())); } catch { /* Not kept: fine. */ }
+}
+
+function recall() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(DRAFT));
+    if (kept && typeof kept === "object") fill(kept);
+  } catch { /* No draft, or a damaged one: start empty. */ }
+}
+
+function today() {
+  const now = new Date();
+  const two = (number) => String(number).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/* The answers as Markdown, under the form's own headings; what's skipped is left out. A
+   written line starting with "#" gets a "\", so it can't be taken for a heading. */
+function answersText() {
+  const answers = given();
+  const lines = ["# Magical Locks tester form", "", `Date: ${today()}`];
+  for (const [title, asked] of SECTIONS) {
+    const said = asked.filter(([key]) => key in answers);
+    if (!said.length) continue;
+    lines.push("", `## ${title}`);
+    for (const [key, kind, words] of said) {
+      const value = answers[key];
+      lines.push("", `### ${words}`, "",
+        ["one", "many"].includes(kind) ? value.join(", ") : value.replace(/^#/gm, "\\#"));
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
+/* Whether there's anything to save beyond what the game filled in itself. */
+function anything() {
+  return Object.keys(given()).some((key) => !["version", "system"].includes(key));
+}
+
+function say(words, bad = false) {
+  state.textContent = words;
+  state.className = bad ? "bad" : "";
+}
+
+const EMPTY = "There's nothing to save yet: answer any one question first.";
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!anything()) return say(EMPTY, true);
+  const who = (given().name || "").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 40);
+  const name = `Magical Locks tester form ${today()}${who ? " " + who : ""}.md`;
+  const url = URL.createObjectURL(new Blob([answersText()], { type: "text/markdown;charset=utf-8" }));
+  const link = make("a", { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  say(`Saved as “${name}”, usually in your Downloads folder. Now email it to hello@alloworld.com.au.`);
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+  if (!anything()) return say(EMPTY, true);
+  try {
+    await navigator.clipboard.writeText(answersText());
+    say("Copied. Paste it into an email to hello@alloworld.com.au.");
+  } catch {
+    say("This browser wouldn't copy. Use Save my answers instead.", true);
+  }
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  if (!confirm("Clear every answer? This can't be undone.")) return;
+  fill({});
+  fillFromGame();
+  keepDraft();
+  say("The form is clear.");
+});
+
+/* Picking the answer already picked clears it: every question may be left blank again. */
+let picked = null;
+form.addEventListener("pointerdown", (event) => { picked = event.target.checked ? event.target : null; });
+form.addEventListener("keydown", (event) => {
+  picked = event.key === " " && event.target.checked ? event.target : null;
+});
+form.addEventListener("click", (event) => {
+  if (event.target.type === "radio" && event.target === picked) {
+    event.target.checked = false;
+    keepDraft();
+  }
+  picked = null;
+});
+form.addEventListener("input", keepDraft);
+/* Enter in a short answer shouldn't save the file. */
+form.addEventListener("keypress", (event) => {
+  if (event.key === "Enter" && event.target.type === "text") event.preventDefault();
+});
+
+for (const link of document.querySelectorAll(".mail")) {
+  link.href = "mailto:hello@alloworld.com.au?subject=" + encodeURIComponent("Magical Locks tester form")
+    + "&body=" + encodeURIComponent("My answers are attached.\r\n\r\n(Please attach the file you saved, from your Downloads folder.)");
+}
+recall();
+fillFromGame();
+</script>
+</body>
+</html>

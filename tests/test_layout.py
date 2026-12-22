@@ -10,6 +10,8 @@ import unittest
 from importlib import metadata
 from pathlib import Path
 
+import magicallocks
+
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "magicallocks"
 TOOLKITS = {"desktop": ("PySide6", "arcadeshell.qt", "sketchkit.qt"),
@@ -61,6 +63,7 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(
             version(ROOT / "pyproject.toml"), version(ROOT / "mobile" / "pyproject.toml")
         )
+        self.assertEqual(version(ROOT / "pyproject.toml"), magicallocks.__version__)
 
     def test_the_libraries_are_pinned_to_one_kits_tag_in_the_ranges_declared(self) -> None:
         # pyproject.toml asks for any kits release in a range, so an app pinning a later

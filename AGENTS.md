@@ -40,8 +40,8 @@ arcadeshell host. Free and offline-only: no accounts, servers or tracking.
   and never a fourth. Full Release stays 0 until the game is finished: 1.0.0 is the
   final version. A feature release (something new to play) bumps the Major Update and
   resets the Minor (`0.12.3` to `0.13.0`); fixes, tuning and small changes bump the Minor
-  Update (`0.12.3` to `0.12.4`). Each part goes up to 99. A release bumps `pyproject.toml` and
-  `mobile/pyproject.toml` together; push the tag only when asked.
+  Update (`0.12.3` to `0.12.4`). Each part goes up to 99. A release bumps `pyproject.toml`,
+  `mobile/pyproject.toml` and `magicallocks.__version__` together; push the tag only when asked.
 
 ## Commits
 

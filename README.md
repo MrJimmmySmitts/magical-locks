@@ -51,7 +51,8 @@ are tuned.)
 It opens on its title menu: **Carry on the vault** (the Vault of the Ancients you kept,
 in the mode you last played), **Play** (the size you last picked), **Tutorial**,
 **Locks** (what you've opened, and your fastest times), **Relics** (what you've found),
-and on the computer **Settings** (the theme, full screen) and **Quit**. Esc or the Menu
+and on the computer **Tester form** (questions about the game, opened in your browser: save
+your answers and email them), **Settings** (the theme, full screen) and **Quit**. Esc or the Menu
 button goes back to it from a lock.
 
 New to it? The first time you press Play it starts at the **Tutorial**, first in the
@@ -124,6 +125,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
 | `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
+| `testform`, `tester-form.html` | The tester form, one offline page (its questions are the `SECTIONS` list in its script), and opening it in the browser with the version and system filled in |
 | `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
 | `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`), for any game page, and `smoke` (the built game's check of itself) |
 | `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game screen |
@@ -140,8 +142,9 @@ fastest openings of each size in each mode).
 
 ### Releases
 
-Bump the version in `pyproject.toml` and `mobile/pyproject.toml` (a test checks they
-agree), commit, then push a tag such as `v0.2.0`: the Release workflow builds the
+Bump the version in `pyproject.toml`, `mobile/pyproject.toml` and
+`magicallocks.__version__` (a test checks they agree), commit, then push a tag such as
+`v0.2.0`: the Release workflow builds the
 downloads and makes a draft release to check and publish. The Windows build leaves out what
 the game doesn't use (`packaging/magicallocks.spec`), so its installer is small enough to send
 on Discord (20 MB); the built game checks itself before it's packed (`desktop.smoke`). The APK is signed with the

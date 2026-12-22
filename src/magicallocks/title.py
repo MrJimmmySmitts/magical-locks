@@ -5,8 +5,10 @@ arcadeshell shows it before the game, and again whenever the player leaves a loc
 the Ancients kept in the mode last played (it can't be pressed while there's none),
 **Play** opens the size last picked, **Tutorial** the lesson; **Locks** and **Relics**
 are pages to read (the locks opened and the fastest times, the relics found).
-On the desktop, **Settings** has the theme and full screen, and **Quit** closes the
-game; a phone has neither (it follows its own light or dark, and fills its screen).
+On the desktop, **Tester form** opens the testers' questions in the browser
+(:mod:`magicallocks.testform`), **Settings** has the theme and full screen, and **Quit** closes
+the game; a phone has none of them (it can't open the form's file, follows its own light or
+dark, and fills its screen).
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from magicallocks.lessons import LESSONS
 from magicallocks.lock import Size
 from magicallocks.modes import Mode, mode_of
 from magicallocks.spec import SPEC
+from magicallocks.testform import open_form
 from magicallocks.vaultuse import picked
 from magicallocks.vaultwords import relic_lines
 from magicallocks.words import arcanist_text, record_lines
@@ -38,6 +41,7 @@ CARRY_ON = "Carry on the vault"
 LOCKS = "Locks"
 RELICS = "Relics"
 SETTINGS = "Settings"
+TESTER_FORM = "Tester form"
 
 
 def title(keeper: Keeper, frame: Frame) -> Flow:
@@ -52,7 +56,8 @@ def title(keeper: Keeper, frame: Frame) -> Flow:
         Item(RELICS, lambda: Push(Reading(RELICS, relic_lines(keeper.save.relics)))),
     )
     if not frame.touch:
-        items += (Item(SETTINGS, lambda: Push(OptionsScreen(SETTINGS, keeper.settings))),
+        items += (Item(TESTER_FORM, lambda: _tester_form(keeper)),
+                  Item(SETTINGS, lambda: Push(OptionsScreen(SETTINGS, keeper.settings))),
                   Item("Quit", Quit))  # fmt: skip
     menu = Menu(TITLE, items, subtitle=arcanist_text(keeper.progress), leave=Quit())
     return Flow(menu, look=ArcaneLook())
@@ -72,6 +77,10 @@ def _carry_on(keeper: Keeper, variant: str | None) -> Move | None:
         return None
     keeper.remember_variant(SPEC, variant)
     return Quit(PLAY)
+
+
+def _tester_form(keeper: Keeper) -> Move:
+    return Push(Reading(TESTER_FORM, open_form(keeper.path.parent)))
 
 
 def _play(keeper: Keeper, variant: str) -> Move:
