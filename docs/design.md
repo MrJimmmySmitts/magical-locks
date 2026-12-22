@@ -160,7 +160,7 @@ counts as taught if any lock was played. Picking anything from the list marks it
 The first Play opens on a tour: the mode list, Classic, The Vault, The Hourglass and the
 difficulty list, each lit in turn with a card beside it. What's on the page is a sample,
 partly solved and standing still: it's never kept or recorded, and when the tour ends (or is
-skipped) the real game takes its place, the tutorial for a new player. The tour is
+skipped) the tutorial takes its place, when it's replayed too. The tour is
 arcadeshell's; its words and samples are `modestour`'s. On a phone, which can't say where a
 part is on the screen, everything but the lit part fades instead.
 

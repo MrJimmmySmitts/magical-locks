@@ -42,6 +42,9 @@ if TYPE_CHECKING:
     from recordkit.board import Board
     from sketchkit.palette import Palette
 
+TUTORIAL = join_variant(next(iter(LESSONS)), Mode.STANDARD.key)
+"""Where a new arcanist starts: the first lesson."""
+
 
 class Keeper:
     """The save, kept for the screens; ``changed`` hears of each lock noted."""
@@ -98,13 +101,17 @@ class Keeper:
             self.frame.light(self.settings[THEME] == LIGHT_THEME)
 
     def tour(self) -> GameTour | None:
-        """Return the tour of the modes, if it was asked for (once each time it is)."""
+        """Return the tour of the modes, if it was asked for (once each time it is).
+
+        The tutorial is next, for a new player and for one seeing it again alike.
+        """
         if not self.touring:
             return None
         self.touring = False
         self.save.toured = True
         store(self.path, self.save)
-        return modes_tour(lesson_next=not self.save.taught)
+        self.start = TUTORIAL  # (what the end of the tour puts in place of its samples)
+        return modes_tour(lesson_next=True)
 
     @property
     def progress(self) -> Progress:
@@ -122,7 +129,7 @@ class Keeper:
         if self.start is not None:
             chosen, self.start = self.start, None
         elif not self.save.taught:
-            chosen = join_variant(next(iter(LESSONS)), Mode.STANDARD.key)
+            chosen = TUTORIAL
         else:
             chosen = self.save.size
         self.playing = chosen

@@ -24,7 +24,7 @@ from menukit.reading import Reading
 from menukit.screen import Move, Push, Quit
 
 from magicallocks.drawing.menus import ArcaneLook
-from magicallocks.lessons import LESSONS
+from magicallocks.keeper import TUTORIAL
 from magicallocks.lock import Size
 from magicallocks.modes import Mode, mode_of
 from magicallocks.replay import SettingsScreen, TitleMenu
@@ -52,7 +52,7 @@ def title(keeper: Keeper, frame: Frame) -> Flow:
     items: tuple[Item, ...] = (
         Item(CARRY_ON, lambda: _carry_on(keeper, vault), enabled=vault is not None),
         Item("Play", lambda: _start(keeper)),
-        Item("Tutorial", lambda: _play(keeper, join_variant(next(iter(LESSONS)), "standard"))),
+        Item("Tutorial", lambda: _play(keeper, TUTORIAL)),
         Item(LOCKS, lambda: Push(Reading(LOCKS, record_lines(keeper.save)))),
         Item(RELICS, lambda: Push(Reading(RELICS, relic_lines(keeper.save.relics)))),
     )
