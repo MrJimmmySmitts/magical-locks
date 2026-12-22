@@ -114,7 +114,8 @@ READABLE = 6.0  # the smallest number worth drawing, in points
 FAR_LINE = 1.0  # the gaps between stones, far out, in pixels
 
 
-def _stone(sketch: Sketch, cell: Cell, fill: str, line: str | None = None) -> None:
+def draw_stone(sketch: Sketch, cell: Cell, fill: str, line: str | None = None) -> None:
+    """Draw one stone's box, a little in from its place's edges."""
     x, y = cell
     sketch.box(x + GAP, y + GAP, 1 - 2 * GAP, 1 - 2 * GAP, fill=fill, line=line, radius=0.12)
 
@@ -246,7 +247,7 @@ def draw_stones(
         middle = (x + 0.5, y + 0.5)
         if cell in game.dissipated:
             if not floored:
-                _stone(sketch, cell, colours.surface)
+                draw_stone(sketch, cell, colours.surface)
             if not game.told(cell):  # (not a quiet stone: its number waits for the deal)
                 sketch.circle(Vec(*middle), WAITING, line=colours.muted)
                 continue
@@ -260,11 +261,11 @@ def draw_stones(
             _draw_trap(sketch, game, cell)
         elif done(cell) and game.revealed(cell):
             fill, ink = done_stone(colours)
-            _stone(sketch, cell, fill)
+            draw_stone(sketch, cell, fill)
             sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
         else:
             fill, line = charged(colours)
-            _stone(sketch, cell, fill, line)
+            draw_stone(sketch, cell, fill, line)
             if game.revealed(cell):  # (sealed by the lock when its sector was solved)
                 ink = solved_seal(colours)
                 sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
@@ -334,7 +335,7 @@ def _draw_trap(sketch: Sketch, game: Lock, cell: Cell) -> None:
     went_off = cell == game.sprung
     if went_off:
         halo(sketch, (middle.x, middle.y), TRAP_GLOW, colours.red)
-    _stone(sketch, cell, colours.red if went_off else colours.surface)
+    draw_stone(sketch, cell, colours.red if went_off else colours.surface)
     sketch.circle(middle, TRAP, fill=colours.on_primary if went_off else colours.purple)
     if went_off:
         sketch.circle(middle, FLARE, line=colours.on_primary)

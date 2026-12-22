@@ -7,7 +7,7 @@ import unittest
 from test_drawing import Recorder
 from test_hourglass import RIGHT, clear, touch, trap
 
-from magicallocks.drawing.lock import lives_text
+from magicallocks.drawing.lock import draw_stones, lives_text
 from magicallocks.drawing.run import draw
 from magicallocks.drawing.zones import distant, overview
 from magicallocks.hourglass import MIDDLE, SIDE, Run
@@ -49,6 +49,52 @@ class RunDrawingTests(unittest.TestCase):
             view(sketch, run)
             self.assertFalse(any("traps" not in word for word in sketch.words()), "no numbers")
         self.assertEqual(len(run.uncovered), 8)
+
+    def test_a_cleared_sector_is_drawn_as_any_finished_stones_are(self) -> None:
+        run = Run(7)
+        clear(run)
+        left, top, width, height = run.sectors.box(MIDDLE)
+        cells = [(x, y) for y in range(top, top + height) for x in range(left, left + width)]
+        for colours in (DARK, LIGHT, DARK):  # (a theme changed mid-run draws it afresh)
+            stones = Recorder(colours, points=12.0)
+            draw_stones(
+                stones, run, cells, dict.fromkeys(cells, colours).__getitem__, floored=True
+            )
+            whole = drawn(run, colours)
+            self.assertTrue(stones.marks)
+            for mark in stones.marks:
+                self.assertIn(mark, whole.marks)
+            numbers = [word for word in whole.words() if "traps" not in word]
+            self.assertEqual(sorted(numbers), sorted(stones.words()), "and nothing more")
+
+    def test_only_the_stones_in_sight_of_a_cleared_sector_are_drawn(self) -> None:
+        run = Run(7)
+        clear(run)
+        left, top, _width, _height = run.sectors.box(MIDDLE)
+        sketch = Recorder(DARK, seen=(left, top, left + 3, top + 2), points=12.0)
+        draw(sketch, run)
+        for x, y, *_ in sketch.named("text"):
+            self.assertTrue(left < x < left + 3 and top < y < top + 2, (x, y))
+
+    def test_walls_are_long_lines_that_stay_the_same_as_the_view_moves(self) -> None:
+        run = Run(7)
+        clear(run)  # (a cross of five sectors)
+        lines = [(a.x, a.y, b.x, b.y) for a, b in drawn(run).named("line")]
+        x, y = MIDDLE[0] * SIDE, MIDDLE[1] * SIDE
+        self.assertEqual(len(lines), 8, "four each way, not sixteen")
+        self.assertIn((x - SIDE, y, x + 2 * SIDE, y), lines, "one along three sectors")
+        self.assertIn((x, y - SIDE, x + SIDE, y - SIDE), lines, "the top arm's own")
+        for seen in ((x, y, x + 5, y + 5), (x - 9, y - 9, x + 9, y + 9)):
+            sketch = Recorder(DARK, seen=seen, points=12.0)
+            draw(sketch, run)
+            self.assertEqual([(a.x, a.y, b.x, b.y) for a, b in sketch.named("line")], lines)
+
+    def test_a_gap_between_sectors_breaks_a_wall(self) -> None:
+        run = Run(7)
+        run.uncovered = {(3, 4), (5, 4)}
+        lines = [(a.x, a.y, b.x, b.y) for a, b in drawn(run).named("line")]
+        self.assertEqual(len(lines), 8, "each sector its own four")
+        self.assertIn((3 * SIDE, 4 * SIDE, 4 * SIDE, 4 * SIDE), lines)
 
     def test_the_level_goes_with_the_lives(self) -> None:
         run = Run(7)
