@@ -1,9 +1,9 @@
 """Starting the game on the desktop: ``python -m magicallocks`` (or ``MagicalLocks.pyw``).
 
 arcadeshell's window (:mod:`arcadeshell.qt.app`) shows :data:`~magicallocks.app.APP`,
-with the vault's Charms and Abandon vault beside the title
-(:mod:`magicallocks.desktop.vaultbar`). Options: ``--light`` for the light theme,
-``--seed N`` for a set first lock. The save is kept in
+with the vault's Charms and Abandon vault, and The Hourglass's Unlocks, beside the title
+(:mod:`magicallocks.desktop.vaultbar`, :mod:`magicallocks.desktop.glassbar`).
+Options: ``--light`` for the light theme, ``--seed N`` for a set first lock. The save is kept in
 :func:`~magicallocks.save.save_dir` (``MAGICALLOCKS_HOME`` to try it with a throwaway one).
 """
 
@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from arcadeshell.qt import app as frame
 
 from magicallocks.app import APP
+from magicallocks.desktop.glassbar import GlassButton
 from magicallocks.desktop.vaultbar import VaultButtons
 
 if TYPE_CHECKING:
@@ -23,13 +24,14 @@ if TYPE_CHECKING:
     from magicallocks.keeper import Keeper
 
 
-def add_vault_buttons(keeper: Keeper, window: GameWindow) -> None:
-    """Put Charms and Abandon vault beside the title of ``window``'s page."""
+def add_buttons(keeper: Keeper, window: GameWindow) -> None:
+    """Put Charms, Abandon vault and Unlocks beside the title of ``window``'s page."""
     keeper.bar = VaultButtons(window.page, keeper.vaults, lambda: keeper.save.relics, window.say)
+    keeper.unlocks = GlassButton(window.page, keeper.glass)
 
 
-DESKTOP = replace(APP, desktop_extras=add_vault_buttons)
-"""The game in a window, with the vault's buttons."""
+DESKTOP = replace(APP, desktop_extras=add_buttons)
+"""The game in a window, with the vault's buttons and the run's."""
 
 
 def main(arguments: list[str] | None = None) -> int:

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from magicallocks.glasskeep import GlassKeeper
     from magicallocks.lock import Closed
     from magicallocks.modes import Mode
     from magicallocks.vault import Vault
@@ -39,8 +40,10 @@ class VaultKeeping(Protocol):
 class Arcanist:
     """The locks the arcanist has opened, by variant: a size and its mode (``"vault.zen"``).
 
-    ``vaults`` is where their Vaults of the Ancients are kept (``None``: nowhere).
+    ``vaults`` is where their Vaults of the Ancients are kept (``None``: nowhere), and
+    ``glass`` their shards and crystals for The Hourglass (``None``: they have none).
     """
 
     clears: Mapping[str, int] = field(default_factory=dict)
     vaults: VaultKeeping | None = field(default=None, compare=False)
+    glass: GlassKeeper | None = field(default=None, compare=False)

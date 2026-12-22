@@ -10,12 +10,12 @@ from magicallocks.drawing.lock import (
     SEAL,
     WRONG,
     charged,
+    done_stone,
     draw,
     energy_colour,
     lives_text,
     overview,
     rim_colours,
-    solved_seal,
     traps_left,
 )
 from magicallocks.lessons import LESSON_VARIANTS
@@ -199,7 +199,7 @@ class DrawingTests(unittest.TestCase):
         stars = [
             kw["colour"] for kind, args, kw in sketch.marks if kind == "text" and args[2] == SEAL
         ]
-        self.assertEqual(stars, [solved_seal(LIGHT)])
+        self.assertEqual(stars, [done_stone(LIGHT)[1]])
 
     def test_far_out_a_shut_lock_shows_its_traps_red(self) -> None:
         game = Lock(1, Size.ARCHIVE)
@@ -259,7 +259,7 @@ class SectorDrawingTests(unittest.TestCase):
         stars = [
             kw["colour"] for kind, args, kw in sketch.marks if kind == "text" and args[2] == SEAL
         ]
-        dim = solved_seal(sketch.colours)
+        dim = done_stone(sketch.colours)[1]
         self.assertEqual(stars, [dim], "the trap in a solved sector: the lock's own seal")
         self.assertNotEqual(dim, sketch.colours.amber, "told apart from the player's seals")
         said = news_text(News((0, 31), False, 2, 1))

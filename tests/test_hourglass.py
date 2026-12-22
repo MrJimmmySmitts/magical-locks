@@ -128,7 +128,7 @@ class SandTests(unittest.TestCase):
         run = Run(7)
         clear(run)
         self.assertEqual(run.seconds_left, START_SECONDS + 40)
-        self.assertEqual(says(run), "Sector cleared · +40 s · a ward")
+        self.assertEqual(says(run), "Sector cleared · +40 s · a scrying stone")
 
     def test_the_time_figure_shows_the_sand_and_any_other_locks_time(self) -> None:
         self.assertEqual(SPEC.time_of(Run(1)), START_SECONDS)
@@ -151,7 +151,7 @@ class LifeTests(unittest.TestCase):
         opened, hit = set(run.dissipated), trap(run)
         run.dissipate(hit)
         self.assertEqual((run.lives, run.mistake, run.over), (LIVES - 1, None, False))
-        self.assertEqual(says(run), "A trap went off · 2 lives left")
+        self.assertEqual(says(run), "\N{MINUS SIGN}1 ❤️ · 2 left")
         self.assertLessEqual(opened, run.dissipated, "nothing's charged again")
         run.seal(hit)
         self.assertIn(hit, run.seals, "its seal can't be taken off")
@@ -194,7 +194,7 @@ class ExperienceTests(unittest.TestCase):
         self.assertEqual((run.climb.xp, run.level), (10, 1))
         clear(run, RIGHT)
         self.assertEqual((run.climb.xp, run.level), (22, 2))
-        self.assertEqual(says(run), f"Sector cleared · +{sand_for(12, 1)} s · a scrying stone")
+        self.assertEqual(says(run), f"Sector cleared · +{sand_for(12, 1)} s · a tuning fork")
         assert run.news is not None
         self.assertIs(run.news.moment, Moment.CLEARED)
 

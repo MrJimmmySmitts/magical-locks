@@ -15,10 +15,11 @@ nothing moves, so a lock is drawn again only when it changes.
 
 A lock in sectors (the sanctum and bigger) shows where they meet; a solved one
 is ringed in green with its traps sealed by the lock (a dimmer star than the
-player's own seals); what happened is said in the banner, in the middle of the
-screen (:func:`magicallocks.words.says`), not drawn here. Until the traps of a
-reset are dealt, a number that counts some of them isn't shown: the stone has a
-small ring instead (:data:`WAITING`), so it isn't taken for a quiet one.
+player's own seals), and what's finished with fades (:mod:`magicallocks.drawing.done`).
+What happened is said in the banner, in the middle of the screen
+(:func:`magicallocks.words.says`), not drawn here. Until the traps of a reset are
+dealt, a number that counts some of them isn't shown: the stone has a small ring
+instead (:data:`WAITING`), so it isn't taken for a quiet one.
 
 Only the stones in sight are drawn (:meth:`~sketchkit.sketch.Sketch.seen`): an
 archive has twelve thousand, and a phone shows a few hundred. The map
@@ -35,6 +36,7 @@ from arcadekit.vector import Vec
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
+from magicallocks.drawing.done import faded, finished
 from magicallocks.drawing.glow import aura, glowing_frame, halo
 from magicallocks.hourglass import Run
 from magicallocks.lock import Cell, Lock
@@ -61,12 +63,19 @@ SOLVED_GLOW = 7.0  # a solved sector's glowing ring, in pixels wide
 
 
 def solved_seal(colours: Palette) -> str:
-    """Return the colour of a solved sector's traps' stars: a dimmer amber than a seal's.
+    """Return the colour of the stars on traps the lock shows: a dimmer amber than a seal's.
 
     The lock seals them itself, so they're told apart from the player's own seals.
     """
     fill, _line = charged(colours)
     return mix(colours.amber, fill, SOLVED_SEAL)
+
+
+@functools.cache
+def done_stone(colours: Palette) -> tuple[str, str]:
+    """Return a finished trap's stone and its star: both faded into the ground."""
+    fill, _line = charged(colours)
+    return faded(fill, colours), faded(solved_seal(colours), colours)
 
 
 def energy_colour(energy: int, colours: Palette) -> str:
@@ -124,12 +133,14 @@ def draw_far(
     fill, _line = charged(colours)
     size = sketch.points(TEXT)
     readable = numbers and size >= READABLE
+    done = finished(game)
+    done_fill, done_ink = done_stone(colours)
 
     def colour(cell: Cell) -> str:
         if game.exposed(cell) and cell in game.traps and cell not in game.seals:
             return colours.red
         if readable and cell in game.seals:  # (a solved sector's traps are sealed too)
-            return fill  # (its star is written on it)
+            return done_fill if done(cell) else fill  # (its star is written on it)
         return _map_colour(game, cell, colours, fill)
 
     for row in down:
@@ -145,7 +156,8 @@ def draw_far(
     for cell in ((x, y) for y in down for x in across):
         middle = (cell[0] + 0.5, cell[1] + 0.5)
         if game.revealed(cell):
-            sketch.text(*middle, SEAL, colour=solved_seal(colours), points=size, bold=True)
+            ink = done_ink if done(cell) else solved_seal(colours)
+            sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
             continue
         if cell in game.seals:
             wrong = game.exposed(cell) and cell not in game.traps
@@ -155,6 +167,8 @@ def draw_far(
         energy = game.energy(cell) if cell in game.dissipated else 0
         if energy and game.told(cell):
             colour_of = energy_colour(energy, colours)
+            if done(cell):
+                colour_of = faded(colour_of, colours)
             sketch.text(*middle, str(energy), colour=colour_of, points=size, bold=True)
 
 
@@ -225,6 +239,7 @@ def draw_stones(
     so those need no box of their own (half the shapes, on a lock mostly opened).
     """
     size = sketch.points(TEXT)
+    done = finished(game)
     for cell in cells:
         colours = colours_of(cell)
         x, y = cell
@@ -238,9 +253,15 @@ def draw_stones(
             energy = game.energy(cell)
             if energy:
                 colour = energy_colour(energy, colours)
+                if done(cell):
+                    colour = faded(colour, colours)
                 sketch.text(*middle, str(energy), colour=colour, points=size, bold=True)
         elif game.exposed(cell) and cell in game.traps and cell not in game.seals:
             _draw_trap(sketch, game, cell)
+        elif done(cell) and game.revealed(cell):
+            fill, ink = done_stone(colours)
+            _stone(sketch, cell, fill)
+            sketch.text(*middle, SEAL, colour=ink, points=size, bold=True)
         else:
             fill, line = charged(colours)
             _stone(sketch, cell, fill, line)

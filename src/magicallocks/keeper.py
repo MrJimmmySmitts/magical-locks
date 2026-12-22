@@ -22,6 +22,7 @@ from recordkit.book import RecordBook
 from settingskit import store as settings_store
 
 from magicallocks.arcanist import Arcanist
+from magicallocks.glasskeep import GlassKeeper, SavedGlass
 from magicallocks.ledger import RANKING, board_key, note
 from magicallocks.lessons import LESSONS, lesson_of
 from magicallocks.modes import Mode
@@ -58,6 +59,8 @@ class Keeper:
         if problem:
             tell(problem)
         self.vaults = VaultFiles(path.parent, tell, self.collect)  # (each mode's, beside the save)
+        saved = SavedGlass(self.save, lambda: store(path, self.save))
+        self.glass = GlassKeeper(saved, eager=True)
         self.settings, why = settings_store.keep(settings_path(path), SHEET, self._setting)
         if why:
             tell(why)
@@ -66,6 +69,8 @@ class Keeper:
         self.playing = self.save.size  # the size being played (or about to be)
         self.picking: Callable[[str], None] = lambda _variant: None  # hears each size picked
         self.bar: object | None = None  # the vault's buttons, on the screen that shows them
+        self.unlocks: object | None = None  # and The Hourglass's
+        self.settled: Callable[[], None] = lambda: None  # hears a run's shards paid
 
     def dress(self, frame: Frame) -> None:
         """Show the title menu in ``frame``; the first time, fill the screen and theme it.
@@ -94,9 +99,9 @@ class Keeper:
         return Progress(self.save.xp)
 
     def player(self, spec: GameSpec[Any]) -> Arcanist:
-        """Return the arcanist: the locks they've opened, by size and mode, and their vaults."""
+        """Return the arcanist: the locks they've opened, by size and mode, and what they keep."""
         del spec
-        return Arcanist(dict(self.save.opened), self.vaults)
+        return Arcanist(dict(self.save.opened), self.vaults, self.glass)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the size the title menu asked for, or the last picked; at first, the tutorial."""
@@ -143,7 +148,9 @@ class Keeper:
         practice = practice_text(variant, game)
         if practice is not None:
             self.save.taught = True
+            self.glass.settle()
             store(self.path, self.save)
+            self.settled()
             return practice
         done = note(self.save, variant, game)
         store(self.path, self.save)

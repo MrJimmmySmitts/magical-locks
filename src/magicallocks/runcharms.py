@@ -1,43 +1,59 @@
-"""The charms a run of The Hourglass carries, one from each sector cleared (no toolkit).
+"""What a sector cleared in The Hourglass gives: a charm to carry, or a bonus at once (no toolkit).
 
-They come in turn (:data:`CHARMS`), and are used by one touch on their button, or a number
-key, as a vault's are:
+They come in turn (:data:`GIFTS`). A charm is kept for when it's needed, and used by one
+press of its button, or a number key:
 
-* **Ward**: raised, it soaks up the next trap: no life lost. One is raised at a time.
-* **Scrying stone**: held up, the next stone touched finds a trap in its sector.
-* **Dowsing rod**: it seals a trap the numbers prove, nearest the last stone touched
-  (:mod:`magicallocks.dowsing`); with none to find, it's kept.
-* **Hourglass**: :data:`GLASS_SECONDS` more.
+* **Scrying stone**: finds a trap somewhere in an open sector.
+* **Tuning fork**: finds a trap along an open edge: beside a stone already dissipated.
+* **Stopwatch**: the sand stands still for :data:`WATCH_SECONDS` seconds.
 
-There are no hearts: a run's lives come from its upgrades. :class:`Pouch` is what's carried;
-:class:`RunCharms` is the part of the run that uses it.
+The two that find look in the sector last touched, or if there's nothing left there, in the
+nearest open one with something; with none anywhere, they're kept. A bonus (more sand, or a
+life) isn't worth keeping for later, so it's added there and then. :class:`Pouch` is what's
+carried; :class:`RunCharms` is the part of the run that uses it.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 
 from arcadekit.core import STEPS_A_SECOND, Phase
 
-from magicallocks.dowsing import nearest_trap
 from magicallocks.lock import Cell, Lock, News
 
-GLASS_SECONDS = 10  # an hourglass's sand
+if TYPE_CHECKING:
+    from magicallocks.sectors import Sector
+
+WATCH_SECONDS = 12  # a stopwatch's: the sand stands still
+BONUS_SECONDS = 10  # a bonus of sand
 
 
 class Charm(Enum):
     """A run's charms."""
 
-    WARD = "ward"
     SCRY = "scry"
-    DOWSE = "dowse"
-    GLASS = "glass"
+    FORK = "fork"
+    WATCH = "watch"
+
+
+class Bonus(Enum):
+    """What's added at once."""
+
+    SAND = "sand"
+    LIFE = "life"
 
 
 CHARMS = tuple(Charm)
-"""The charms, in the turn they're given."""
+"""The charms, in the order of their buttons."""
+Gift = Charm | Bonus
+GIFTS: tuple[Gift, ...] = (
+    Charm.SCRY, Charm.FORK, Bonus.SAND, Charm.WATCH,
+    Charm.SCRY, Charm.FORK, Bonus.LIFE, Charm.WATCH,
+)  # fmt: skip
+"""What sectors give, in turn, then round again."""
 
 
 class Moment(Enum):
@@ -45,44 +61,29 @@ class Moment(Enum):
 
     CLEARED = "cleared"  # a sector
     TRAP = "trap"  # a trap went off, and took a life
-    TOLL = "toll"  # a trap went off, and took sand
+    SPARED = "spared"  # a trap went off, and cost nothing
     LOW = "low"  # the sand's running out
     LAST = "last"  # it ran out, and the last grains turned back
-    SOAKED = "soaked"  # a ward took a trap
     FOUND = "found"  # a charm found a trap
     NOTHING = "nothing"  # a charm had nothing to find, and is kept
-    POURED = "poured"  # an hourglass turned
+    STOPPED = "stopped"  # a stopwatch stopped the sand
 
 
 @dataclass(frozen=True)
 class RunNews(News):
-    """What just happened: its moment, the seconds turned back or taken, and a charm given."""
+    """What just happened: its moment, the seconds turned back, and what was given."""
 
     moment: Moment = Moment.CLEARED
     seconds: int = 0
-    charm: Charm | None = None
+    gift: Gift | None = None
 
 
 class Pouch:
-    """The charms carried, a ward raised and a scrying stone held up."""
+    """The charms carried."""
 
     def __init__(self) -> None:
         """Start with none."""
         self.held = dict.fromkeys(CHARMS, 0)
-        self.given = 0
-        self.warded = False
-        self.scrying = False
-
-    def give(self) -> Charm:
-        """Give the next charm in turn; return it."""
-        charm = CHARMS[self.given % len(CHARMS)]
-        self.given += 1
-        self.held[charm] += 1
-        return charm
-
-    def ready(self, charm: Charm) -> bool:
-        """Return whether ``charm`` can be used (a second ward can't be raised)."""
-        return self.held[charm] > 0 and not (charm is Charm.WARD and self.warded)
 
 
 class RunCharms(Lock):
@@ -92,28 +93,28 @@ class RunCharms(Lock):
         pouch: Pouch
         locked: set[Cell]
         touched: Cell
-        sand: int
+        still: int
+        dealt: dict[Sector, int]
 
         def _say(
-            self, where: Cell, moment: Moment, seconds: int = 0, charm: Charm | None = None
+            self, where: Cell, moment: Moment, seconds: int = 0, gift: Gift | None = None
         ) -> None: ...
 
     def use(self, charm: Charm) -> bool:
-        """Use ``charm``, if there's one ready; return whether it was used, or held up."""
-        pouch = self.pouch
-        if self.phase is not Phase.PLAYING or not pouch.ready(charm):
+        """Use ``charm``, if one's carried; return whether it was used."""
+        if self.phase is not Phase.PLAYING or not self.pouch.held[charm]:
             return False
-        if charm is Charm.SCRY:  # (spent once it finds something)
-            pouch.scrying = not pouch.scrying
-            return pouch.scrying
-        if charm is Charm.DOWSE and not self._dowse():
-            return False
-        pouch.held[charm] -= 1
-        if charm is Charm.WARD:
-            pouch.warded = True
-        elif charm is Charm.GLASS:
-            self.sand += GLASS_SECONDS * STEPS_A_SECOND
-            self._say(self.touched, Moment.POURED, GLASS_SECONDS)
+        if charm is Charm.WATCH:
+            self.still += WATCH_SECONDS * STEPS_A_SECOND
+            self._say(self.touched, Moment.STOPPED, WATCH_SECONDS)
+        else:
+            trap = self._scried() if charm is Charm.SCRY else self._rung()
+            if trap is None:
+                self._say(self.touched, Moment.NOTHING)
+                return False
+            self.find(trap)
+            self._say(trap, Moment.FOUND)
+        self.pouch.held[charm] -= 1
         return True
 
     def find(self, cell: Cell) -> None:
@@ -127,28 +128,32 @@ class RunCharms(Lock):
         hidden = [stone for stone in stones if stone in self.traps and not self.revealed(stone)]
         return sorted(hidden, key=lambda stone: (stone in self.seals, stone))
 
-    def _dowse(self) -> bool:
-        cells = self.sectors.cells(self.sectors.of(self.touched))
-        trap = nearest_trap(self, cells, self.touched)
-        if trap is None:
-            self._say(self.touched, Moment.NOTHING)
-            return False
-        self.find(trap)
-        self._say(trap, Moment.FOUND)
-        return True
+    def _to_find(self) -> Iterator[list[Cell]]:
+        """Yield each open sector's traps to find, the nearest the last stone touched first.
 
-    def _scry(self, cell: Cell) -> None:
-        """Find a trap in ``cell``'s sector with the scrying stone held up.
-
-        A sector not dealt yet, or with none left to find, keeps the stone, put down.
+        Those the player hasn't sealed, or if there are none, those they have.
         """
-        self.pouch.scrying = False
-        hidden = self.hidden_in(cell)
-        if not hidden:
-            self._say(cell, Moment.NOTHING)
-            return
-        unsealed = [stone for stone in hidden if stone not in self.seals]
-        self.pouch.held[Charm.SCRY] -= 1
-        trap = self.random.choice(unsealed or hidden)
-        self.find(trap)
-        self._say(trap, Moment.FOUND)
+        x, y = self.sectors.of(self.touched)
+        near = sorted(self.dealt, key=lambda at: (abs(at[0] - x) + abs(at[1] - y), at))
+        for sector in near:
+            left, top, _width, _height = self.sectors.box(sector)
+            hidden = self.hidden_in((left, top))
+            if hidden:
+                yield [stone for stone in hidden if stone not in self.seals] or hidden
+
+    def _scried(self) -> Cell | None:
+        """Return the trap a scrying stone finds: any in an open sector (``None``: none)."""
+        hidden = next(self._to_find(), None)
+        return None if hidden is None else self.random.choice(hidden)
+
+    def _rung(self) -> Cell | None:
+        """Return the trap a tuning fork finds: beside a dissipated stone, the nearest."""
+        x, y = self.touched
+        for hidden in self._to_find():
+            edge = [
+                stone for stone in hidden
+                if any(n in self.dissipated for n in self.neighbours(stone))
+            ]  # fmt: skip
+            if edge:
+                return min(edge, key=lambda at: ((at[0] - x) ** 2 + (at[1] - y) ** 2, at))
+        return None

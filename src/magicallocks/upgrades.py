@@ -26,7 +26,7 @@ RICHER = 10  # in a hundred: more sand from each sector
 STILL_SECONDS = 3  # the sand stands still, in each new sector
 LAST_SECONDS = 30  # turned back as the sand runs out, once
 MENDED_EVERY = 8  # sectors cleared for a life back
-TRAP_COSTS = 30  # seconds a trap takes, in place of a life
+LUCK_CHANCE = 50  # in a hundred: that a trap costs no life
 HASTE = 10  # in a hundred: how much faster a bargain makes the sand fall
 DEEP_SECONDS = 40  # a deep glass, at once
 DEEP_TRAPS = 3  # and more traps for it, in each sector not touched yet
@@ -43,7 +43,7 @@ class Path(Enum):
 
 
 FULL, RICH, STILL, LAST = "full", "rich", "still", "last"
-SPARE, MEND, TOLL = "spare", "mend", "toll"
+SPARE, MEND, LUCK = "spare", "mend", "luck"
 EYE, WIDE = "eye", "wide"
 RESTLESS, DEEP, HUNGRY = "restless", "deep", "hungry"
 
@@ -60,9 +60,7 @@ PATHS = {
     Path.LIVES: (
         Upgrade(SPARE, "Spare life", "One life more", most=3),
         Upgrade(MEND, "Mending", f"A lost life back every {MENDED_EVERY} sectors", RARE),
-        Upgrade(TOLL, "Sand for blood",
-                f"A trap takes {TRAP_COSTS} seconds, not a life, while there's that much sand",
-                RARE),
+        Upgrade(LUCK, "Charmed life", "Half the time, a trap costs no life", RARE),
     ),
     Path.HINTS: (
         Upgrade(EYE, "Keen eye", "A trap is found for you in each new sector", most=3),
@@ -92,13 +90,13 @@ class Taken:
         """Return how many times the upgrade ``key`` has been taken."""
         return self.upgrades.count(key)
 
-    def offer(self, chance: random.Random) -> tuple[Upgrade, ...]:
-        """Return a card from each of three paths that has one left to take, drawn by rarity."""
+    def offer(self, chance: random.Random, count: int = OFFERED) -> tuple[Upgrade, ...]:
+        """Return a card from each of ``count`` paths with one left to take, drawn by rarity."""
         cards = []
         for path in PATHS.values():
             pool = {each.key: each for each in path}
             cards += Upgrades(pool, self.upgrades.taken).offer(chance, 1)
-        return tuple(chance.sample(cards, min(OFFERED, len(cards))))
+        return tuple(chance.sample(cards, min(count, len(cards))))
 
     @property
     def haste(self) -> int:

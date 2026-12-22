@@ -159,15 +159,31 @@ class LifeTests(unittest.TestCase):
         clear(run)
         self.assertEqual(run.lives, LIVES + 3, "the eighth sector gave it back")
 
-    def test_sand_for_blood_takes_sand_while_there_is_enough(self) -> None:
-        run = having(up.TOLL)
-        before = run.sand
+    def test_a_charmed_life_keeps_a_life_about_half_the_time_and_takes_no_sand(self) -> None:
+        spared = 0
+        for seed in range(200):
+            run = Run(seed)
+            run.taken.upgrades.take(up.LUCK)
+            touch(run)
+            before, hit = run.sand, trap(run)
+            run.dissipate(hit)
+            self.assertEqual(run.sand, before)
+            self.assertIn(hit, run.locked, "sealed either way")
+            if run.lives == LIVES:
+                spared += 1
+                self.assertEqual(says(run), "A charmed life · ❤️ kept")
+            else:
+                self.assertEqual(run.lives, LIVES - 1)
+                self.assertEqual(says(run), "−1 ❤️ · 2 left")
+        self.assertTrue(80 <= spared <= 120, spared)
+
+    def test_a_traps_note_is_gone_sooner_than_any_other(self) -> None:
+        run = having()
         run.dissipate(trap(run))
-        self.assertEqual((run.lives, before - run.sand), (LIVES, up.TRAP_COSTS * STEPS_A_SECOND))
-        self.assertEqual(says(run), f"A trap went off · {up.TRAP_COSTS} s lost")
-        run.sand = up.TRAP_COSTS * STEPS_A_SECOND
-        run.dissipate(trap(run))
-        self.assertEqual(run.lives, LIVES - 1, "not enough: a life")
+        seconds(run, 0.6)
+        self.assertNotEqual(says(run), "")
+        seconds(run, 0.2)
+        self.assertEqual(says(run), "")
 
 
 class HintTests(unittest.TestCase):

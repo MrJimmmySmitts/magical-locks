@@ -7,20 +7,31 @@ from arcadeshell.offer import Offer
 from arcadeshell.tools import Tool
 
 from magicallocks.hourglass import Run
-from magicallocks.runcharms import CHARMS, GLASS_SECONDS, Charm, Moment, RunNews
+from magicallocks.runcharms import (
+    BONUS_SECONDS,
+    CHARMS,
+    WATCH_SECONDS,
+    Bonus,
+    Charm,
+    Gift,
+    Moment,
+    RunNews,
+)
 
-NAMES = {
-    Charm.WARD: ("Ward", "a ward"),
-    Charm.SCRY: ("Scry", "a scrying stone"),
-    Charm.DOWSE: ("Dowse", "a dowsing rod"),
-    Charm.GLASS: ("Glass", "an hourglass"),
+NAMES = {Charm.SCRY: "Scry", Charm.FORK: "Tuning fork", Charm.WATCH: "Stopwatch"}
+"""Each charm's name on its button."""
+GIVEN: dict[Gift, str] = {
+    Charm.SCRY: "a scrying stone",
+    Charm.FORK: "a tuning fork",
+    Charm.WATCH: "a stopwatch",
+    Bonus.SAND: f"+{BONUS_SECONDS} s more",
+    Bonus.LIFE: "+1 ❤️",
 }
-"""Each charm's name on its button (four share a phone's width), and as it's given."""
+"""What's said as each is given."""
 TIPS = {
-    Charm.WARD: "Raise it, and it soaks up the next trap",
-    Charm.SCRY: "Hold it up, then touch a stone: a trap in its sector is found",
-    Charm.DOWSE: "Seals a trap the numbers prove",
-    Charm.GLASS: f"{GLASS_SECONDS} seconds more",
+    Charm.SCRY: "Finds a trap in an open sector",
+    Charm.FORK: "Finds a trap along an open edge",
+    Charm.WATCH: f"Stops the sand for {WATCH_SECONDS} seconds",
 }
 """What each charm does."""
 
@@ -28,17 +39,16 @@ TIPS = {
 def run_news_text(news: RunNews) -> str:
     """Return what's said of ``news``, short enough to read against the clock."""
     if news.moment is Moment.CLEARED:
-        given = "" if news.charm is None else f" · {NAMES[news.charm][1]}"
+        given = "" if news.gift is None else f" · {GIVEN[news.gift]}"
         return f"Sector cleared · +{news.seconds} s{given}"
     return {
-        Moment.TRAP: f"A trap went off · {_count(news.lives or 0, 'life', 'lives')} left",
-        Moment.TOLL: f"A trap went off · {news.seconds} s lost",
+        Moment.TRAP: f"−1 ❤️ · {news.lives} left",
+        Moment.SPARED: "A charmed life · ❤️ kept",
         Moment.LOW: "The sand is running low",
         Moment.LAST: f"The last grains · +{news.seconds} s",
-        Moment.SOAKED: "The ward took the trap",
         Moment.FOUND: "A trap found",
         Moment.NOTHING: "Nothing to find here yet · kept",
-        Moment.POURED: f"+{news.seconds} s",
+        Moment.STOPPED: f"The sand stands still · {news.seconds} s",
     }[news.moment]
 
 
@@ -58,11 +68,10 @@ def upgrades_offered(game: Run) -> Offer | None:
 
 def run_tools(game: Run) -> tuple[Tool, ...]:
     """Return the charms ``game`` carries, a button each: how many, and which can be used."""
-    pouch, playing = game.pouch, game.phase is Phase.PLAYING
-    up = {Charm.WARD: pouch.warded, Charm.SCRY: pouch.scrying}
+    held, playing = game.pouch.held, game.phase is Phase.PLAYING
     return tuple(
-        Tool(charm.value, NAMES[charm][0], pouch.held[charm], ready=playing and pouch.ready(charm),
-             held=up.get(charm, False), tip=TIPS[charm])
+        Tool(charm.value, NAMES[charm], held[charm], ready=playing and held[charm] > 0,
+             held=charm is Charm.WATCH and game.still > 0, tip=TIPS[charm])
         for charm in CHARMS
     )  # fmt: skip
 

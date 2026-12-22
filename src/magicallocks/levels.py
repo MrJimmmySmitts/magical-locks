@@ -91,15 +91,16 @@ def make_lock(seed: int, variant: str, arcanist: Arcanist | None = None) -> Lock
     A lesson's variant is its guided lock, open to anyone, and the Vault of the
     Ancients a :class:`~magicallocks.vault.Vault`: the one the arcanist keeps, if
     they keep one (:class:`~magicallocks.arcanist.VaultKeeping`). The Hourglass is a new
-    :class:`~magicallocks.hourglass.Run`, open to anyone, whatever the mode. An unknown size is the
-    padlock; a size alone (``"beginner"``) is Hardcore, and an unknown mode Standard
-    (:mod:`magicallocks.modes`).
+    :class:`~magicallocks.hourglass.Run`, open to anyone, whatever the mode, with what the
+    arcanist has unlocked. An unknown size is the padlock; a size alone
+    (``"beginner"``) is Hardcore, and an unknown mode Standard (:mod:`magicallocks.modes`).
     """
     lesson = lesson_of(variant)
     if lesson is not None:
         return GuidedLock(seed, lesson)
     if size_key(variant) == HOURGLASS.key:
-        return Run(seed)
+        glass = (arcanist or Arcanist()).glass
+        return Run(seed) if glass is None else glass.run(seed)
     size = Size.from_key(size_key(variant))
     shut = closed(size, arcanist or Arcanist())
     if size is Size.ANCIENTS:
