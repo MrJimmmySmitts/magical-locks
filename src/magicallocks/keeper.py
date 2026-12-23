@@ -1,7 +1,6 @@
 """The game on its own, as arcadeshell's screens see it: a :class:`Keeper` (no toolkit).
 
-It's the ``GameHost`` both screens are given: the arcanist (the locks they've
-opened, which open bigger ones), the size and mode last picked, the
+It's the ``GameHost`` both screens are given: the arcanist, the size and mode last picked, the
 records in that mode (a top 10 of the fastest openings), and each finished lock
 noted in the save
 (:mod:`magicallocks.save`), which is written at once. What it says goes to
@@ -23,6 +22,7 @@ from recordkit.book import RecordBook
 from settingskit import store as settings_store
 
 from magicallocks.arcanist import Arcanist
+from magicallocks.controls import Controls
 from magicallocks.glasskeep import GlassKeeper, SavedGlass
 from magicallocks.ledger import RANKING, board_key, note
 from magicallocks.lessons import LESSONS, lesson_of
@@ -31,7 +31,15 @@ from magicallocks.modestour import modes_tour
 from magicallocks.practice import is_practice, practice_text
 from magicallocks.progress import Progress
 from magicallocks.save import CLASSIC, load, store
-from magicallocks.settings import FULL_SCREEN, LIGHT_THEME, SHEET, THEME, settings_path
+from magicallocks.settings import (
+    CONTROLS,
+    FULL_SCREEN,
+    HOLD_TO_OPEN,
+    LIGHT_THEME,
+    SHEET,
+    THEME,
+    settings_path,
+)
 from magicallocks.vaultkeep import VaultFiles
 from magicallocks.words import finished_text
 
@@ -129,14 +137,25 @@ class Keeper:
         self.start = variant
 
     @property
+    def holds(self) -> bool:
+        """Return whether they play with the hold-to-open controls, not the standard ones."""
+        return self.settings[CONTROLS] == HOLD_TO_OPEN
+
+    @property
+    def controls(self) -> Controls:
+        """Return the controls they play with, on this screen."""
+        touch = self.frame is not None and self.frame.touch
+        return Controls.used(hold=self.holds, touch=touch)
+
+    @property
     def progress(self) -> Progress:
         """Return the arcanist's experience and level."""
         return Progress(self.save.xp)
 
     def player(self, spec: GameSpec[Any]) -> Arcanist:
-        """Return the arcanist: the locks they've opened, by size and mode, and what they keep."""
+        """Return the arcanist: what they keep, and the controls they play with."""
         del spec
-        return Arcanist(dict(self.save.opened), self.vaults, self.glass)
+        return Arcanist(self.vaults, self.glass, self.controls)
 
     def variant(self, spec: GameSpec[Any]) -> str:
         """Return the size the title menu asked for, or the last picked; at first, the tutorial."""

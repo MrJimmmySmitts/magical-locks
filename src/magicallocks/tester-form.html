@@ -129,7 +129,8 @@ const SECTIONS = [
   ["How it plays (UX)", [
     ["ux-learn", "one", "I understood how to play within a few minutes.", AGREE],
     ["ux-tutorial", "one", "The tutorial taught me what I needed.", [...AGREE, "Didn't play it"]],
-    ["ux-controls", "one", "The controls (click to seal, hold to open) feel natural.", AGREE],
+    ["ux-controls", "one", "The controls feel natural.", AGREE],
+    ["ux-scheme", "one", "Which controls do you use?", ["Standard", "Hold to open", "Both"]],
     ["ux-slips", "one", "How often did the game do something you didn't mean?",
       ["Never", "Once or twice", "Sometimes", "Often"]],
     ["ux-move", "one", "Moving, zooming and the map work well on big locks.", [...AGREE, "Didn't use them"]],
@@ -142,7 +143,6 @@ const SECTIONS = [
     ["bal-small", "one", "Classic: the small locks (trinket to chest)", HARD],
     ["bal-large", "one", "Classic: the bigger locks (strongbox and up)", HARD],
     ["bal-biggest", "line", "What's the biggest lock you've opened?"],
-    ["bal-unlock", "one", "How quickly do new sizes open up?", PACE],
     ["bal-lives", "one", "Standard's five lives are",
       ["Far too few", "A few too few", "About right", "A few too many", "Far too many"]],
     ["bal-vault", "one", "The Vault", HARD],

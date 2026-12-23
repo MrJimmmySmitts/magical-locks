@@ -6,7 +6,7 @@ import unittest
 
 from arcadekit.core import STEPS_A_SECOND, Phase, replay
 
-from magicallocks.lock import NEWS_STEPS, SIZES, Closed, Lock, News, Size
+from magicallocks.lock import NEWS_STEPS, SIZES, Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.solver import Reasoner
 
@@ -185,13 +185,6 @@ class LockTests(unittest.TestCase):
         game = Lock(1)
         game.point(9.2, 3.0, alt=False)
         self.assertFalse(game.armed)
-
-    def test_a_closed_lock_ignores_every_touch(self) -> None:
-        game = Lock(1, Size.CHEST, Closed(Size.COFFER, 3))
-        game.point(4.5, 4.5, alt=False)
-        game.point(5.5, 4.5, alt=True)
-        self.assertEqual((game.armed, game.seals), (False, set()))
-        self.assertIs(game.phase, Phase.READY, "its clock never starts")
 
     def test_the_clock_runs_while_playing(self) -> None:
         game = padlock()

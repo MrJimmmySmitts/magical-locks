@@ -11,6 +11,7 @@ from PySide6.QtCore import QEvent, QObject, QRect
 from PySide6.QtGui import QHelpEvent
 from PySide6.QtWidgets import QToolTip
 
+from magicallocks.controls import Controls
 from magicallocks.lock import Lock
 from magicallocks.tips import LIVES_TIP, TRAPS_TIP, stone_tip
 
@@ -43,7 +44,8 @@ class StoneTips(QObject):
             fit = play.fit()
             x, y = fit.to_game(event.pos().x(), event.pos().y())
             if isinstance(play.game, Lock):
-                words = stone_tip(play.game, x, y)
+                controls = Controls.used(hold=play.spec.tap_flags, touch=False)
+                words = controls.put(stone_tip(play.game, x, y))
             left, top = fit.to_screen(int(x), int(y))
             right, foot = fit.to_screen(int(x) + 1, int(y) + 1)
             around = QRect(int(left), int(top), int(right - left), int(foot - top))

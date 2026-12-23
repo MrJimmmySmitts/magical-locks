@@ -1,9 +1,4 @@
-"""Who's at the lock: an :class:`Arcanist`, the locks opened, and their vaults (no toolkit).
-
-The locks opened, counted by size and mode, open the bigger sizes
-(:mod:`magicallocks.levels`). On its own, the game counts them in its save; an app
-may bring its own count (such as the games won it has kept). A size opened before
-stays open, so nothing once played is taken away.
+"""Who's at the lock: an :class:`Arcanist`, their vaults and their controls (no toolkit).
 
 The Vault of the Ancients is played over many sessions, so an arcanist may bring
 somewhere to keep theirs (:class:`VaultKeeping`): the game's own files
@@ -13,13 +8,13 @@ lasts as long as it's played.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
+from magicallocks.controls import Controls
+
 if TYPE_CHECKING:
     from magicallocks.glasskeep import GlassKeeper
-    from magicallocks.lock import Closed
     from magicallocks.modes import Mode
     from magicallocks.vault import Vault
 
@@ -27,7 +22,7 @@ if TYPE_CHECKING:
 class VaultKeeping(Protocol):
     """Somewhere the arcanist's vaults are kept, one for each mode."""
 
-    def vault(self, seed: int, mode: Mode, closed: Closed | None) -> Vault:
+    def vault(self, seed: int, mode: Mode) -> Vault:
         """Return the vault kept in ``mode`` (new, from ``seed``, if none), kept as it changes."""
         ...
 
@@ -38,12 +33,13 @@ class VaultKeeping(Protocol):
 
 @dataclass(frozen=True)
 class Arcanist:
-    """The locks the arcanist has opened, by variant: a size and its mode (``"vault.zen"``).
+    """What the arcanist brings to a lock.
 
-    ``vaults`` is where their Vaults of the Ancients are kept (``None``: nowhere), and
-    ``glass`` their shards and crystals for The Hourglass (``None``: they have none).
+    ``vaults`` is where their Vaults of the Ancients are kept (``None``: nowhere),
+    ``glass`` their shards and crystals for The Hourglass (``None``: they have none), and
+    ``controls`` how they play, for the tutorials to say.
     """
 
-    clears: Mapping[str, int] = field(default_factory=dict)
     vaults: VaultKeeping | None = field(default=None, compare=False)
     glass: GlassKeeper | None = field(default=None, compare=False)
+    controls: Controls = Controls.CLICK

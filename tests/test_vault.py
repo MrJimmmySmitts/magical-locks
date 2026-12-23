@@ -52,9 +52,7 @@ class ShapeTests(unittest.TestCase):
 
         new = make_lock(1, "ancients.standard", Arcanist())
         self.assertIsInstance(new, Vault)
-        self.assertIsNone(new.closed, "no archive needed")
         zen = make_lock(1, "ancients.zen", Arcanist())
-        self.assertIsNone(zen.closed)
         self.assertIs(zen.mode, Mode.ZEN)
 
 

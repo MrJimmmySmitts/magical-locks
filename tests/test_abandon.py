@@ -15,7 +15,7 @@ from arcadekit.core import STEPS_A_SECOND
 
 from magicallocks.finds import Kind
 from magicallocks.keeper import Keeper
-from magicallocks.lock import Closed, Lock, Size
+from magicallocks.lock import Lock
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.save import NAME, Save, store
@@ -29,9 +29,9 @@ VAULT = "ancients.standard"
 
 
 def saved(folder: Path, size: str = VAULT) -> Path:
-    """Return a save in ``folder`` with an archive opened (so the vault is open) at ``size``."""
+    """Return a save in ``folder`` at ``size``."""
     path = folder / NAME
-    store(path, Save(size=size, opened={"archive.standard": 1}, taught=True))
+    store(path, Save(size=size, taught=True))
     return path
 
 
@@ -44,7 +44,7 @@ class KeeperTests(unittest.TestCase):
         self.keeper = Keeper(saved(self.folder), DARK, self.said.append)
 
     def played(self) -> Vault:
-        vault = self.keeper.vaults.vault(1, Mode.STANDARD, None)
+        vault = self.keeper.vaults.vault(1, Mode.STANDARD)
         vault.point(*MIDDLE, alt=False)
         vault.kept()
         return vault
@@ -57,12 +57,11 @@ class KeeperTests(unittest.TestCase):
         self.assertFalse(path.exists())
         vault.kept()  # (as its clock would, before the new game replaces it)
         self.assertFalse(path.exists(), "an abandoned vault is no longer kept")
-        self.assertEqual(self.keeper.vaults.vault(2, Mode.STANDARD, None).dissipated, set())
+        self.assertEqual(self.keeper.vaults.vault(2, Mode.STANDARD).dissipated, set())
 
     def test_only_a_vault_in_play_can_be_abandoned(self) -> None:
         self.assertFalse(in_play(None))
         self.assertFalse(in_play(Lock(1)))
-        self.assertFalse(in_play(Vault(1, Closed(Size.ARCHIVE, 1))))
         over = Vault(1)
         over.end()
         self.assertFalse(in_play(over))

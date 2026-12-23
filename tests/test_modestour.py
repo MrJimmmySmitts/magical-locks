@@ -51,7 +51,6 @@ class SampleTests(unittest.TestCase):
                 with self.subTest(at.stop.key, seed=seed):
                     lock = make_lock(seed, at.variant, tour.player)
                     at.ready(lock)
-                    self.assertIsNone(lock.closed)
                     self.assertFalse(lock.over)
                     self.assertIsNone(lock.mistake, "no trap went off")
                     self.assertTrue(lock.dissipated)
@@ -186,7 +185,7 @@ class AskedForTests(unittest.TestCase):
         for _ in range(tour.count):
             kinds.append(type(window.page.view.game))
             tour.next()
-        self.assertEqual(kinds, [Lock, Vault, Run, Lock])
+        self.assertEqual(kinds, [Vault, Run, Lock, Lock])
         self.assertIsInstance(window.page.view.game, GuidedLock)
         self.assertEqual([each.name for each in self.path.parent.glob("vault*")], [])
         kept = read(self.path)

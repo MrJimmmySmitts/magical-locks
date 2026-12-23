@@ -105,7 +105,7 @@ class Run(RunCharms):
 
         ``glass`` is what the arcanist has unlocked (``None``: nothing).
         """
-        super().__init__(seed, HOURGLASS, None, Mode.STANDARD)
+        super().__init__(seed, HOURGLASS, Mode.STANDARD)
         glass = glass or Glass()
         self.lives: int = LIVES + glass.times(HEART)
         self.most = self.lives  # the lives a mending can bring it back to

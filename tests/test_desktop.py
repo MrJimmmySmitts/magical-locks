@@ -11,7 +11,7 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no windows pop up
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 except ImportError:  # the desktop is optional
@@ -19,10 +19,12 @@ except ImportError:  # the desktop is optional
 
 from records_help import book, times
 
-from magicallocks.lock import Closed, Lock, Size
+from magicallocks.keeper import Keeper
+from magicallocks.lock import Lock, Size
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.progress import xp_for
 from magicallocks.save import NAME, Save, read, store
+from magicallocks.settings import CONTROLS, HOLD_TO_OPEN
 
 PADLOCK = f"{Size.PADLOCK.key}.standard"  # picked last, and opened once
 
@@ -82,32 +84,57 @@ class WindowTests(unittest.TestCase):
         self.assertLess(times(read(self.path))[PADLOCK], 75_000)
         self.assertEqual(self.window.level.text(), "Arcanist 2 · 2/6 XP")
 
-    def test_the_mouse_plays_as_a_finger_does(self) -> None:
-        from arcadeshell.qt.view import HOLD_MS
-        from PySide6.QtCore import QPoint
+    def stone(self, cell: tuple[int, int]) -> QPoint:
+        """Return where ``cell`` is on the view."""
+        x, y = self.page.view.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
+        return QPoint(round(x), round(y))
 
+    def test_a_click_opens_and_a_right_click_seals(self) -> None:
         view = self.page.view
         game = view.game
         assert isinstance(game, Lock)
-
-        def at(cell: tuple[int, int]) -> QPoint:
-            x, y = view.fit().to_screen(cell[0] + 0.5, cell[1] + 0.5)
-            return QPoint(round(x), round(y))
-
-        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=at((4, 4)))
-        self.assertTrue(game.armed, "the first click opens, as the first tap does")
+        self.assertIn("right-click to seal a trap", self.page.controls.text())
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=self.stone((4, 4)))
         self.assertIn((4, 4), game.dissipated)
-        charged = next(c for c in game.cells() if c not in game.dissipated)
-        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=at(charged))
-        self.assertIn(charged, game.seals, "after that, a click seals")
-        QTest.mouseClick(view, Qt.MouseButton.RightButton, pos=at(charged))
-        self.assertNotIn(charged, game.seals, "either button: the seal comes off")
-        safe = next(c for c in game.cells() if c not in game.dissipated | game.traps)
-        QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=at(safe))
+        trap, safe = self.unopened(game)
+        QTest.mouseClick(view, Qt.MouseButton.RightButton, pos=self.stone(trap))
+        self.assertIn(trap, game.seals)
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=self.stone(trap))
+        self.assertEqual(game.lives, 5, "a sealed trap can't go off")
+        QTest.mouseClick(view, Qt.MouseButton.RightButton, pos=self.stone(trap))
+        self.assertNotIn(trap, game.seals)
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=self.stone(safe))
+        self.assertIn(safe, game.dissipated)
+
+    def test_with_hold_to_open_the_mouse_plays_as_a_finger_does(self) -> None:
+        from arcadeshell.qt.view import HOLD_MS
+
+        host = self.window.host
+        assert isinstance(host, Keeper)
+        host.settings.set(CONTROLS, HOLD_TO_OPEN)
+        self.window.play()  # (back from the settings)
+        settled(self.window)
+        view = self.page.view
+        game = view.game
+        assert isinstance(game, Lock)
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=self.stone((4, 4)))
+        self.assertIn((4, 4), game.dissipated, "the first click opens, as the first tap does")
+        trap, safe = self.unopened(game)
+        QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=self.stone(trap))
+        self.assertIn(trap, game.seals, "after that, a click seals")
+        QTest.mouseClick(view, Qt.MouseButton.RightButton, pos=self.stone(trap))
+        self.assertNotIn(trap, game.seals, "either button: the seal comes off")
+        QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=self.stone(safe))
         QTest.qWait(HOLD_MS + 150)
-        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=at(safe))
-        self.assertIn(safe, game.dissipated, "a held click dissipates")
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=self.stone(safe))
+        self.assertIn(safe, game.dissipated, "a held click opens")
         self.assertNotIn(safe, game.seals)
+
+    @staticmethod
+    def unopened(game: Lock) -> tuple[tuple[int, int], tuple[int, int]]:
+        """Return a trap and a safe stone not opened yet."""
+        safe = next(c for c in game.cells() if c not in game.dissipated | game.traps)
+        return min(game.traps), safe
 
     def test_a_double_click_on_a_finished_lock_plays_again(self) -> None:
         view = self.page.view
@@ -123,14 +150,12 @@ class WindowTests(unittest.TestCase):
         self.assertIsNot(view.game, game)
         self.assertFalse(view.game.over)  # type: ignore[union-attr]
 
-    def test_a_size_is_remembered_and_a_closed_one_says_so(self) -> None:
+    def test_any_size_can_be_picked_and_is_remembered(self) -> None:
         self.page.pick(Size.DOOR.key)
         self.assertEqual(read(self.path).size, Size.DOOR.key)
         game = self.page.view.game
         assert isinstance(game, Lock)
-        self.assertEqual(game.closed, Closed(Size.STRONGBOX, 5))
-        said = "The door won't open yet. Open 5 more strongboxes first."
-        self.assertEqual(self.page.view.note(), said, "in the banner")
+        self.assertEqual(game.size, Size.DOOR)
         self.assertEqual(self.page.bar.best.text(), "–")
 
     def test_locks_and_the_theme(self) -> None:

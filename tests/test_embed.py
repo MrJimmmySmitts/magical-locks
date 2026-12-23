@@ -6,7 +6,8 @@ import subprocess
 import sys
 import unittest
 
-EMBEDDED = ("magicallocks.embed", "magicallocks.desktop.vaultbar", "magicallocks.phone.vaultbar")
+EMBEDDED = ("magicallocks.embed", "magicallocks.desktop.vaultbar", "magicallocks.phone.vaultbar",
+            "magicallocks.desktop.compendium", "magicallocks.phone.compendium")  # fmt: skip
 STANDALONE = ("magicallocks.app", "magicallocks.title", "magicallocks.keeper",
               "magicallocks.settings", "magicallocks.desktop.main", "magicallocks.phone.app",
               "menukit", "settingskit")  # fmt: skip

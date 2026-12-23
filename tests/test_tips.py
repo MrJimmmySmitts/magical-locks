@@ -18,14 +18,16 @@ except ImportError:  # the desktop is optional
     QApplication = None  # type: ignore[assignment,misc]
 
 from magicallocks import tips
+from magicallocks.controls import Controls
 from magicallocks.guided import GuidedLock
 from magicallocks.hourglass import Run
-from magicallocks.lessons import TUTORIAL
+from magicallocks.lessons import TUTORIAL, VAULT_LESSON
 from magicallocks.lock import Cell, Lock, Size
 from magicallocks.modes import Mode
 from magicallocks.runes import TELLS
 from magicallocks.save import NAME
 from magicallocks.vault import Vault
+from magicallocks.vaultlesson import MARKED, PracticeVault
 from magicallocks.vaultmap import SECTOR, START, ZONE
 
 
@@ -77,6 +79,19 @@ class StoneTests(unittest.TestCase):
         if not vault.hoard.sealed(vault.zone_of(_first(guardian))):
             self.assertEqual(tip(vault, _first(guardian)), tips.GUARDIAN)
 
+    def test_a_cross_says_its_corners_dont_count(self) -> None:
+        for seed in range(9):
+            game = PracticeVault(seed, VAULT_LESSON)
+            game.uncovered.add((0, 1))
+            game.dissipate((7, 7))
+            for cell in game.dissipated:
+                said, count = tip(game, cell), game.energy(cell)
+                crossed = game.sectors.of(cell) == MARKED
+                if count:
+                    self.assertEqual("corners don't count" in said, crossed)
+                else:
+                    self.assertEqual(said, tips.CROSS_BLANK if crossed else tips.BLANK)
+
 
 def _first(sector: tuple[int, int]) -> Cell:
     return sector[0] * SECTOR, sector[1] * SECTOR
@@ -97,7 +112,10 @@ class WindowTests(unittest.TestCase):
             app.processEvents()
             view = window.page.view
             left, top = view.fit().to_screen(2.5, 2.5)
-            for at, said in ((QPoint(int(left), int(top)), tips.FIRST), (QPoint(1, 1), "")):
+            for at, said in (
+                (QPoint(int(left), int(top)), Controls.CLICK.put(tips.FIRST)),
+                (QPoint(1, 1), ""),
+            ):
                 QApplication.sendEvent(
                     view, QHelpEvent(QEvent.Type.ToolTip, at, view.mapToGlobal(at))
                 )

@@ -1,4 +1,4 @@
-"""What there is to play, picked first (Classic, The Vault), and the difficulties' list."""
+"""What there is to play, picked first (The Vault, first), and the difficulties' list."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from magicallocks.spec import SPEC
 
 class GroupTests(unittest.TestCase):
     def test_every_variant_is_in_one_group_and_the_vault_has_its_own(self) -> None:
-        classic, vault, hourglass = SPEC.groups
+        self.assertEqual([group.key for group in SPEC.groups], ["vault", "hourglass", "classic"])
+        vault, hourglass, classic = SPEC.groups
         self.assertEqual((classic.name, vault.name), ("Classic", "The Vault"))
         self.assertEqual(vault.variants, ("vault-tutorial", Size.ANCIENTS.key))
         self.assertEqual(hourglass.variants, ("hourglass-tutorial", "hourglass"))

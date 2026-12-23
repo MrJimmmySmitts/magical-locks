@@ -20,9 +20,24 @@ from magicallocks.lock import Cell, Lock, News
 from magicallocks.modes import Mode
 from magicallocks.reasoning import opens
 from magicallocks.setting import set_traps
+from magicallocks.solver import Neighbours, neighbour_table
 
 Part = tuple[int, int]
 """A part of the lock, by where it is: across and down, counted in parts."""
+
+
+class Trial(Lock):
+    """A part's board, to try a deal on: each stone's number counts what ``counts`` says."""
+
+    def __init__(self, board: Lesson, counts: Neighbours) -> None:
+        """Start it, with no traps yet."""
+        super().__init__(0, board, Mode.ZEN)
+        self.counts = counts
+
+    def counted(self, cell: Cell) -> Iterator[Cell]:
+        """Yield the stones ``cell``'s number counts."""
+        wide = self.size.columns
+        return ((at % wide, at // wide) for at in self.counts[cell[0] + cell[1] * wide])
 
 
 class WalledLesson(GuidedLock):
@@ -144,6 +159,11 @@ class WalledLesson(GuidedLock):
         """
         self._card = Card(said, Advice(next_move, frozenset()) if next_move else advice, about)
 
+    def _counts(self, part: Part) -> Neighbours:
+        """Return what each stone of ``part`` counts, numbered row by row: those round it."""
+        del part
+        return neighbour_table(*self.part_size)
+
     def _deal(self, first: Cell) -> None:
         """Deal ``first``'s part round it, so that the numbers always show a move."""
         part = self.part_of(first)
@@ -153,8 +173,8 @@ class WalledLesson(GuidedLock):
         local = (first[0] - left, first[1] - top)
         board = Lesson("", "", wide, high, count, "")
         for _deal in range(DEALS):
-            new = set_traps(self.random, wide, high, count, local)
-            trial = Lock(0, board, mode=Mode.ZEN)
+            new = set_traps(self.random, wide, high, count, local, counts=self._counts(part))
+            trial = Trial(board, self._counts(part))
             trial.traps, trial.to_deal = new, 0
             trial.dissipate(local)
             if opens(trial, local):

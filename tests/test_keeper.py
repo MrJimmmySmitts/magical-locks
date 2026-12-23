@@ -10,6 +10,7 @@ from arcadekit.core import STEP as TICK
 from arcadeshell.records import record_text
 from records_help import book, times
 
+from magicallocks.controls import Controls
 from magicallocks.keeper import Keeper
 from magicallocks.ledger import note
 from magicallocks.lessons import TUTORIAL
@@ -92,27 +93,16 @@ class WordsTests(unittest.TestCase):
                                    finished(3, won=False, mode=Mode.STANDARD)))  # fmt: skip
         self.assertEqual(spent, "A trap took the last life: the lock stays shut.")
 
-    def test_the_clear_that_opens_the_next_size_says_so(self) -> None:
-        save = Save(opened={PADLOCK: 8, PADLOCK_ZEN: 1})
-        said = finished_text(note(save, PADLOCK, finished(20)))
-        self.assertTrue(said.endswith(" The coffer can be opened now."), said)
-        again = finished_text(note(save, PADLOCK, finished(20)))
-        self.assertNotIn("can be opened now", again, "only the once")
-        save = Save(xp=xp_for(3) - 1)
-        said = finished_text(note(save, PADLOCK, finished(20)))
-        self.assertTrue(said.endswith("The arcanist reached level 3!"), "a level opens nothing")
-
     def test_the_arcanist_and_the_records(self) -> None:
         self.assertEqual(arcanist_text(Progress(STEP + 1)), f"Arcanist 2 · 1/{2 * STEP} XP")
-        self.assertIn("every lock", arcanist_text(Progress(xp_for(TOP))))
+        self.assertIn("as far as it goes", arcanist_text(Progress(xp_for(TOP))))
         save = Save(records=book({PADLOCK: 61_000, PADLOCK_ZEN: 50_000}),
                     opened={PADLOCK: 9, PADLOCK_ZEN: 1})  # fmt: skip
         lines = record_lines(save)
         self.assertEqual(lines[0], "Trinket: none opened yet")
         self.assertEqual(lines[1], "Padlock: 10 opened, fastest: Zen 0:50, Hardcore 1:01")
         self.assertEqual(lines[2], "Coffer: none opened yet")
-        self.assertEqual(lines[3], "Chest: opens after 8 more coffers")
-        self.assertEqual(lines[4], "Strongbox: opens after 6 more chests")
+        self.assertEqual(lines[4], "Strongbox: none opened yet", "every size can be")
         self.assertEqual(lines[-1], "Locks opened in all: 10")
 
 
@@ -130,7 +120,8 @@ class KeeperTests(unittest.TestCase):
         self.keeper = Keeper(self.path, DARK, self.told.append, changed)
 
     def test_it_gives_the_screens_the_arcanist_the_size_and_the_fastest(self) -> None:
-        self.assertEqual(self.keeper.player(SPEC).clears, {})
+        player = self.keeper.player(SPEC)
+        self.assertEqual((player.vaults, player.controls), (self.keeper.vaults, Controls.CLICK))
         self.assertEqual(self.keeper.variant(SPEC), "tutorial.standard", "the first time")
         records = self.keeper.records(SPEC, PADLOCK)
         self.assertIsNone(records.best)
@@ -154,7 +145,7 @@ class KeeperTests(unittest.TestCase):
         self.assertIn("level 2", said)
         self.assertEqual(self.changes, 1)
         self.assertEqual(times(read(self.path)), {PADLOCK: 12_000})
-        self.assertEqual(self.keeper.player(SPEC).clears, {PADLOCK: 1})
+        self.assertEqual(read(self.path).opened, {PADLOCK: 1})
         best = self.keeper.records(SPEC, PADLOCK).best
         self.assertEqual(best.seconds if best is not None else None, 12.0)
         self.assertEqual(note(self.keeper.save, PADLOCK, finished(20)).place, 2, "its 2nd fastest")
@@ -166,8 +157,8 @@ class KeeperTests(unittest.TestCase):
         self.keeper.remember_variant(SPEC, "tutorial.standard")
         kept = read(self.path)
         self.assertTrue(kept.taught)
-        self.assertEqual(kept.size, "trinket.standard", "a lesson isn't kept as the size")
-        self.assertEqual(self.keeper.variant(SPEC), "trinket.standard", "offered once")
+        self.assertEqual(kept.size, "ancients.standard", "a lesson isn't kept as the size")
+        self.assertEqual(self.keeper.variant(SPEC), "ancients.standard", "offered once")
 
     def test_a_run_is_remembered_but_not_noted_yet(self) -> None:
         self.keeper.remember_variant(SPEC, "hourglass.standard")

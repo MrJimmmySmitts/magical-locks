@@ -9,7 +9,6 @@ from unittest import mock
 
 from magicallocks.arcanist import Arcanist
 from magicallocks.levels import make_lock
-from magicallocks.lock import Closed, Size
 from magicallocks.modes import Mode
 from magicallocks.vault import CLOCK_STEPS, KEEP_STEPS, START, ZONE, ZONE_TRAPS, Vault
 from magicallocks.vaultkeep import VaultFiles
@@ -68,7 +67,7 @@ class FileTests(unittest.TestCase):
         self.files = VaultFiles(self.folder, self.said.append)
 
     def played(self, mode: Mode = Mode.STANDARD) -> Vault:
-        vault = self.files.vault(3, mode, None)
+        vault = self.files.vault(3, mode)
         vault.point(MIDDLE[0] + 0.5, MIDDLE[1] + 0.5, alt=False)
         vault.kept()
         return vault
@@ -77,19 +76,19 @@ class FileTests(unittest.TestCase):
         vault = self.played()
         self.assertTrue(self.files.path(Mode.STANDARD).exists())
         self.assertFalse(self.files.path(Mode.ZEN).exists())
-        back = self.files.vault(99, Mode.STANDARD, None)
+        back = self.files.vault(99, Mode.STANDARD)
         self.assertEqual((back.seed, back.dissipated), (3, vault.dissipated))
-        self.assertEqual(self.files.vault(99, Mode.ZEN, None).dissipated, set(), "a new one")
+        self.assertEqual(self.files.vault(99, Mode.ZEN).dissipated, set(), "a new one")
         self.assertEqual(self.said, [])
 
     def test_a_vault_brought_back_is_kept_as_it_changes(self) -> None:
         self.played()
-        back = self.files.vault(99, Mode.STANDARD, None)
+        back = self.files.vault(99, Mode.STANDARD)
         stone = next(c for c in back.zone_cells(START) if c not in back.dissipated
                      and c not in back.traps)  # fmt: skip
         back.point(stone[0] + 0.5, stone[1] + 0.5, alt=False)
         back.kept()
-        self.assertIn(stone, self.files.vault(99, Mode.STANDARD, None).dissipated)
+        self.assertIn(stone, self.files.vault(99, Mode.STANDARD).dissipated)
 
     def test_a_damaged_file_is_put_aside_and_a_new_vault_begins(self) -> None:
         path = self.files.path(Mode.HARDCORE)
@@ -100,7 +99,7 @@ class FileTests(unittest.TestCase):
             "x" * 3_000_000,
         ):
             path.write_text(damage, encoding="utf-8")
-            vault = self.files.vault(5, Mode.HARDCORE, None)
+            vault = self.files.vault(5, Mode.HARDCORE)
             self.assertEqual((vault.seed, vault.dissipated), (5, set()))
             self.assertTrue(path.with_name(path.name + ".damaged").exists(), "never deleted")
             self.assertFalse(path.exists())
@@ -113,17 +112,10 @@ class FileTests(unittest.TestCase):
         vault.kept()
         self.assertFalse(self.files.path(Mode.STANDARD).exists())
 
-    def test_a_vault_not_yet_open_is_neither_read_nor_kept(self) -> None:
-        self.played()
-        shut = self.files.vault(8, Mode.STANDARD, Closed(Size.ARCHIVE, 1))
-        self.assertEqual((shut.seed, shut.dissipated), (8, set()))
-        shut.kept()
-        self.assertEqual(self.files.vault(1, Mode.STANDARD, None).seed, 3, "the kept one stays")
-
     def test_a_vault_that_cant_be_written_says_so(self) -> None:
         files = VaultFiles(self.folder / "save.json", self.said.append)  # (a folder in a file)
         (self.folder / "save.json").write_text("{}", encoding="utf-8")
-        vault = files.vault(3, Mode.STANDARD, None)
+        vault = files.vault(3, Mode.STANDARD)
         self.said.clear()  # (on Linux, reading it says so too)
         vault.kept()
         self.assertEqual(len(self.said), 1)
@@ -144,19 +136,19 @@ class FileTests(unittest.TestCase):
         for error in (NotADirectoryError(20, "Not a directory"), PermissionError(13, "Denied")):
             self.said.clear()
             with mock.patch.object(Path, "stat", side_effect=error):
-                vault = self.files.vault(4, Mode.STANDARD, None)
+                vault = self.files.vault(4, Mode.STANDARD)
             self.assertEqual((vault.seed, vault.dissipated), (4, set()))
             self.assertEqual(len(self.said), 1)
             self.assertIn("couldn't be read", self.said[0])
 
     def test_make_lock_brings_back_the_arcanists_vault(self) -> None:
         vault = self.played(Mode.ZEN)
-        arcanist = Arcanist({"archive": 1}, self.files)
+        arcanist = Arcanist(self.files)
         back = make_lock(42, "ancients.zen", arcanist)
         assert isinstance(back, Vault)
         self.assertEqual(back.dissipated, vault.dissipated)
         self.assertIs(back.mode, Mode.ZEN)
-        self.assertIsInstance(make_lock(42, "ancients.zen", Arcanist({"archive": 1})), Vault)
+        self.assertIsInstance(make_lock(42, "ancients.zen", Arcanist()), Vault)
 
 
 if __name__ == "__main__":
@@ -173,7 +165,7 @@ class CollectionTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / NAME
         keeper = Keeper(path, DARK, lambda _said: None)
-        vault = keeper.vaults.vault(1, Mode.STANDARD, None)
+        vault = keeper.vaults.vault(1, Mode.STANDARD)
         relic = next(s for s, f in vault.hoard.layout.finds.items() if f.relic)
         vault.hoard.find(relic)
         vault.kept()

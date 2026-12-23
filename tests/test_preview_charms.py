@@ -26,11 +26,11 @@ class PreviewCharmsTests(unittest.TestCase):
         said: list[str] = []
         files = VaultFiles(self.folder, said.append)
         for mode in Mode:
-            vault = files.vault(2, mode, None)
+            vault = files.vault(2, mode)
             self.assertEqual(dict(vault.hoard.charms), dict.fromkeys(CHARMS, 1), mode)
         self.assertEqual(said, [], "nothing damaged")
         self.charms.give_charms(self.folder)
-        again = VaultFiles(self.folder, said.append).vault(2, Mode.STANDARD, None)
+        again = VaultFiles(self.folder, said.append).vault(2, Mode.STANDARD)
         self.assertEqual(again.hoard.charms[CHARMS[-1]], 2, "one more each time")
 
     def test_it_refuses_any_folder_but_the_previews(self) -> None:

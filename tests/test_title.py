@@ -15,6 +15,7 @@ from menukit.options import OptionsScreen
 from menukit.reading import Reading
 from menukit.screen import Back, Push, Quit, Stage
 
+from magicallocks.app import APP
 from magicallocks.keeper import Keeper
 from magicallocks.lock import Size
 from magicallocks.modemenu import ALONE, BACK, SHOW_ME, WAYS
@@ -22,7 +23,14 @@ from magicallocks.modes import Mode
 from magicallocks.palette import DARK
 from magicallocks.relics import RELICS
 from magicallocks.save import NAME, Save, read, store
-from magicallocks.settings import FULL_SCREEN, LIGHT_THEME, THEME, settings_path
+from magicallocks.settings import (
+    CONTROLS,
+    FULL_SCREEN,
+    HOLD_TO_OPEN,
+    LIGHT_THEME,
+    THEME,
+    settings_path,
+)
 from magicallocks.spec import SPEC
 from magicallocks.title import CARRY_ON, kept_vault, title
 from magicallocks.vaultwords import relic_lines
@@ -73,7 +81,10 @@ class TitleTests(unittest.TestCase):
         return move.screen
 
     def test_a_new_player_is_asked_once_whether_to_be_shown_how(self) -> None:
-        for answer, opens in ((SHOW_ME, "tutorial.standard"), (ALONE, "trinket.standard")):
+        for answer, opens, then, real in (
+            (SHOW_ME, "tutorial.standard", "Classic", "trinket.standard"),
+            (ALONE, "ancients.standard", "The Vault", "ancients.standard"),
+        ):
             with self.subTest(answer):
                 keeper = self.keeper(Save())
                 asked = self.push(self.menu(keeper, Window().frame()), "Play")
@@ -85,8 +96,9 @@ class TitleTests(unittest.TestCase):
                 kept = self.keeper()
                 modes = self.push(self.menu(kept, Window().frame()), "Play")
                 self.assertEqual([item.label for item in modes.items][-1], BACK)
-                self.assertEqual(self.press(modes, "Classic"), Quit(PLAY))
-                self.assertEqual(kept.variant(SPEC), "trinket.standard", "never forced on them")
+                self.assertEqual(modes.items[0].label, "The Vault")
+                self.assertEqual(self.press(modes, then), Quit(PLAY))
+                self.assertEqual(kept.variant(SPEC), real, "never forced on them")
 
     def test_going_to_the_practice_lock_first_leaves_nothing_to_ask(self) -> None:
         keeper = self.keeper()
@@ -144,7 +156,7 @@ class TitleTests(unittest.TestCase):
         for way in WAYS:
             self.assertIn(way.hint, said)
 
-    def test_the_desktop_has_every_item_and_a_phone_no_form_settings_or_quit(self) -> None:
+    def test_the_desktop_has_every_item_and_a_phone_no_form_or_quit(self) -> None:
         keeper = self.keeper()
         menu = self.menu(keeper, Window().frame())
         self.assertEqual([item.label for item in menu.items], DESKTOP_ITEMS)
@@ -153,7 +165,7 @@ class TitleTests(unittest.TestCase):
         self.assertFalse(menu.items[0].enabled, "no vault kept")
         self.assertEqual(menu.leave, Quit())
         phone = self.menu(keeper, Window().frame(touch=True))
-        self.assertEqual([item.label for item in phone.items], DESKTOP_ITEMS[:5])
+        self.assertEqual([item.label for item in phone.items], [*DESKTOP_ITEMS[:5], "Settings"])
 
     def test_carry_on_plays_the_vault_kept_in_the_mode_last_played(self) -> None:
         keeper = self.keeper(Save(size="trinket.standard", opened=OPENED, taught=True))
@@ -221,7 +233,7 @@ class TitleTests(unittest.TestCase):
         assert isinstance(move, Push)
         options = move.screen
         assert isinstance(options, OptionsScreen)
-        self.assertEqual(options.keys, (THEME, FULL_SCREEN))
+        self.assertEqual(options.keys, (CONTROLS, THEME, FULL_SCREEN))
         keeper.settings.step(THEME, 1)
         keeper.settings.step(FULL_SCREEN, 1)
         self.assertEqual((window.full, window.light), ([False, True], [True]))
@@ -230,6 +242,28 @@ class TitleTests(unittest.TestCase):
         again = Window()
         self.menu(keeper, again.frame())
         self.assertEqual((again.full, again.light), ([], []), "only the first time")
+
+    def test_the_controls_are_picked_in_the_settings_which_say_what_they_do(self) -> None:
+        for touch, standard, held in (
+            (False, "click to open a stone, right-click to seal", "press and hold to open"),
+            (True, "tap to open a stone, press and hold to seal", "press and hold to open"),
+        ):
+            with self.subTest(touch=touch):
+                settings_path(self.path).unlink(missing_ok=True)
+                keeper = self.keeper()
+                move = self.press(self.menu(keeper, Window().frame(touch=touch)), "Settings")
+                assert isinstance(move, Push)
+                options = move.screen
+                assert isinstance(options, OptionsScreen)
+                self.assertEqual(options.keys[0], CONTROLS)
+                self.assertEqual(len(options.keys), 1 if touch else 3, "a phone has just these")
+                self.assertIn(standard, options.subtitle)
+                self.assertFalse(APP.played(keeper).tap_flags, "standard, unless they say")
+                options.step(CONTROLS, 1)
+                self.assertIn(held, options.subtitle)
+                self.assertTrue(APP.played(keeper).tap_flags)
+                self.assertFalse(APP.played(keeper).lists_groups, "the title menu has them")
+                self.assertEqual(self.keeper().settings[CONTROLS], HOLD_TO_OPEN, "kept")
 
     def test_a_kept_light_theme_and_full_screen_apply_at_once(self) -> None:
         first = self.keeper()

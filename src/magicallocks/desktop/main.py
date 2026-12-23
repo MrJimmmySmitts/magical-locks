@@ -1,8 +1,9 @@
 """Starting the game on the desktop: ``python -m magicallocks`` (or ``MagicalLocks.pyw``).
 
 arcadeshell's window (:mod:`arcadeshell.qt.app`) shows :data:`~magicallocks.app.APP`,
-with the vault's Charms and Abandon vault, and The Hourglass's Unlocks, beside the title
-(:mod:`magicallocks.desktop.vaultbar`, :mod:`magicallocks.desktop.glassbar`).
+with the vault's Charms and Abandon vault, The Hourglass's Shards, and the Compendium beside
+the title (:mod:`magicallocks.desktop.vaultbar`, :mod:`magicallocks.desktop.glassbar`,
+:mod:`magicallocks.desktop.compendium`).
 Options: ``--light`` for the light theme, ``--seed N`` for a set first lock. The save is kept in
 :func:`~magicallocks.save.save_dir` (``MAGICALLOCKS_HOME`` to try it with a throwaway one).
 ``--smoke-test FILE`` checks a built copy (:mod:`magicallocks.desktop.smoke`).
@@ -19,6 +20,7 @@ from arcadeshell.qt import app as frame
 
 from magicallocks.app import APP
 from magicallocks.desktop import smoke
+from magicallocks.desktop.compendium import CompendiumButton
 from magicallocks.desktop.glassbar import GlassButton
 from magicallocks.desktop.tips import StoneTips
 from magicallocks.desktop.vaultbar import VaultButtons
@@ -30,9 +32,10 @@ if TYPE_CHECKING:
 
 
 def add_buttons(keeper: Keeper, window: GameWindow) -> None:
-    """Put the vault's and the run's buttons beside ``window``'s title, and tips on its stones."""
+    """Put the game's buttons beside ``window``'s title, and tips on its stones."""
     keeper.bar = VaultButtons(window.page, keeper.vaults, lambda: keeper.save.relics, window.say)
     keeper.unlocks = GlassButton(window.page, keeper.glass)
+    CompendiumButton(window.page)
     StoneTips(window.page)
 
 

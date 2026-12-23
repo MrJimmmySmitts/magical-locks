@@ -24,7 +24,7 @@ from magicallocks.runcharms import Charm
 from magicallocks.runlesson import READING, PracticeRun
 from magicallocks.spec import SPEC
 from magicallocks.tips import COVERED_PART, stone_tip
-from magicallocks.vaultlesson import PracticeVault
+from magicallocks.vaultlesson import MARKED, PracticeVault
 from magicallocks.walled import Part, WalledLesson
 
 
@@ -166,6 +166,40 @@ class VaultTests(unittest.TestCase):
         clear(game, (1, 1))
         self.assertTrue(game.won)
         self.assertEqual((game.said, tools(game)), (VAULT_LESSON.done, ()))
+
+    def test_its_last_sector_is_a_cross_explained_at_the_first_touch_in_it(self) -> None:
+        game = self.game
+        self.assertNotIn("Cross", drawn(game), "its zone is covered")
+        clear(game, (0, 0))
+        clear(game, (1, 0))
+        self.assertIn("Cross", drawn(game))
+        self.assertEqual(set(game.counted((7, 7))), {(7, 6), (6, 7), (8, 7), (7, 8)})
+        self.assertEqual(set(game.counted((5, 5))), {(6, 5), (4, 5), (5, 6)}, "within its zone")
+        self.assertEqual(set(game.counted((4, 7))), set(game.neighbours((4, 7))), "plain")
+        hold(game, (1, 7))
+        self.assertNotEqual(game.said, words.CROSS)
+        hold(game, next(c for c in game.sectors.cells(MARKED) if c in game.traps))
+        self.assertIn("life", game.said, "a trap is more pressing")
+        safe = [c for c in game.sectors.cells(MARKED) if c not in game.traps | game.dissipated]
+        hold(game, safe[0])
+        self.assertEqual(game.said, words.CROSS)
+        hold(game, safe[1])
+        self.assertNotEqual(game.said, words.CROSS, "once is enough")
+
+    def test_every_deal_of_the_cross_opens_by_reasoning(self) -> None:
+        for seed in range(30):
+            game = PracticeVault(seed, VAULT_LESSON)
+            game.uncovered.add((0, 1))
+            hold(game, (seed % 10, 5 + seed % 5))
+            for _ in range(60):
+                if game.solved >= {(0, 1), (1, 1)}:
+                    break
+                show(game)
+                assert game.advice is not None
+                cell, seals = min(game.advice.light), "to seal it" in game.advice.words
+                self.assertEqual(cell in game.traps, seals, f"{seed}: {game.advice.words}")
+                game.point(cell[0] + 0.5, cell[1] + 0.5, alt=seals)
+            self.assertGreaterEqual(game.solved, {(0, 1), (1, 1)}, seed)
 
     def test_a_zones_last_life_refills_it_and_the_other_zone_has_its_own(self) -> None:
         game = self.game
