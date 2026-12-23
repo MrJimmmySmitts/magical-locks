@@ -6,12 +6,16 @@ itself (``--smoke-test``: :mod:`magicallocks.desktop.smoke`), and this packs it:
 - Windows: ``MagicalLocks-<version>-setup.exe``, the installer (Inno Setup;
   packaging/windows/magicallocks.iss), and ``-windows.zip``.
 - Linux: ``-linux.tar.gz``.
+- macOS: ``-macos-<arch>.dmg``, a disk image holding Magical Locks.app beside a link to
+  Applications to drag it to (hdiutil, which every Mac has). It isn't signed with an Apple
+  Developer ID: PyInstaller signs it ad hoc, which Apple silicon needs.
 
 The archives are to unpack anywhere, and run ``MagicalLocks`` inside. The save is kept in the
 user's own data folder, not beside the program.
 """
 
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -22,7 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 BUNDLE = DIST / "MagicalLocks"
+MAC_APP = DIST / "Magical Locks.app"
 WINDOWS = sys.platform == "win32"
+MACOS = sys.platform == "darwin"
 SMOKE_SECONDS = 120
 
 
@@ -44,16 +50,33 @@ def find_iscc() -> str | None:
     return None
 
 
+def program() -> Path:
+    """Return the built game's program (on a Mac, the one inside the app)."""
+    if MACOS:
+        return MAC_APP / "Contents" / "MacOS" / "MagicalLocks"
+    return BUNDLE / ("MagicalLocks.exe" if WINDOWS else "MagicalLocks")
+
+
+def make_dmg(target: Path) -> None:
+    """Make the disk image: the app, and a link to drag it into Applications."""
+    with tempfile.TemporaryDirectory() as folder:
+        shutil.copytree(MAC_APP, Path(folder) / MAC_APP.name, symlinks=True)
+        (Path(folder) / "Applications").symlink_to("/Applications")
+        options = ["-volname", MAC_APP.stem, "-srcfolder", folder, "-fs", "HFS+"]
+        subprocess.run(
+            ["hdiutil", "create", *options, "-format", "UDZO", "-ov", str(target)], check=True
+        )
+
+
 def smoke_test() -> None:
     """Have the built game check itself; stop the build if it can't."""
-    program = BUNDLE / ("MagicalLocks.exe" if WINDOWS else "MagicalLocks")
     with tempfile.TemporaryDirectory() as folder:
         environ = {**os.environ, "MAGICALLOCKS_HOME": folder}
         if not WINDOWS:  # (GitHub's Linux machines have no screen)
             environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         report = Path(folder) / "smoke.txt"
         status = subprocess.run(
-            [str(program), "--smoke-test", str(report)],
+            [str(program()), "--smoke-test", str(report)],
             env=environ,
             timeout=SMOKE_SECONDS,
             check=False,
@@ -77,6 +100,11 @@ def main() -> int:
         return built
     smoke_test()
     version = project_version()
+    if MACOS:
+        image = DIST / f"MagicalLocks-{version}-macos-{platform.machine()}.dmg"
+        make_dmg(image)
+        print(f"Built {image}")
+        return 0
     name = f"MagicalLocks-{version}-{'windows' if WINDOWS else 'linux'}"
     archive = shutil.make_archive(
         str(DIST / name), "zip" if WINDOWS else "gztar", root_dir=DIST, base_dir=BUNDLE.name

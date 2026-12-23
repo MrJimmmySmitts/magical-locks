@@ -21,6 +21,8 @@ class PageTests(unittest.TestCase):
         self.assertNotIn(BLANKS, page)
         self.assertIn(f'data-version="{magicallocks.__version__}" data-system="Windows"', page)
         self.assertIn('data-system="Linux"', form_page("linux"))
+        self.assertIn('data-system="Mac"', form_page("darwin"))
+        self.assertIn('"Mac"', page, "an answer the form offers")
         self.assertIn('data-system=""', form_page("plan9"), "left for the tester")
 
     def test_it_covers_what_testers_are_asked_and_says_where_to_send_it(self) -> None:

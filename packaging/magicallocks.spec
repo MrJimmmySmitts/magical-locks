@@ -1,13 +1,16 @@
-# PyInstaller spec for Magical Locks on the desktop: one folder, windowed.
+# PyInstaller spec for Magical Locks on the desktop: one folder, windowed; on macOS, that
+# folder made into an app (Magical Locks.app).
 #
 # Build with tools/build_desktop.py (it runs this, then packs the folder).
 
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(SPECPATH).parent  # noqa: F821 - PyInstaller defines SPECPATH
 NAME = "MagicalLocks"
+APP_NAME = "Magical Locks"
 
 # The phone's screen and the build tools never run on the desktop.
 EXCLUDES = ["magicallocks.phone", "flet", "flet_desktop", "PIL", "tkinter", "unittest", "pydoc"]
@@ -65,3 +68,24 @@ collected = COLLECT(  # noqa: F821
     name=NAME,
     upx=False,
 )
+
+if sys.platform == "darwin":
+    with (ROOT / "pyproject.toml").open("rb") as stream:
+        VERSION = tomllib.load(stream)["project"]["version"]
+    BUNDLE(  # noqa: F821
+        collected,
+        name=f"{APP_NAME}.app",
+        bundle_identifier="com.alloworld.magicallocks",
+        version=VERSION,
+        info_plist={
+            "CFBundleName": APP_NAME,
+            "CFBundleDisplayName": APP_NAME,
+            "CFBundleShortVersionString": VERSION,
+            "CFBundleVersion": VERSION,
+            "LSApplicationCategoryType": "public.app-category.puzzle-games",
+            "LSMinimumSystemVersion": "12.0",  # Qt 6.8's oldest macOS
+            "NSHighResolutionCapable": True,
+            "NSRequiresAquaSystemAppearance": False,  # dark mode's title bar too
+            "NSHumanReadableCopyright": "Copyright (C) 2026 AlloWorld",
+        },
+    )

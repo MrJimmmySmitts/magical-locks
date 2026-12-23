@@ -40,6 +40,8 @@ are tuned.)
   anyway**. It installs for you only, with no admin password. Rather not install? Unpack the
   zip anywhere and run `MagicalLocks`.
 - **Linux:** download the tar.gz, unpack it anywhere and run `MagicalLocks`.
+- **Mac:** there's no Mac download on the releases, only a test build for testers with Apple
+  silicon: [docs/mac.md](docs/mac.md).
 - **From the source:** with Python 3.11+,
   `python -m pip install -r requirements/app.txt -e .` then `python -m magicallocks`
   (`--light` for the light theme).
@@ -81,7 +83,7 @@ the lock ends. A lock that fits the screen at a size to tap doesn't zoom at all.
 M) shows the whole lock: tap a place to go there.
 
 Your progress is kept in `save.json` (the settings beside it, in `settings.json`): `%APPDATA%\MagicalLocks` on Windows,
-`~/.local/share/magicallocks` on Linux, the app's own storage on Android. A Vault of the
+`~/.local/share/magicallocks` on Linux and Macs, the app's own storage on Android. A Vault of the
 Ancients is kept beside it as you play (`vault-standard.json`, and one for each mode), and
 carries on where you left it; **Abandon vault** (shown while you play one) gives it up,
 after asking, and begins a new one. **Charms** (shown with it) tells what the charms do (the buttons under the lock, or the keys

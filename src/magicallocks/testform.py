@@ -19,7 +19,7 @@ from magicallocks import __version__
 NAME = "tester-form.html"
 BLANKS = '<body data-version="" data-system="">'
 """What the page has for the game to fill in."""
-SYSTEMS = {"win32": "Windows", "linux": "Linux"}
+SYSTEMS = {"win32": "Windows", "linux": "Linux", "darwin": "Mac"}
 """The form's names for the systems it asks about, by Python's."""
 
 
