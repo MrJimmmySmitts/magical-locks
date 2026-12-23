@@ -1,10 +1,11 @@
 """Picking what to play: the menu of modes after Play, and the tutorials' (no toolkit).
 
-:func:`modes_menu` has the spec's groups (Classic, The Vault, The Hourglass), each with a
+:func:`modes_menu` has the spec's groups (The Vault, The Hourglass, Classic), each with a
 line saying what it is. Each opens where it was left: Classic at the size last picked in it,
 the vault as it's kept. The first time a mode is picked its tutorial is offered
-(:func:`offered`), and never put before anyone who'd rather not. :func:`tutorials_menu` has
-them all, to take at any time.
+(:func:`offered`), and never put before anyone who'd rather not. A new player's first Play asks
+the same (:func:`welcome`): Classic's tutorial, which teaches the moves, or straight into The
+Vault. :func:`tutorials_menu` has them all, to take at any time.
 """
 
 from __future__ import annotations
@@ -43,11 +44,12 @@ STEP = 142.0  # from one button to the next: the button, its hint and a gap
 
 @dataclass(frozen=True)
 class Way:
-    """A way to play: its group's key, what it is in a few words, and its tutorial."""
+    """A way to play: its group's key, what it is, its tutorial and what that teaches."""
 
     key: str
     hint: str
     lesson: Lesson
+    teaches: str
 
     @property
     def name(self) -> str:
@@ -55,11 +57,14 @@ class Way:
         return next(group.name for group in SPEC.groups if group.key == self.key)
 
 
-CLASSIC = Way("classic", "One lock at a time, from small to huge", TUTORIAL)
-VAULT = Way("vault", "One enormous lock to come back to, kept as you play", VAULT_LESSON)
-RUN = Way("hourglass", "A run against the clock, with upgrades to pick", HOURGLASS_LESSON)
-WAYS = (CLASSIC, VAULT, RUN)
-"""The ways to play, in the spec's order."""
+CLASSIC = Way("classic", "One lock at a time, from small to huge", TUTORIAL,
+              "The moves, one at a time: start here")  # fmt: skip
+VAULT = Way("vault", "One enormous lock to come back to, kept as you play", VAULT_LESSON,
+            "Zones, charms and runes")  # fmt: skip
+RUN = Way("hourglass", "A run against the clock, with upgrades to pick", HOURGLASS_LESSON,
+          "Sand, charms and upgrades")  # fmt: skip
+WAYS = (VAULT, RUN, CLASSIC)
+"""The ways to play, in the spec's order: the first is where the menu begins."""
 
 
 class HintedMenu(Menu):
@@ -106,16 +111,27 @@ def tutorials_menu(keeper: Keeper) -> Menu:
         return Item(way.name, lambda: _learn(keeper, way))
 
     items = (*(item(way) for way in WAYS), Item(BACK, Back))
-    return Menu(TUTORIALS, items, subtitle=TUTORIALS_HINT)
-
-
-def offered(keeper: Keeper, way: Way, title: str = "") -> Menu:
-    """Return the menu that offers ``way``'s tutorial, before it's first played."""
-    items = (
-        Item(SHOW_ME, lambda: _learn(keeper, way)),
-        Item(ALONE, lambda: _open(keeper, way)),
+    return HintedMenu(
+        TUTORIALS, items, tuple(way.teaches for way in WAYS), subtitle=TUTORIALS_HINT
     )
-    return Menu(title or f"New to {way.name}?", items,
+
+
+def offered(keeper: Keeper, way: Way) -> Menu:
+    """Return the menu that offers ``way``'s tutorial, before it's first played."""
+    return _asked(keeper, f"New to {way.name}?", way, way)
+
+
+def welcome(keeper: Keeper, title: str) -> Menu:
+    """Return what a new player is asked: to be shown the moves, or straight into The Vault."""
+    return _asked(keeper, title, CLASSIC, VAULT)
+
+
+def _asked(keeper: Keeper, title: str, learn: Way, play: Way) -> Menu:
+    items = (
+        Item(SHOW_ME, lambda: _learn(keeper, learn)),
+        Item(ALONE, lambda: _open(keeper, play)),
+    )
+    return Menu(title, items,
                 subtitle="A small practice lock can explain each move as you play")  # fmt: skip
 
 

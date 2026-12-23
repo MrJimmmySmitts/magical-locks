@@ -2,7 +2,8 @@
 
 As the modes themselves draw them: gold walls between parts, a green ring round each sector
 cleared, a slab over each part still covered, and (in a run) how many traps an uncovered
-part holds before it's begun. A zone with a ward raised is ringed in the primary colour.
+part holds before it's begun. The vault's Cross is outlined and named as a vault's runes are.
+A zone with a ward raised is ringed in the primary colour.
 """
 
 from __future__ import annotations
@@ -12,14 +13,18 @@ from sketchkit.palette import mix
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing import lock as plain
+from magicallocks.drawing.glow import glowing_frame
+from magicallocks.runes import NAMES, Rule
 from magicallocks.runlesson import PracticeRun
-from magicallocks.vaultlesson import PracticeVault
+from magicallocks.vaultlesson import MARKED, PracticeVault
 from magicallocks.walled import Part, WalledLesson
 
 WALL = 3.0  # a wall, in pixels
 RING = 0.12  # a ring, in from its walls, in stones
 COVER = 0.5  # how much of the screen's colour goes into a slab
 TEXT = 0.55  # the words' height, in stones
+GLOW = 6.0  # the glow round the rune's sector, in pixels wide
+NAME_PLATE = (2.0, 0.7)  # the plate under a rune's name, in stones
 PLATE = (3.1, 0.95)  # the plate under a count of traps, in stones
 
 
@@ -58,6 +63,24 @@ def draw_parts(sketch: Sketch, game: WalledLesson) -> None:
         sketch.line(Vec(x, 0), Vec(x, rows), colour=gold, width=WALL)
     for y in range(0, rows + 1, high):
         sketch.line(Vec(0, y), Vec(columns, y), colour=gold, width=WALL)
+    if isinstance(game, PracticeVault) and MARKED not in game.solved:
+        _draw_rune(sketch, game)
+
+
+def _draw_rune(sketch: Sketch, game: PracticeVault) -> None:
+    """Outline the Cross, once its zone is uncovered, with its name on its lower edge."""
+    left, top, wide, high = game.sectors.box(MARKED)
+    if game.part_of((left, top)) not in game.uncovered:
+        return
+    colours = sketch.colours
+    glowing_frame(sketch, (left + RING, top + RING, wide - 2 * RING, high - 2 * RING),
+                  colours.purple, width=GLOW)  # fmt: skip
+    middle, foot = left + wide / 2, top + high
+    across, down = NAME_PLATE
+    sketch.box(middle - across / 2, foot - down / 2, across, down, fill=colours.raised,
+               line=colours.purple, radius=0.2)  # fmt: skip
+    sketch.text(middle, foot, NAMES[Rule.CROSS], colour=colours.purple,
+                points=sketch.points(TEXT), bold=True)  # fmt: skip
 
 
 def _box(game: WalledLesson, part: Part) -> tuple[int, int, int, int]:

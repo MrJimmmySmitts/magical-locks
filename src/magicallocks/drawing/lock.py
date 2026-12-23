@@ -4,8 +4,7 @@ Stones still charged glow violet; dissipated ones are flat, showing
 the energy around them in each number's own colour, as in the original (1
 blue, 2 green, ...). A seal is a star. When a trap goes off, the traps show:
 the one that went off flares red, and a seal on a stone that wasn't a trap is
-crossed out. (A lock that isn't open yet says what opens it in the banner over the
-play: :func:`magicallocks.words.closed_note`.)
+crossed out.
 
 The lock is set in a rim (:func:`draw_rim`), a band of tarnished gold round its
 face, so its edge is plain however far the view is moved past it: beyond the rim

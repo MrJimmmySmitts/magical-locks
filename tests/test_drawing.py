@@ -1,4 +1,4 @@
-"""Tests for the lock on screen: stones, energies, seals, traps, the map and a closed lock."""
+"""Tests for the lock on screen: stones, energies, seals, traps and the map."""
 
 from __future__ import annotations
 
@@ -20,11 +20,11 @@ from magicallocks.drawing.lock import (
 )
 from magicallocks.lessons import LESSON_VARIANTS
 from magicallocks.levels import make_lock
-from magicallocks.lock import Closed, Lock, News, Size
+from magicallocks.lock import Lock, News, Size
 from magicallocks.modes import Mode
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.spec import SPEC
-from magicallocks.words import closed_note, news_text, says
+from magicallocks.words import news_text, says
 
 CORNER = frozenset({(0, 0), (1, 0), (0, 1), (8, 4)})
 
@@ -116,29 +116,6 @@ class DrawingTests(unittest.TestCase):
         draw(sketch, game)  # type: ignore[arg-type]
         self.assertEqual(sketch.words().count(SEAL), len(CORNER))
         self.assertEqual(sketch.named("circle"), [], "no traps show")
-
-    def test_a_closed_lock_says_what_opens_it_in_the_banner_not_on_the_stones(self) -> None:
-        vault = Lock(1, Size.VAULT, Closed(Size.DOOR, 6))
-        sketch = Recorder()
-        draw(sketch, vault)  # type: ignore[arg-type]
-        self.assertNotIn("The vault won't open yet", " ".join(sketch.words()))
-        self.assertEqual(SPEC.says and SPEC.says(vault),
-                         "The vault won't open yet. Open 6 more doors first.")  # fmt: skip
-        reliquary = Lock(1, Size.RELIQUARY, Closed(Size.VAULT, 1))
-        self.assertEqual(closed_note(reliquary),
-                         "The reliquary won't open yet. Open 1 more vault first.")  # fmt: skip
-        self.assertEqual(closed_note(Lock(1, Size.TRINKET)), "", "an open lock says nothing")
-
-    def test_the_size_list_has_a_lock_by_each_size_not_yet_open(self) -> None:
-        from arcadeshell.spec import shut_variants
-
-        from magicallocks.arcanist import Arcanist
-
-        new = shut_variants(SPEC, Arcanist(), "trinket.standard")
-        self.assertEqual(new, frozenset(size.key for size in Size) - {"trinket", "ancients"},
-                         "the tutorial, the trinket and the vault open")  # fmt: skip
-        won = shut_variants(SPEC, Arcanist({"trinket.zen": 10}), "trinket.standard")
-        self.assertNotIn("beginner", won, "ten trinkets open the padlock")
 
     def test_only_the_stones_in_sight_are_drawn(self) -> None:
         sketch = Recorder(seen=(2.5, 3.0, 5.0, 4.9))

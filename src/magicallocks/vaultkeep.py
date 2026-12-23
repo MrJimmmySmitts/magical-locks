@@ -9,8 +9,6 @@ not JSON, or not a vault that adds up is put aside (``.damaged``), never deleted
 and a new vault is started, saying why (as it is when the file can't be read at
 all). Once a vault opens, its file goes: the next is a new vault, as it is when the
 arcanist abandons one (:meth:`VaultFiles.forget`).
-
-A vault not yet open to the arcanist isn't read or kept.
 """
 
 from __future__ import annotations
@@ -21,7 +19,6 @@ from typing import Any
 
 from savekit import jsonfile
 
-from magicallocks.lock import Closed
 from magicallocks.modes import Mode
 from magicallocks.vault import Vault
 from magicallocks.vaultform import from_form, to_form
@@ -51,10 +48,8 @@ class VaultFiles:
         """Return the file ``mode``'s vault is kept in."""
         return self.folder / f"vault-{mode.label.lower()}.json"
 
-    def vault(self, seed: int, mode: Mode, closed: Closed | None) -> Vault:
+    def vault(self, seed: int, mode: Mode) -> Vault:
         """Return the vault kept in ``mode`` (new, from ``seed``, if none), kept as it changes."""
-        if closed is not None:
-            return Vault(seed, closed, mode)
         path = self.path(mode)
         written: dict[str, Any] = {}  # the zones as last written (only those changed are again)
 
@@ -62,7 +57,7 @@ class VaultFiles:
             self._write(path, vault, written)
 
         def read(data: object) -> Vault:
-            vault = from_form(data, mode, None, keep)
+            vault = from_form(data, mode, keep)
             if isinstance(data, dict):  # (it is: from_form checked it)
                 written.update(data.get("zones", {}))
             return vault
@@ -71,10 +66,10 @@ class VaultFiles:
             found, why = jsonfile.load(path, read, lambda: None, MOST_BYTES)
         except OSError as error:  # (such as a file where its folder should be)
             self.tell(f"The kept vault couldn't be read ({error.strerror or error}).")
-            return Vault(seed, None, mode, keep)
+            return Vault(seed, mode, keep)
         if why:
             self.tell(f"The kept vault was damaged ({why}), so a new one begins.")
-        return found if found is not None else Vault(seed, None, mode, keep)
+        return found if found is not None else Vault(seed, mode, keep)
 
     def forget(self, mode: Mode) -> None:
         """Let ``mode``'s kept vault go (abandoned): the next is a new one."""

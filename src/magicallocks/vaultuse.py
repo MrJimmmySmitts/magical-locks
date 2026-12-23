@@ -10,12 +10,9 @@ plays the same.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from magicallocks.arcanist import Arcanist
 from magicallocks.finds import Kind
-from magicallocks.levels import closed
 from magicallocks.lock import Size
 from magicallocks.modes import size_key
 from magicallocks.vault import Vault
@@ -30,17 +27,15 @@ if TYPE_CHECKING:
 
 def in_play(game: ArcadeGame | None) -> bool:
     """Return whether ``game`` is a vault in play: its charms can be used, or it abandoned."""
-    return isinstance(game, Vault) and game.closed is None and not game.over
+    return isinstance(game, Vault) and not game.over
 
 
-def picked(variant: str, opened: Mapping[str, int]) -> bool:
-    """Return whether ``variant`` is the vault's, and it's open to one who opened ``opened``.
+def picked(variant: str) -> bool:
+    """Return whether ``variant`` is the vault's.
 
     (For a screen that shows its buttons by the variant picked, before the game is made.)
     """
-    return size_key(variant) == Size.ANCIENTS.key and (
-        closed(Size.ANCIENTS, Arcanist(dict(opened))) is None
-    )
+    return size_key(variant) == Size.ANCIENTS.key
 
 
 def use_charm(game: ArcadeGame | None, kind: Kind) -> str:

@@ -46,7 +46,7 @@ from arcadekit.core import STEPS_A_SECOND
 
 from magicallocks.finds import GUARDIAN_TRAPS, LAYOUT, lay_out
 from magicallocks.hoard import Hoard
-from magicallocks.lock import NEWS_STEPS, Cell, Closed, Size
+from magicallocks.lock import NEWS_STEPS, Cell, Size
 from magicallocks.modes import Mode
 from magicallocks.runes import Rule, counted, counts_table
 from magicallocks.sectors import Sector
@@ -87,14 +87,12 @@ class ZoneState:
 class Vault(CharmsInHand):
     """The Vault of the Ancients, in a :class:`~magicallocks.modes.Mode`.
 
-    ``closed`` says what opens it (``None``: it can be opened); ``keep`` is handed it
-    as it changes, to keep it between sessions (``None``: it isn't kept).
+    ``keep`` is handed it as it changes, to keep it between sessions (``None``: it isn't kept).
     """
 
     def __init__(
         self,
         seed: int,
-        closed: Closed | None = None,
         mode: Mode = Mode.STANDARD,
         keep: Callable[[Vault], None] | None = None,
         layout: int = LAYOUT,
@@ -104,7 +102,7 @@ class Vault(CharmsInHand):
         ``layout`` is the version of :func:`~magicallocks.finds.lay_out` it's laid out by
         (an older vault read back keeps its own).
         """
-        super().__init__(seed, Size.ANCIENTS, closed, mode)
+        super().__init__(seed, Size.ANCIENTS, mode)
         self.zones = {
             (across, down): ZoneState(ZONE_LIVES[mode])
             for down in range(ZONES)
@@ -243,11 +241,10 @@ class Vault(CharmsInHand):
         self.here = zone
         self.touched = cell
         self.lives = self.zones[zone].lives
-        if self.hoard.scrying and self.closed is None and not self.over:
+        if self.hoard.scrying and not self.over:
             self._scry(cell)
             return
-        if self.closed is None:
-            self.start()  # (any touch: a vault brought back has its zones dealt already)
+        self.start()  # (any touch: a vault brought back has its zones dealt already)
         before = self.look()
         super().pointed(x, y, alt=alt)
         self._start_clocks(zone)

@@ -47,10 +47,6 @@ What's new:
   shut shows them, so the numbers can be checked against them. The next touch
   only carries on, from the lock as it was reset.
 
-A lock the arcanist can't open yet (:mod:`magicallocks.levels`) is *closed*
-(:class:`Closed`): it says how many more of the size before it to open, and
-touches do nothing.
-
 The score kept is the number of stones dissipated; the record is the fastest
 opening of each size, in each mode.
 """
@@ -105,8 +101,7 @@ class Shape(Protocol):
 class Size(Enum):
     """A lock's size: (key, name, columns, rows, traps, sector side; 0: a single sector).
 
-    Smallest first, each opened by clearing the one before it
-    (:mod:`magicallocks.levels`). The padlock, the chest and the door keep the
+    Smallest first, every one open to anyone. The padlock, the chest and the door keep the
     original's difficulty keys, so records kept under them (by an app that had the
     original) carry on; every size's key stays as it is, for the same reason. The
     trap density climbs from about one stone in nine to 18 in a hundred from the door
@@ -139,20 +134,6 @@ class Size(Enum):
         self.traps = traps
         self.sector = sector
 
-    @property
-    def plural(self) -> str:
-        """Return more than one, in lower case: ``padlocks``, ``strongboxes``, ``reliquaries``."""
-        name = self.label.lower()
-        if name.endswith("x"):
-            return f"{name}es"
-        if name.endswith("y"):
-            return f"{name[:-1]}ies"
-        return f"{name}s"
-
-    def named(self, count: int) -> str:
-        """Return the size's name for ``count`` of it, in lower case: ``padlock``, ``padlocks``."""
-        return self.label.lower() if count == 1 else self.plural
-
     @classmethod
     def from_key(cls, key: object) -> Size:
         """Return the size stored as ``key`` (the padlock if there's none)."""
@@ -161,14 +142,6 @@ class Size(Enum):
 
 SIZES = tuple((size.key, size.label) for size in Size)
 """(key, name) for each size, smallest first: the game's variants."""
-
-
-@dataclass(frozen=True)
-class Closed:
-    """Why a lock can't be opened yet: ``more`` of the size ``before`` it to open first."""
-
-    before: Size
-    more: int
 
 
 @dataclass(frozen=True)
@@ -182,24 +155,14 @@ class News:
 
 
 class Lock(ArcadeGame):
-    """One magical lock of a :class:`Size` in a :class:`Mode`.
+    """One magical lock of a :class:`Size` in a :class:`Mode`."""
 
-    ``closed`` says what opens it (``None``: it can be opened).
-    """
-
-    def __init__(
-        self,
-        seed: int,
-        size: Shape = Size.PADLOCK,
-        closed: Closed | None = None,
-        mode: Mode = Mode.HARDCORE,
-    ) -> None:
+    def __init__(self, seed: int, size: Shape = Size.PADLOCK, mode: Mode = Mode.HARDCORE) -> None:
         """Start a quiet lock (its traps are dealt on the first touch)."""
         super().__init__(seed)
         self.size = size
         self.mode = mode
         self.lives = mode.lives  # left (None: they never run out)
-        self.closed = closed  # None: the arcanist can open it
         self.width = float(size.columns)
         self.height = float(size.rows)
         self.traps: frozenset[Cell] = frozenset()
@@ -269,7 +232,7 @@ class Lock(ArcadeGame):
         """
         return (
             len(self.dissipated), frozenset(self.seals), self.traps, self.to_deal, self.sprung,
-            self.over, self.won, len(self.solved), self.news, self.closed, self.lives,
+            self.over, self.won, len(self.solved), self.news, self.lives,
             self.mistake is not None,
         )  # fmt: skip
 
@@ -350,7 +313,7 @@ class Lock(ArcadeGame):
         a mistake is showing, any touch only carries on.
         """
         cell = (int(x), int(y))
-        if self.carried_on() or self.closed is not None:
+        if self.carried_on():
             return
         if not (0 <= cell[0] < self.size.columns and 0 <= cell[1] < self.size.rows):
             return

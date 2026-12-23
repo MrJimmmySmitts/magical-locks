@@ -10,4 +10,4 @@ are kept in a save (:mod:`magicallocks.save`, :mod:`magicallocks.ledger`);
 :mod:`magicallocks.desktop` (Qt) and :mod:`magicallocks.phone` (Flet).
 """
 
-__version__ = "0.15.1"
+__version__ = "0.16.0"

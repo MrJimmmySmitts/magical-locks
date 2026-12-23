@@ -1,62 +1,47 @@
-"""Tests for opening bigger locks by clearing smaller ones, and for the arcanist's level."""
+"""Tests for the sizes a lock comes in, making one, and the arcanist's level."""
 
 from __future__ import annotations
 
 import unittest
 from itertools import pairwise
-from unittest import mock
 
-from magicallocks import levels
+from arcadeshell.spec import join_variant
+
 from magicallocks.arcanist import Arcanist
-from magicallocks.levels import CLEARS, closed, make_lock, opened_by
-from magicallocks.lock import Closed, Size
+from magicallocks.levels import make_lock
+from magicallocks.lock import Size
 from magicallocks.modes import Mode
 from magicallocks.progress import STEP, TOP, XP, Progress, level_for, xp_for
 
-LADDER = [
-    ("trinket", "Trinket", 6, 6, 4, 0, 10),
-    ("beginner", "Padlock", 9, 9, 10, 0, 10),
-    ("coffer", "Coffer", 12, 12, 18, 0, 8),
-    ("intermediate", "Chest", 16, 16, 35, 0, 6),
-    ("strongbox", "Strongbox", 22, 16, 56, 0, 5),
-    ("expert", "Door", 30, 16, 85, 0, 4),
-    ("vault", "Vault", 30, 24, 130, 0, 3),
-    ("reliquary", "Reliquary", 36, 28, 182, 0, 2),
-    ("sanctum", "Sanctum", 48, 32, 275, 16, 1),
-    ("citadel", "Citadel", 64, 48, 550, 16, 1),
-    ("labyrinth", "Labyrinth", 96, 64, 1100, 16, 1),
-    ("archive", "Archive", 128, 96, 2200, 16, None),
-    ("ancients", "Vault of the Ancients", 576, 576, 59940, 16, None),
+SIZES = [
+    ("trinket", "Trinket", 6, 6, 4, 0),
+    ("beginner", "Padlock", 9, 9, 10, 0),
+    ("coffer", "Coffer", 12, 12, 18, 0),
+    ("intermediate", "Chest", 16, 16, 35, 0),
+    ("strongbox", "Strongbox", 22, 16, 56, 0),
+    ("expert", "Door", 30, 16, 85, 0),
+    ("vault", "Vault", 30, 24, 130, 0),
+    ("reliquary", "Reliquary", 36, 28, 182, 0),
+    ("sanctum", "Sanctum", 48, 32, 275, 16),
+    ("citadel", "Citadel", 64, 48, 550, 16),
+    ("labyrinth", "Labyrinth", 96, 64, 1100, 16),
+    ("archive", "Archive", 128, 96, 2200, 16),
+    ("ancients", "Vault of the Ancients", 576, 576, 59940, 16),
 ]
-"""Every size, smallest first, with the clears that open the next: pinned by value, as
-records are kept under the keys and players climb the ladder."""
+"""Every size, smallest first: pinned by value, as records are kept under the keys."""
 
 
-def clears(**by_variant: int) -> Arcanist:
-    """Return an arcanist who's opened locks of each variant (``beginner_zen=2``) that often."""
-    return Arcanist({key.replace("_", "."): count for key, count in by_variant.items()})
-
-
-class LadderTests(unittest.TestCase):
-    def test_the_sizes_and_the_clears_each_needs_are_as_agreed(self) -> None:
+class SizeTests(unittest.TestCase):
+    def test_the_sizes_are_as_agreed(self) -> None:
         sizes = [
-            (size.key, size.label, size.columns, size.rows, size.traps, size.sector,
-             CLEARS.get(size))
+            (size.key, size.label, size.columns, size.rows, size.traps, size.sector)
             for size in Size
         ]  # fmt: skip
-        self.assertEqual(sizes, LADDER)
-        self.assertEqual(sum(CLEARS.values()), 51, "about fifty locks to the archive")
+        self.assertEqual(sizes, SIZES)
 
     def test_each_size_is_a_little_more_crowded_with_traps(self) -> None:
         density = [size.traps / (size.columns * size.rows) for size in Size][:6]
         self.assertEqual(density, sorted(density), "up to the door; beyond, about the door's")
-
-    def test_names_for_one_and_for_more(self) -> None:
-        self.assertEqual(Size.PADLOCK.named(1), "padlock")
-        self.assertEqual(
-            [Size.PADLOCK.named(3), Size.STRONGBOX.plural, Size.RELIQUARY.plural],
-            ["padlocks", "strongboxes", "reliquaries"],
-        )
 
 
 class ProgressTests(unittest.TestCase):
@@ -80,57 +65,23 @@ class ProgressTests(unittest.TestCase):
         )
 
 
-class TryingOutTests(unittest.TestCase):
-    def test_sizes_open_by_clears_now_testing_is_done(self) -> None:
-        self.assertFalse(levels.ALL_OPEN)
-
-    @mock.patch.object(levels, "ALL_OPEN", True)
-    def test_every_size_is_open_while_the_game_is_tried_out(self) -> None:
+class MakingTests(unittest.TestCase):
+    def test_every_size_is_open_from_the_start(self) -> None:
         for size in Size:
-            self.assertIsNone(closed(size, Arcanist()), size.label)
-        self.assertIsNone(make_lock(1, "sanctum").closed)
+            for mode in Mode:
+                lock = make_lock(1, join_variant(size.key, mode.key), Arcanist())
+                self.assertEqual((lock.size, lock.mode, lock.over), (size, mode, False))
+                lock.point(size.columns / 2, size.rows / 2)
+                self.assertTrue(lock.dissipated, f"{size.label} can be played")
 
-
-class OpeningTests(unittest.TestCase):
-    def test_only_the_trinket_and_the_vault_are_open_from_the_start(self) -> None:
-        new = Arcanist()
-        self.assertEqual([size for size in Size if closed(size, new) is None],
-                         [Size.TRINKET, Size.ANCIENTS])  # fmt: skip
-        self.assertEqual(closed(Size.PADLOCK, new), Closed(Size.TRINKET, 10))
-        self.assertEqual(closed(Size.ARCHIVE, new), Closed(Size.LABYRINTH, 1))
-
-    def test_clears_of_the_size_before_open_the_next_in_any_mode(self) -> None:
-        two = clears(trinket=1, trinket_zen=1)
-        self.assertEqual(closed(Size.PADLOCK, two), Closed(Size.TRINKET, 8))
-        self.assertIsNone(closed(Size.PADLOCK, clears(trinket=5, trinket_standard=5)))
-        many = clears(trinket_standard=50)
-        self.assertIsNotNone(closed(Size.COFFER, many), "only the one before counts")
-        self.assertIsNone(closed(Size.COFFER, clears(beginner_standard=10)))
-
-    def test_a_size_opened_before_stays_open(self) -> None:
-        self.assertIsNone(closed(Size.DOOR, clears(expert=1)), "as under the level rule")
-        self.assertIsNone(closed(Size.DOOR, clears(expert_zen=1)))
-        self.assertIsNotNone(closed(Size.VAULT, clears(expert_zen=1)))
-
-    def test_the_clear_that_reaches_the_count_opens_the_next_size(self) -> None:
-        self.assertIsNone(opened_by(Size.PADLOCK, 8, 9))
-        self.assertIs(opened_by(Size.PADLOCK, 9, 10), Size.COFFER)
-        self.assertIsNone(opened_by(Size.PADLOCK, 10, 11), "only once")
-        self.assertIsNone(opened_by(Size.ARCHIVE, 0, 1), "the vault is open already")
-        self.assertIsNone(opened_by(Size.ANCIENTS, 0, 1), "the last opens none")
-
-    def test_making_a_lock_closes_one_the_arcanist_cant_open(self) -> None:
-        self.assertIsNone(make_lock(1, "trinket").closed)
-        shut = make_lock(1, "vault", clears(expert=1))
-        self.assertEqual((shut.size, shut.closed), (Size.VAULT, Closed(Size.DOOR, 3)))
-        self.assertIsNone(make_lock(1, "vault", clears(expert=4)).closed)
+    def test_an_unknown_size_is_a_padlock(self) -> None:
         self.assertIs(make_lock(1, "no such size").size, Size.PADLOCK)
 
     def test_a_lock_is_made_in_its_mode(self) -> None:
         self.assertIs(make_lock(1, "vault").mode, Mode.HARDCORE, "a size alone: as before")
-        zen = make_lock(1, "vault.zen", clears(vault=1))
+        zen = make_lock(1, "vault.zen")
         self.assertEqual((zen.size, zen.mode, zen.lives), (Size.VAULT, Mode.ZEN, None))
-        self.assertEqual(make_lock(1, "archive.standard", clears(archive=1)).lives, 5)
+        self.assertEqual(make_lock(1, "archive.standard").lives, 5)
         self.assertIs(make_lock(1, "vault.nightmare").mode, Mode.STANDARD)
 
 

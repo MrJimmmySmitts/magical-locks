@@ -20,6 +20,7 @@ from enum import Enum
 
 from magicallocks import coach
 from magicallocks.coach import Advice
+from magicallocks.controls import Controls
 from magicallocks.lock import Cell, Lock
 from magicallocks.modes import Mode
 from magicallocks.reasoning import Proof, opens, proofs
@@ -87,6 +88,7 @@ class GuidedLock(Lock):
         """Start the lesson: nothing dealt yet, the card's room below."""
         super().__init__(seed, lesson, mode=Mode.ZEN)
         self.lesson = lesson
+        self.controls = Controls.CLICK  # how the player opens and seals, for the card to say
         self.height = float(lesson.rows) + CARD
         self.learnt: set[Skill] = set()
         self.locked: set[Cell] = set()  # traps shown (gone off, or found): sealed for good
@@ -96,12 +98,13 @@ class GuidedLock(Lock):
     @property
     def said(self) -> str:
         """Return what the last touch did."""
-        return self._card.said
+        return self.controls.put(self._card.said)
 
     @property
     def advice(self) -> Advice | None:
         """Return the move being shown, if one is."""
-        return self._card.advice
+        advice = self._card.advice
+        return None if advice is None else replace(advice, words=self.controls.put(advice.words))
 
     @property
     def about(self) -> frozenset[Cell]:

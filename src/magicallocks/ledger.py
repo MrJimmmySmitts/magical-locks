@@ -17,8 +17,6 @@ from arcadeshell.spec import join_variant
 from recordkit.entry import Entry, utc_now
 from recordkit.ranking import Ranking
 
-from magicallocks.arcanist import Arcanist
-from magicallocks.levels import cleared, opened_by
 from magicallocks.lock import Size
 from magicallocks.modes import Mode, mode_of, size_key
 from magicallocks.progress import level_for, xp_earned
@@ -40,7 +38,6 @@ class Finished:
     level_before: int
     level_after: int
     place: int | None = None  # on the variant's top 10 (None: it didn't place)
-    opens: Size | None = None  # the size this opening opened (None: none)
 
     @property
     def new_best(self) -> bool:
@@ -68,7 +65,7 @@ def note(save: Save, variant: str, game: ArcadeGame, at: datetime | None = None)
     """Note ``game``, a lock of ``variant`` finished ``at`` (now), in ``save``.
 
     Its opening (if it opened) goes on the variant's top 10, and the experience it
-    earns to the arcanist; if it's the opening that opens the next size, it says so.
+    earns to the arcanist.
     An unknown size is counted as the padlock's, and an unknown mode as Standard's.
     """
     key = board_key(variant)
@@ -78,12 +75,10 @@ def note(save: Save, variant: str, game: ArcadeGame, at: datetime | None = None)
     xp = xp_earned(size, mode) if game.won else 0
     save.xp += xp
     save.played[key] = save.played.get(key, 0) + 1
-    place = opens = None
+    place = None
     if game.won:
-        count = cleared(size, Arcanist(save.opened))
         save.opened[key] = save.opened.get(key, 0) + 1
-        opens = opened_by(size, count, count + 1)
         entry = Entry(game.score, game.seconds, won=True, at=at or utc_now())
         place = save.records.note(key, entry, RANKING)
     return Finished(size, mode, game.won, game.seconds, before, xp, level_before,
-                    level_for(save.xp), place, opens)  # fmt: skip
+                    level_for(save.xp), place)  # fmt: skip

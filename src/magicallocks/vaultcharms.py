@@ -99,7 +99,7 @@ class CharmsInHand(Lock):
         return True
 
     def _can_use(self) -> bool:
-        return self.closed is None and not self.over
+        return not self.over
 
     def _scry(self, cell: Cell) -> None:
         """Find one trap of ``cell``'s sector at random, with the scrying stone held up.

@@ -23,6 +23,7 @@ import textwrap
 from sketchkit.palette import Palette, mix
 from sketchkit.sketch import Sketch
 
+from magicallocks.coach import straight
 from magicallocks.drawing import lock as plain
 from magicallocks.drawing import zones
 from magicallocks.drawing.glow import aura
@@ -111,8 +112,20 @@ def draw(sketch: Sketch, game: Lock) -> None:
 
 
 def _draw_reach(sketch: Sketch, game: Lock, number: Cell) -> None:
-    """Draw a box round all the stones ``number`` touches: where its traps can be."""
+    """Draw a box round all the stones ``number`` counts: where its traps can be.
+
+    In a Cross that's two, one along its row and one down its column.
+    """
     reach = [number, *game.counted(number)]
+    if straight(game, number):
+        for way in (0, 1):
+            _draw_round(sketch, [cell for cell in reach if cell[way] == number[way]])
+        return
+    _draw_round(sketch, reach)
+
+
+def _draw_round(sketch: Sketch, reach: list[Cell]) -> None:
+    """Draw a box round the stones in ``reach``."""
     left, top = min(x for x, _y in reach), min(y for _x, y in reach)
     right, foot = max(x for x, _y in reach) + 1, max(y for _x, y in reach) + 1
     sketch.box(left, top, right - left, foot - top, line=sketch.colours.primary, radius=0.25)

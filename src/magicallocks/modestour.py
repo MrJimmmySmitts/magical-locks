@@ -24,13 +24,14 @@ LESSON_NEXT = " Next, the Tutorial lock shows you the moves."
 PICKING = Stop(
     "modes",
     "Three ways to play",
-    "Pick what to play from this list: Classic, The Vault or The Hourglass. Here's a look at"
+    "Pick what to play from this list: The Vault, The Hourglass or Classic. Here's a look at"
     " each.",
 )
 CLASSIC = Stop(
     "classic",
     "Classic",
-    "One lock at a time, multiple sizes to choose from. Clear the smaller locks to open more.",
+    "One lock at a time, in any of twelve sizes, from a small trinket to an archive of twelve"
+    " thousand stones.",
 )
 VAULT = Stop(
     "vault",
@@ -48,7 +49,7 @@ RUN = Stop(
 DIFFICULTY = Stop(
     "difficulty",
     "Difficulty",
-    "For Classic and The Vault. Standard gives you five lives, Zen never runs out, and in"
+    "For The Vault and Classic. Standard gives you five lives, Zen never runs out, and in"
     " Hardcore the first trap ends it.",
 )
 
@@ -68,9 +69,9 @@ def modes_tour(*, lesson_next: bool = False, listed: bool = True) -> GameTour:
     return GameTour(
         (
             *picking,
-            GameStop(CLASSIC, Part.PLAY, classic, part_opened),
             GameStop(VAULT, Part.PLAY, join_variant(Size.ANCIENTS.key, standard), sector_opened),
             GameStop(RUN, Part.PLAY, join_variant(HOURGLASS.key, standard), sector_opened),
+            GameStop(CLASSIC, Part.PLAY, classic, part_opened),
             GameStop(last, Part.MODES, classic, part_opened),
         ),
         Arcanist(),

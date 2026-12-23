@@ -11,9 +11,6 @@ from recordkit.ranking import Ranking
 from records_help import book
 from savekit.check import DamagedError
 
-from magicallocks.arcanist import Arcanist
-from magicallocks.levels import closed
-from magicallocks.lock import Size
 from magicallocks.save import (
     MOST_BYTES,
     MOST_NUMBER,
@@ -85,18 +82,15 @@ class SaveTests(SaveTestCase):
         })  # fmt: skip
         save = read(self.path)
         self.assertEqual(save.size, "intermediate.zen", "still where it was")
-        arcanist = Arcanist(save.opened)
-        opens = [size for size in Size if closed(size, arcanist) is None]
-        why = "the padlock and chest were opened before; six padlocks don't open the coffer"
-        self.assertEqual(opens, [Size.TRINKET, Size.PADLOCK, Size.CHEST, Size.ANCIENTS],
-                         why)  # fmt: skip
+        self.assertEqual(save.opened, {"beginner": 6, "intermediate.zen": 1})
 
     def test_the_new_sizes_are_kept_in_each_mode(self) -> None:
         save = Save(size="reliquary.zen", opened={"trinket": 1, "coffer.standard": 2,
                                                    "strongbox.zen": 3})  # fmt: skip
         store(self.path, save)
         self.assertEqual(read(self.path), save)
-        self.assertEqual(Save().size, "trinket.standard", "a new arcanist starts small")
+        new = Save()
+        self.assertEqual((new.size, new.classic), ("ancients.standard", "trinket.standard"))
 
     def test_whether_the_tutorial_was_shown_is_kept(self) -> None:
         store(self.path, Save(taught=True))

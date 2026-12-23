@@ -5,14 +5,19 @@ the twelve sizes, the Vault of the Ancients and The Hourglass (each in its group
 three difficulties, the lives left, the charms to use, the drawing and its map (a
 screen of its own, behind the Map button), clicks and taps, and how to play. An app that
 brings the game into its own (with its own key, name or arcanist) makes a copy
-with :func:`dataclasses.replace`.
+with :func:`dataclasses.replace`. It's played with the standard controls;
+:func:`with_controls` gives it with either (:mod:`magicallocks.controls`).
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
+from typing import Any
+
 from arcadeshell.groups import VariantGroup
 from arcadeshell.spec import GameSpec
 
+from magicallocks.controls import OPEN, SEAL, TOUCH, Controls
 from magicallocks.drawing.dress import dressed
 from magicallocks.drawing.guided import distant, draw
 from magicallocks.drawing.lock import RIM, lives_text, traps_left
@@ -25,24 +30,24 @@ from magicallocks.lock import SIZES, Lock, Size
 from magicallocks.modes import DIFFICULTY, MODES
 from magicallocks.runes import DEALT, TELLS
 from magicallocks.runlesson import PracticeRun
-from magicallocks.words import is_closed, says
+from magicallocks.words import says
 
 CONTROLS = (
-    "First click opens  ·  click to seal a trap  ·  hold the click to open  ·"
-    "  click a number to open the rest round it  ·  drag to move, scroll to zoom  ·  M: the map"
+    f"{OPEN} to open a stone  ·  {SEAL} to seal a trap  ·  {TOUCH} a number to open the rest"
+    " round it  ·  drag to move, scroll to zoom  ·  M: the map"
 )
-"""How to play, on the desktop: the mouse works as a finger does on the phone."""
+"""How to play, on the desktop (marks and all: :meth:`~magicallocks.controls.Controls.put`)."""
 TOUCH_HELP = (
-    "New to it? Classic, The Vault and The Hourglass each have a tutorial, first in their list:"
+    "New to it? The Vault, The Hourglass and Classic each have a tutorial, first in their list:"
     " a practice lock that explains each move you make.",
     "Some of the lock's stones hide traps. Open every stone that isn't a trap, and the lock"
     " is open.",
     "A number is how many traps are round that stone.",
     "Your first tap is always safe, and opens a patch of stones; no lock needs a guess.",
-    "After that, a trap is active until you seal it: tap a stone to seal it, and again to take"
-    " the seal off. A sealed trap can't go off.",
-    "Press and hold a stone to open it.",
-    "Tap a number to open the other stones round it, once at least that many are sealed.",
+    f"After that, {OPEN} a stone to open it.",
+    f"A trap is active until you seal it: {SEAL} a stone to seal it, and again to take the seal"
+    " off. A sealed trap can't go off.",
+    f"{TOUCH} a number to open the other stones round it, once at least that many are sealed.",
     "Drag to move round the lock, and pinch to zoom. Map shows the whole lock: tap a place"
     " to go there.",
     "Stones can be tapped once they're big enough: zoom in if it says so.",
@@ -64,18 +69,11 @@ TOUCH_HELP = (
     "When a trap goes off, play stops (the clock too) to show the mistake: the trap, every"
     " other trap, and any wrong seal crossed out. Tap to carry on.",
     "Zen: the same, with no end of lives. Hardcore: one trap and the lock stays shut.",
-    "Open a few locks of one size to open the next size up: a closed lock says how many.",
 )
-"""How to play, on the phone."""
+"""How to play, on the phone (marks and all)."""
 
 VARIANTS = (*LESSON_VARIANTS, *SIZES, (HOURGLASS.key, HOURGLASS.label))
 GROUPS = (
-    VariantGroup(
-        "classic",
-        "Classic",
-        (TUTORIAL.key, *(key for key, _name in SIZES if key != Size.ANCIENTS.key)),
-        first=Size.TRINKET.key,
-    ),
     VariantGroup(
         "vault", "The Vault", (VAULT_LESSON.key, Size.ANCIENTS.key), first=Size.ANCIENTS.key
     ),
@@ -86,9 +84,15 @@ GROUPS = (
         first=HOURGLASS.key,
         modes=False,
     ),
+    VariantGroup(
+        "classic",
+        "Classic",
+        (TUTORIAL.key, *(key for key, _name in SIZES if key != Size.ANCIENTS.key)),
+        first=Size.TRINKET.key,
+    ),
 )
-"""What there is to play, picked first: a lock of a size, the Vault of the Ancients, or a run
-of The Hourglass (which has no difficulties)."""
+"""What there is to play, picked first: the Vault of the Ancients, a run of The Hourglass (which
+has no difficulties), or a lock of a size."""
 
 
 def time_shown(game: Lock) -> float:
@@ -96,7 +100,7 @@ def time_shown(game: Lock) -> float:
     return game.seconds_left if isinstance(game, (Run, PracticeRun)) else game.seconds
 
 
-SPEC = GameSpec(
+_SPEC = GameSpec(
     key="locks",
     name="Magical Locks",
     make=make_lock,
@@ -119,16 +123,28 @@ SPEC = GameSpec(
     status_caption="LIVES",
     status=lives_text,
     over_banner=False,
-    controls=CONTROLS,
-    touch_help=TOUCH_HELP,
     taps=True,
-    tap_flags=True,
     zooms=True,
     edge=RIM,  # (the rim, kept on screen when the lock fits)
-    says=says,  # (a closed lock, or what just happened: readable at any zoom)
+    says=says,  # (what just happened: readable at any zoom)
     centred_notes=True,  # (in the middle of the screen, wherever the lock's moved to)
-    shut=is_closed,  # (a lock by a closed size's name in the list)
     overview=dressed(overview),
     look=lambda game: game.look(),  # (its own: a lesson's step shows too)
 )
-"""The lessons, then the locks smallest first, in Standard first."""
+"""The game, but for its controls."""
+
+
+def with_controls(spec: GameSpec[Any], *, hold: bool) -> GameSpec[Any]:
+    """Return ``spec`` played with the hold-to-open controls, or the standard ones."""
+    click, tap = (Controls.used(hold=hold, touch=touch) for touch in (False, True))
+    return replace(
+        spec,
+        tap_flags=hold,
+        hold_flags=not hold,
+        controls=click.put(CONTROLS),
+        touch_help=tuple(tap.put(line) for line in TOUCH_HELP),
+    )
+
+
+SPEC = with_controls(_SPEC, hold=False)
+"""The lessons, then the locks smallest first, in Standard first, with the standard controls."""

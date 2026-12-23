@@ -3,7 +3,8 @@
 It shows :data:`~magicallocks.app.APP` (the title menu, then the game), with beside
 the title the arcanist's level, the vault's **Charms** and **Abandon vault** (only while
 the Vault of the Ancients is picked: :mod:`magicallocks.phone.vaultbar`), **Shards** (only
-while The Hourglass is: :mod:`magicallocks.phone.glassbar`) and **Locks**.
+while The Hourglass is: :mod:`magicallocks.phone.glassbar`), the **Compendium**
+(:mod:`magicallocks.phone.compendium`) and **Locks**.
 The theme follows the phone's light or dark mode, and the game pauses when the app goes
 to the background. Run it with ``flet run`` on ``mobile/src`` (or the APK).
 """
@@ -20,13 +21,14 @@ from arcadeshell.flet import app as frame
 
 from magicallocks.app import APP
 from magicallocks.keeper import Keeper
+from magicallocks.phone.compendium import CompendiumButton
 from magicallocks.phone.glassbar import GlassButton
 from magicallocks.phone.vaultbar import VaultButtons
 from magicallocks.vaultuse import picked
 
 
 def controls(keeper: Keeper, phone: frame.PhoneHost) -> Sequence[ft.Control]:
-    """Return Charms, Abandon vault and Unlocks, for beside the title: each in its own mode."""
+    """Return the buttons beside the title: a mode's own only in it, and the Compendium."""
     bar, unlocks = keeper.bar, keeper.unlocks
     if not isinstance(bar, VaultButtons) or not isinstance(unlocks, GlassButton):
 
@@ -43,14 +45,15 @@ def controls(keeper: Keeper, phone: frame.PhoneHost) -> Sequence[ft.Control]:
         glass = GlassButton(phone.page, lambda: phone.screen, keeper.glass)
 
         def picking(variant: str) -> None:
-            made.show(shown=picked(variant, keeper.save.opened))
+            made.show(shown=picked(variant))
             glass.show(variant)
 
         keeper.picking = picking
         keeper.bar, keeper.unlocks = bar, unlocks = made, glass
         keeper.settled = glass.refresh
     keeper.picking(keeper.playing)
-    return [*bar.controls, unlocks.button]
+    compendium = CompendiumButton(phone.page, lambda: phone.screen)
+    return [*bar.controls, unlocks.button, compendium.button]
 
 
 PHONE = replace(APP, phone_extras=controls)

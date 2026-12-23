@@ -4,10 +4,8 @@ Open a lock's stones without setting off its traps. Each lock is a face of
 rune stones, some hiding a trap: touch a stone to open it, and the number it
 shows is how many traps are round it. Mark the stones you're sure hide traps, and open
 every other stone, against the clock, to open the lock. Twelve sizes, from a
-six-by-six trinket to the archive (twelve thousand stones, solved a sector at a time):
-open ten of the smallest, in any mode, and the next one up opens; fewer as they grow, down to
-one of each of the biggest. Open from the start, beside
-them, is the **Vault of the Ancients**, a long game of 331,776 stones in 81 walled zones, uncovered from
+six-by-six trinket to the archive (twelve thousand stones, solved a sector at a time), all open from the start. First of all is the
+**Vault of the Ancients**, a long game of 331,776 stones in 81 walled zones, uncovered from
 the middle outward, each with lives of its own: too many traps in a zone and it starts
 again, while the rest of the vault stays as it is. Every sector solved gives a charm, and a special one three (a ward
 against a trap, a scrying stone that finds a trap in a sector, a heart for a life more, a
@@ -49,16 +47,17 @@ are tuned.)
   or files app when asked).
 
 It opens on its title menu: **Carry on the vault** (the Vault of the Ancients you kept,
-in the mode you last played), **Play** (Classic, The Vault or The Hourglass, each where you left
+in the mode you last played), **Play** (The Vault, The Hourglass or Classic, each where you left
 it), **Tutorials** (one for each),
 **Locks** (what you've opened, and your fastest times), **Relics** (what you've found),
 and on the computer **Tester form** (questions about the game, opened in your browser: save
-your answers and email them), **Settings** (the theme, full screen) and **Quit**. Esc or the Menu
+your answers and email them) and **Quit**, with **Settings** (the controls, and on the computer the
+theme and full screen). Esc or the Menu
 button goes back to it from a lock.
 
 New to it? The first time you press Play it asks: **Show me how** opens a practice lock,
-**I'll work it out** the smallest real one. The Vault and The Hourglass each ask the same the
-first time you pick them: The Vault's practice lock has two small zones and charms to try, The
+**I'll work it out** The Vault. The Vault and The Hourglass each ask the same the
+first time you pick them: The Vault's practice lock has two small zones, charms to try and a rune, The
 Hourglass's four small sectors, falling sand and an upgrade to pick. Nobody has to take a
 tutorial, and they're always there: **Tutorials** on the title menu, and first in each mode's list.
 
@@ -69,15 +68,17 @@ After that, **Show me a move** lights the next one the numbers prove. On the com
 pointer on a stone there or in the trinket for what it is and what a click does; in the vault,
 on a marked sector or a covered zone. A practice lock counts toward nothing and never ends in a loss.
 
-The computer and the phone play the same way. The first click (or tap) opens a stone; after
-that, a trap is active until you seal it: click a stone to seal it (either button) and hold the click (or press and hold)
-to open it, and click a number to open the rest round it once it has as many seals. On the
+**Compendium**, beside the title in every mode, says what each word, charm, rune and upgrade means.
+
+The controls are Minesweeper's: click a stone to open it, right-click to seal a trap (on a
+phone, tap to open, press and hold to seal), and click a number to open the rest round it once
+it has as many seals. The first touch always opens. **Settings** has another way, **Hold to
+open**: a click or tap seals and a press and hold opens, so a slip costs nothing. On the
 computer, double-click a finished lock (or press Enter) to play again; Space pauses; Esc
 goes back to the title menu. Drag to move round a big lock, and pinch (or turn the wheel) to zoom; you can drag
 past its edge until the edge is in the middle of the screen, and a gold rim shows where
 the lock ends. A lock that fits the screen at a size to tap doesn't zoom at all. Map (or
-M) shows the whole lock: tap a place to go there. A lock that isn't open yet says what
-opens it in the banner over the play, and has a lock by its name in the list of sizes.
+M) shows the whole lock: tap a place to go there.
 
 Your progress is kept in `save.json` (the settings beside it, in `settings.json`): `%APPDATA%\MagicalLocks` on Windows,
 `~/.local/share/magicallocks` on Linux, the app's own storage on Android. A Vault of the
@@ -118,7 +119,9 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `modemenu` | The menu of modes after Play, the tutorials' menu, and offering a mode's tutorial the first time |
 | `reasoning`, `coach` | What the numbers in sight prove, a step at a time; what a lesson says of each move, and the move it shows |
 | `tips` | The tooltips: what the stone, sector or zone under the pointer is |
-| `arcanist`, `levels` | Who's at the lock (the locks they've opened, where their vaults are kept), the clears that open each size, and `make_lock()` |
+| `arcanist`, `levels` | Who's at the lock (where their vaults are kept, the controls they use), and `make_lock()` |
+| `controls` | The two ways to play, standard and hold to open, and putting them in what a lesson or tooltip says |
+| `compendium` | What the game's words mean, a page for each mode (`tests/test_compendium.py` checks every charm, rune, upgrade and unlock is there) |
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (keys to sealed zones, relics) and where; the charms its sectors pay, and what's found and carried; the relics and lore pages |
 | `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
 | `hourglass`, `upgrades`, `runcharms`, `runwords` | A run of The Hourglass: its sectors, sand, lives and experience; the upgrades each level offers; the charms it carries; what it says |
@@ -137,12 +140,12 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |
-| `app`, `title`, `settings` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), and its settings (settingskit's) |
+| `app`, `title`, `settings`, `settingsmenu` | The game as an app of its own (arcadeshell's `App`), its title menu (menukit's), its settings (settingskit's) and their screen |
 | `modestour`, `replay` | The tour of the modes (arcadeshell's spotlight, on sample locks), for an app that holds the game; the hidden button that shows it here, for testing |
 | `testform`, `tester-form.html` | The tester form, one offline page (its questions are the `SECTIONS` list in its script), and opening it in the browser with the version and system filled in |
 | `embed` | Everything another app takes to hold the game (Number Go Up): the game without the title menu, the settings or the save; `tests/test_embed.py` checks it brings none of them in |
-| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`), for any game page, `tips` (the tooltips over the stones and figures) and `smoke` (the built game's check of itself) |
-| `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the buttons), `vaultbar` (Charms and Abandon vault) and `glassbar` (Shards, which opens `jewelbox`), for any game screen |
+| `desktop/` | The Qt app: `main` (arcadeshell's window, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`) and `compendium`, for any game page, `tips` (the tooltips over the stones and figures) and `smoke` (the built game's check of itself) |
+| `phone/` | The Flet app: `app` (arcadeshell's phone frame, with the buttons), `vaultbar` (Charms and Abandon vault), `glassbar` (Shards, which opens `jewelbox`) and `compendium`, for any game screen |
 
 The libraries are from [alloworld-kits](https://github.com/MrJimmmySmitts/alloworld-kits),
 asked for by version range in `pyproject.toml` (any release in it will do, so an app

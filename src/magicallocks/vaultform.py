@@ -30,7 +30,6 @@ from savekit.check import DamagedError
 
 from magicallocks.finds import CHARMS, LAYOUT, Kind
 from magicallocks.hoard import SPECIAL_PAYS
-from magicallocks.lock import Closed
 from magicallocks.modes import Mode
 from magicallocks.runes import Rule
 from magicallocks.vault import (
@@ -133,7 +132,6 @@ def _stones(vault: Vault, zone: Zone) -> bytes:
 def from_form(
     data: object,
     mode: Mode,
-    closed: Closed | None = None,
     keep: Callable[[Vault], None] | None = None,
 ) -> Vault:
     """Return the vault ``data`` holds, in ``mode``, checked (handed to ``keep`` as it changes).
@@ -151,7 +149,7 @@ def from_form(
     layout = LAYOUTS.get(version) or check.whole(data.get("layout"), "layout", LAYOUT)
     if layout == 0:
         raise DamagedError("layout 0, which there never was")
-    vault = Vault(seed, closed, mode, keep, layout)
+    vault = Vault(seed, mode, keep, layout)
     vault.random.seed(seed * 1_000_003 + ticks)  # (not the deals a new vault of the seed makes)
     vault.uncovered = _uncovered(data)
     zones = data.get("zones", {})

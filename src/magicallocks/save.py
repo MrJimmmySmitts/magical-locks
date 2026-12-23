@@ -56,7 +56,9 @@ WAYS = ("classic", "vault", "hourglass")
 """The ways to play: the keys of the spec's groups."""
 LONGEST = len(VARIANTS)  # rows in any of its tables
 FIRST = join_variant(Size.TRINKET.key, Mode.STANDARD.key)
-"""The variant a new arcanist starts at: the trinket, in Standard."""
+"""The variant Classic starts at: the trinket, in Standard."""
+VAULT = join_variant(Size.ANCIENTS.key, Mode.STANDARD.key)
+"""The variant a new arcanist starts at: the Vault of the Ancients, in Standard."""
 
 
 MS = 1000  # milliseconds in a second, as the fastest times were kept before the records
@@ -67,7 +69,7 @@ class Save:
     """Everything the game keeps between locks: counts and records by variant."""
 
     xp: int = 0
-    size: str = FIRST  # the variant last picked: a size and its mode
+    size: str = VAULT  # the variant last picked: a size and its mode
     records: RecordBook = field(default_factory=RecordBook)  # the fastest openings
     played: dict[str, int] = field(default_factory=dict)
     opened: dict[str, int] = field(default_factory=dict)
@@ -110,7 +112,7 @@ class Save:
             raise DamagedError(f"version {data.get('version')!r}, not {VERSION}")
         taught = _flag(data, "taught", bool(data.get("played")))
         toured = _flag(data, "toured", taught)
-        size = check.choice(data.get("size", FIRST), "size", PICKED)
+        size = check.choice(data.get("size", VAULT), "size", PICKED)
         return cls(
             xp=check.whole(data.get("xp", 0), "xp", MOST_NUMBER),
             size=size,

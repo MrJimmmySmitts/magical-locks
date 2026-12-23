@@ -15,14 +15,17 @@ from arcadeshell.app import App
 from magicallocks.keeper import Keeper
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.save import NAME, save_dir
-from magicallocks.spec import SPEC
+from magicallocks.spec import SPEC, with_controls
 from magicallocks.title import TITLE, title
 from magicallocks.words import arcanist_text, record_lines
+
+ALONE = replace(SPEC, lists_groups=False)
+"""The game, without its list of modes: the title menu has them."""
 
 APP: App[Keeper] = App(
     title=TITLE,
     name="locks",
-    spec=replace(SPEC, lists_groups=False),  # (the title menu has them)
+    spec=ALONE,
     light=LIGHT,
     dark=DARK,
     make_host=Keeper,
@@ -33,6 +36,7 @@ APP: App[Keeper] = App(
     records_tip="The locks you've opened, and your fastest times",
     size=(1120, 820),  # (the page's bar and the vault's buttons fit across)
     menu=title,
+    spec_for=lambda keeper: with_controls(ALONE, hold=keeper.holds),
     tour=lambda keeper: keeper.tour(),
 )
 """Magical Locks, standing alone on the desktop and the phone."""

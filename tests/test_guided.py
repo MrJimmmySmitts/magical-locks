@@ -9,6 +9,7 @@ from typing import Any
 from arcadekit.core import Phase, replay
 
 from magicallocks import coach
+from magicallocks.controls import Controls
 from magicallocks.drawing.guided import CARD_LINES, card_lines, dimmed, draw
 from magicallocks.drawing.lock import GAP, charged
 from magicallocks.guided import CARD, SHOW, GuidedLock, Skill
@@ -50,7 +51,7 @@ def follow(game: GuidedLock) -> None:
     light = advice.light
     if "to seal it" in advice.words or "take the seal off" in advice.words:
         tap(game, min(light))
-    elif "Click or tap the ringed" in advice.words:
+    elif "lick the ringed" in advice.words:
         tap(game, min(advice.numbers))
     else:
         hold(game, min(light))
@@ -151,7 +152,7 @@ class FirstMovesTests(unittest.TestCase):
         show(game)
         game.point(4.0, 14.9)  # (the card, off its button)
         assert game.advice is not None
-        self.assertEqual(game.advice.words, coach.BEGIN)
+        self.assertEqual(game.advice.words, Controls.CLICK.put(coach.BEGIN))
         self.assertIs(game.phase, Phase.READY)
         hold(game, FIRST)
         self.assertIs(game.phase, Phase.PLAYING)
@@ -240,7 +241,7 @@ class ExplainedTests(unittest.TestCase):
         tap(game, (0, 0))
         self.assertIn("touches 2 traps: 1 sealed, 1 still active", game.said)
         hold(game, (1, 0))
-        self.assertEqual(game.said, coach.SEALED_HELD)
+        self.assertEqual(game.said, Controls.CLICK.put(coach.SEALED_HELD))
         self.assertNotIn((1, 0), game.dissipated)
         done = position({(1, 0), (6, 6)}, {(0, 0), (0, 1), (1, 1)}, {(1, 0)})
         tap(done, (0, 0))
@@ -273,7 +274,6 @@ class ListedTests(unittest.TestCase):
         self.assertEqual(SPEC.first_variant(), "tutorial.standard")
         game = make_lock(1, "tutorial.zen")
         self.assertIsInstance(game, GuidedLock)
-        self.assertIsNone(game.closed, "open to anyone")
         self.assertIs(lesson_of("tutorial.standard"), TUTORIAL)
         self.assertIsNone(lesson_of("beginner"))
 

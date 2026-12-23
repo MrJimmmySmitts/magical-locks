@@ -19,7 +19,7 @@ trap. Touch a stone to **dissipate** it:
   hide traps. A stone with none spreads the dissipation to its neighbours, across the
   whole quiet patch, to its numbered edge.
 
-**Seal** a stone you're sure hides a trap (the second button; a tap on the phone): a
+**Seal** a stone you're sure hides a trap (see [The controls](#the-controls)): a
 sealed stone can't be dissipated by mistake. The first touch of a lock always
 dissipates, whichever button (or a tap): there's nothing to seal yet, and holding a
 finger down to start felt clumsy. Dissipate every stone that isn't a trap to
@@ -53,9 +53,10 @@ As in the original:
 
 ## Modes and difficulties
 
-What to play is picked first: **Classic** (the twelve sizes, picked from a list only Classic
-shows), **The Vault** (the Vault of the Ancients) or [The
-Hourglass](#the-hourglass-a-run-against-the-clock), which has no difficulties. On its own, the game
+What to play is picked first: **The Vault** (the Vault of the Ancients), [The
+Hourglass](#the-hourglass-a-run-against-the-clock), which has no difficulties, or **Classic**
+(the twelve sizes, picked from a list only Classic shows). The Vault is first and what a new
+player opens at (since 0.16): it's the game's heart, and Classic the original beside it. On its own, the game
 picks it on a menu after Play, a line under each saying what it is (`modemenu`; from 0.15); an app
 that holds the game has a list by the play instead. Each mode's list begins with its tutorial.
 Going to another mode and back finds the size left there; before one's been played,
@@ -92,55 +93,72 @@ starts again from nothing, as no sector of it is solved until the lock is open.
 
 The records are kept for each size in each mode. Hardcore keeps the keys every lock was
 counted under before there were modes (`beginner`), so records from before carry on
-as Hardcore's; Standard and Zen add theirs (`beginner.standard`, `beginner.zen`). A
-size opened in any mode stays open. Zen earns half the experience (at least 1).
+as Hardcore's; Standard and Zen add theirs (`beginner.standard`, `beginner.zen`). Zen earns half the experience (at least 1).
 
-## Twelve sizes, opened by clearing the one before
+## Twelve sizes, all open
 
-| Size | Key | Stones | Traps | Open this many to open the next |
-| --- | --- | --- | --- | --- |
-| Trinket | `trinket` | 6 by 6 | 4 | 10 |
-| Padlock | `beginner` | 9 by 9 | 10 | 10 |
-| Coffer | `coffer` | 12 by 12 | 18 | 8 |
-| Chest | `intermediate` | 16 by 16 | 35 | 6 |
-| Strongbox | `strongbox` | 22 by 16 | 56 | 5 |
-| Door | `expert` | 30 by 16 | 85 | 4 |
-| Vault | `vault` | 30 by 24 | 130 | 3 |
-| Reliquary | `reliquary` | 36 by 28 | 182 | 2 |
-| Sanctum | `sanctum` | 48 by 32 | 275 | 1 |
-| Citadel | `citadel` | 64 by 48 | 550 | 1 |
-| Labyrinth | `labyrinth` | 96 by 64 | 1,100 | 1 |
-| Archive | `archive` | 128 by 96 | 2,200 | – |
-| Vault of the Ancients | `ancients` | 576 by 576 | 59,940 | – |
+| Size | Key | Stones | Traps |
+| --- | --- | --- | --- |
+| Trinket | `trinket` | 6 by 6 | 4 |
+| Padlock | `beginner` | 9 by 9 | 10 |
+| Coffer | `coffer` | 12 by 12 | 18 |
+| Chest | `intermediate` | 16 by 16 | 35 |
+| Strongbox | `strongbox` | 22 by 16 | 56 |
+| Door | `expert` | 30 by 16 | 85 |
+| Vault | `vault` | 30 by 24 | 130 |
+| Reliquary | `reliquary` | 36 by 28 | 182 |
+| Sanctum | `sanctum` | 48 by 32 | 275 |
+| Citadel | `citadel` | 64 by 48 | 550 |
+| Labyrinth | `labyrinth` | 96 by 64 | 1,100 |
+| Archive | `archive` | 128 by 96 | 2,200 |
+| Vault of the Ancients | `ancients` | 576 by 576 | 59,940 |
 
-Progress went too fast, above all for new players, so the ladder has small steps and
-asks for practice on each: the trinket is open from the start, and each size after it
-opens once the size before it has been opened that many times, in any mode (51 locks
-from the trinket to the archive). The trap density climbs with the size, from one stone
-in nine to the door's 18 in a hundred, and stays about there beyond. Until 0.13 it climbed
-to one in five; that was a little too hard, so every size from the coffer up has about a
+Every size is open from the start. Until 0.16 each opened once the one before it had been opened
+enough times (51 locks from the trinket to the archive), but Classic is now the side dish, to
+dip into at any size, so there's nothing to earn first. The trap density climbs with the size,
+from one stone in nine to the door's 18 in a hundred, and stays about there beyond. Until 0.13 it
+climbed to one in five; that was a little too hard, so every size from the coffer up has about a
 tenth fewer traps (the trinket and the padlock, already the gentlest, are as they were).
-The records made before are kept beside the new ones. A size opened once
-stays open, so a player who opened a size under the old rule, when levels opened
-sizes, keeps it.
+The records made before are kept beside the new ones.
 
 The padlock, the chest and the door are the original's difficulties, and keep their
 keys, so records kept under them carry on; no size's key ever changes. An archive is
 twelve thousand stones: an evening's play, made of 48 sectors, each a puzzle of its own.
-A new arcanist starts at the trinket. The [Vault of the Ancients](#the-vault-of-the-ancients)
-is open from the start too: a long game, not a harder lock.
+Classic opens at the trinket until another size is picked.
 
-While the game is being tried out, `levels.ALL_OPEN` opens every size to anyone.
+## The controls
+
+Two ways to play (`controls`), picked in the settings since 0.16:
+
+| | Computer | Phone |
+| --- | --- | --- |
+| **Standard** (the default) | click opens, right-click seals | tap opens, press and hold seals |
+| **Hold to open** | click seals (either button), hold the click to open | tap seals, press and hold opens |
+
+Standard is Minesweeper's own, so anyone who knows it can play at once. Hold to open was the
+only way until 0.16: a slip costs a seal, not a life, and both screens play alike. Either way the
+first touch opens and touching a number opens the rest round it. A big lock is dragged with the
+same button that opens, so a click opens only as it's let go, and not if it moved.
+
+What a lesson, a tooltip or the compendium says to do has a mark in it for each move
+(`{open}`, `{seal}`, `{touch}`), filled in for the controls and the screen in use, so the words
+always match what the player's hand does. A test looks for any that name a way themselves.
 
 ## The words
 
-If the game needs a glossary, its theme has taken over its play. So **what a player does is in
-plain words**: *open* a stone, *seal* a trap, *touch* a number to open the rest round it. The
-theme keeps the names of places, things and people (the vault, the charms, the arcanist),
-each of which says what it does where it's met. Until 0.15 a stone was *charged*, was
-*dissipated* and opened a *quiet* patch. The code keeps those names, and so does the
-rest of this document: they're what its rules are written in. A trap is **active** until it's **sealed**
-(0.15.0 said *marked*, which left what a mark did unsaid).
+The game shouldn't need a glossary to be played: **what a player does is in plain words**: *open*
+a stone, *seal* a trap, *touch* a number to open the rest round it. The theme keeps the names of
+places, things and people (the vault, the charms, the arcanist), each of which says what it does
+where it's met. Until 0.15 a stone was *charged*, was *dissipated* and opened a *quiet* patch.
+The code keeps those names, and so does the rest of this document: they're what its rules are
+written in. A trap is **active** until it's **sealed** (0.15.0 said *marked*, which left what a
+mark did unsaid).
+
+**The compendium** (since 0.16) is there for the names all the same: what a dowsing rod, a Cross
+or a shard is, looked up when it's wanted rather than remembered from a tutorial. A **Compendium**
+button is beside the title in every mode; it pauses the play and opens at the page of the mode
+being played (Basics, The Vault or The Hourglass). It's what everything *is*; the Charms button
+stays, for what's carried in this vault and the relics found.
 
 ## The tutorial
 
@@ -158,12 +176,12 @@ Classic's is 8 by 8 with nine traps.
 - **A move to try** is lit until the player has sealed a proven trap and opened the rest
   round a number, once each. They may do anything else instead. After that, **Show me a move** lights
   one when asked. The stones to touch glow gold, and the numbers that prove it are ringed.
-- **Tooltips, not a glossary** (`tips`): on the computer, the stones of the practice lock and
+- **Tooltips** (`tips`): on the computer, the stones of the practice lock and
   the trinket say what they are and what a click does; a vault's marked sectors and covered
   zones do on any vault, and so do the figures over the play. They tell only what's in sight.
   Bigger locks' plain stones have none (they'd cover the stones being read), nor has a run.
 - **It can't be lost.** A trap that goes off is sealed, and the number that showed it is lit.
-  It keeps no record and opens no size.
+  It keeps no record.
 
 What's said comes from the lock itself (`reasoning`: one number, then two at a time), never from
 the traps the player can't see, except that a wrong seal which has just set off a trap is
@@ -171,8 +189,8 @@ lit. Its traps are dealt on the first touch, again and again until those proofs 
 lock and the first teach sealing, then opening round a number: so there's always a move to show, which the tests
 check over many deals and random play. The words are all in `coach`.
 
-**It's optional.** A new player's first Play asks: Show me how, or I'll work it out (the
-trinket). The answer is kept (`toured` and `taught` in the save) and never asked again.
+**It's optional.** A new player's first Play asks: Show me how (Classic's, which
+teaches the moves), or I'll work it out (straight into The Vault). The answer is kept (`toured` and `taught` in the save) and never asked again.
 The Vault's and The Hourglass's are offered the same way, the first time each is picked (`offered`
 in the save).
 
@@ -183,7 +201,9 @@ first happens (`coachmodes`):
 
 - **The Vault**: two zones, the lower covered until the upper is clear, each with three lives of its
   own. The first sector gives a dowsing rod, the second a ward, the third a heart: in that order, so
-  each can be tried at once.
+  each can be tried at once, and each is explained as it's given. The last sector is a **Cross**,
+  outlined and named as in the vault and explained at the first touch in it, since a new vault
+  begins with one and a number that ignores its corners is the easiest rune to be caught by.
 - **The Hourglass**: four sectors from a corner, each saying how many traps it holds. Clearing
   one turns back sand and gives a charm, and the second offers an upgrade (more sand, a life, or a
   trap found). The sand waits ten seconds whenever there's something new to read.
@@ -194,7 +214,7 @@ a trap in The Vault's costs a life but doesn't deal the zone again, which the ca
 
 ## The tour of the modes
 
-A spotlight on the mode list, Classic, The Vault, The Hourglass and the difficulty list in
+A spotlight on the mode list, The Vault, The Hourglass, Classic and the difficulty list in
 turn, with a card beside each. It opened the first Play until 0.15; now it's for an app that
 holds the game (Number Go Up). What's on the page is a sample,
 partly solved and standing still: it's never kept or recorded, and when the tour ends (or is
@@ -394,11 +414,7 @@ archive, half that in Zen; a lock that stays shut earns nothing. Level 2 takes 3
 experience and each level 3 more than the last (3, 9, 18, 30, ...), up to level 20
 (570). The level is a measure of how far the arcanist has come; it opens nothing.
 
-A lock the arcanist can't open yet is **closed**: it shows its face with what opens
-it ("Open 3 more padlocks first"), and touches do nothing. Locks shows every size's
-count, and what the closed ones need. The opening that opens the next size says so
-("The coffer can be opened now."). In Number Go Up, the games won it keeps stand in
-for the save's count.
+Locks shows every size's count and fastest times.
 
 ## The title menu
 
@@ -407,7 +423,7 @@ On its own, the game opens on a title menu (menukit's, in the game's own look: s
 or Menu goes back to it from a lock:
 
 - **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
-  can't be pressed while there's none (or it isn't open yet).
+  can't be pressed while there's none.
 - **Play**: the menu of modes; each opens where it was left (at first, it asks whether to be
   shown how instead).
 - **Tutorials**: a practice lock for each mode (they aren't remembered as the size picked).
@@ -417,9 +433,9 @@ or Menu goes back to it from a lock:
   balance, replayability, open comments) in the browser. It's one offline page, copied beside
   the save with the version and system filled in; nothing in it has to be answered, and
   nothing is sent: the tester saves their answers as a file and emails it.
-- **Settings** (the computer's): the theme and full screen, kept in `settings.json`
-  beside the save. A phone follows its own light or dark and fills its screen, so it
-  has neither, nor the form or **Quit**.
+- **Settings**: the controls, saying what those picked do, and on the computer the theme and full
+  screen, kept in `settings.json` beside the save. A phone follows its own light or dark and
+  fills its screen, so it has neither of those, nor the form or **Quit**.
 
 Inside Number Go Up the game has no title menu: the app's Side Quests card is its menu,
 and it takes only `magicallocks.embed` (the game, its vault and the vault's buttons),
@@ -458,7 +474,7 @@ screens are dark, else the light.
 
 **Notes** (a sector solved, a trap, a find, a charm used) show for a second and a half,
 in the banner in the middle of the screen, wherever the view is and at any zoom (a trap's in a run of The Hourglass, half that: it's in the way)
-(arcadeshell's `centred_notes`, with a closed lock's words: `words.says`). They were
+(arcadeshell's `centred_notes`: `words.says`). They were
 drawn over the stone where it happened, for three seconds: lingering, and missed
 whenever that stone was out of sight.
 
@@ -470,9 +486,7 @@ a rim of tarnished gold, unlike any stone and the screen behind, and the view mo
 past the edge until it's in the middle of the screen, so the stones along it can be
 brought to the middle as any others can (a lock that fits the screen one way stays
 in the middle that way). A lock that fits whole at a size to tap (the trinket and the
-tutorial on a phone) doesn't zoom or move at all: there's nothing better to zoom to. A
-closed lock says what opens it in the banner over the play (the spec's `says`), not on
-the stones, so it reads the same at any zoom and on any size of lock. Only the stones in sight are drawn, and with
+tutorial on a phone) doesn't zoom or move at all: there's nothing better to zoom to. Only the stones in sight are drawn, and with
 more than a whole sanctum's worth in sight they're drawn as the map draws them: each
 run of alike stones in a row as one box, the gaps as lines, the numbers and seals
 only while they're big enough to read. An archive's opening view on the computer

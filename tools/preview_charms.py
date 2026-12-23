@@ -27,7 +27,7 @@ def give_charms(folder: Path, seed: int = 1) -> list[str]:
     said: list[str] = []
     files = VaultFiles(folder, said.append)
     for mode in Mode:
-        vault = files.vault(seed, mode, None)
+        vault = files.vault(seed, mode)
         kinds = vault.hoard.layout.charms
         vault.hoard.earned += len(kinds)
         for kind in kinds:

@@ -226,8 +226,8 @@ class VariantTests(unittest.TestCase):
         for mode in ("", ".zen", ".standard"):
             run = make_lock(3, HOURGLASS.key + mode)
             assert isinstance(run, Run)
-            self.assertEqual((run.lives, run.closed), (LIVES, None))
-        group = SPEC.groups[-1]
+            self.assertEqual(run.lives, LIVES)
+        group = SPEC.groups[1]
         self.assertEqual(
             (group.name, group.variants, group.modes),
             ("The Hourglass", ("hourglass-tutorial", HOURGLASS.key), False),

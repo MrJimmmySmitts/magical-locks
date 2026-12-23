@@ -5,8 +5,7 @@ teaches more; a lock opened in Zen, where traps cost nothing, earns half
 (:func:`xp_earned`); a lock that stays shut earns nothing. Levels come from experience
 alone: level ``n`` takes :func:`xp_for` it, each level a little further than
 the last, up to :data:`TOP`. The level is the arcanist's own measure of how far
-they've come; the locks opened, not the level, open bigger sizes
-(:mod:`magicallocks.levels`).
+they've come: it opens nothing.
 """
 
 from __future__ import annotations
