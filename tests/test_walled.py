@@ -10,11 +10,12 @@ from arcadekit.core import STEPS_A_SECOND as SECOND
 from magicallocks import coach
 from magicallocks import coachmodes as words
 from magicallocks import upgrades as up
-from magicallocks.drawing.guided import CARD_LINES, card_lines, card_scale, draw
+from magicallocks.drawing.guided import draw
 from magicallocks.drawing.lock import lives_text
 from magicallocks.finds import Kind
 from magicallocks.guided import GuidedLock
 from magicallocks.handling import choose, offer, tools, use_tool
+from magicallocks.lessoncard import CARD, LINES, SHOW_ME, lines_of, scale_for
 from magicallocks.lessons import HOURGLASS_LESSON, VAULT_LESSON
 from magicallocks.levels import make_lock
 from magicallocks.lock import Cell
@@ -33,7 +34,8 @@ def hold(game: WalledLesson, cell: Cell) -> None:
 
 
 def show(game: WalledLesson) -> None:
-    game.point(game.button.x + 0.2, game.size.rows + game.button.y + 0.2)
+    button = CARD.box_of(SHOW_ME.key, game.card)
+    game.point(button.x + 0.2, button.y + 0.2)
 
 
 def begin(game: WalledLesson, part: Part) -> None:
@@ -91,9 +93,9 @@ class WalledTests(unittest.TestCase):
                         cell = min(game.advice.light)
                         seals = "to seal it" in game.advice.words
                         game.point(cell[0] + 0.5, cell[1] + 0.5, alt=seals)
-                        lines = card_lines(game.said, 10)
-                        lines += card_lines(game.advice.words, 10) if game.advice else []
-                        self.assertLessEqual(len(lines), int(CARD_LINES / card_scale(10)))
+                        lines = lines_of(game.said, 10)
+                        lines += lines_of(game.advice.words, 10) if game.advice else []
+                        self.assertLessEqual(len(lines), int(LINES / scale_for(10)))
                     self.assertTrue(game.won)
                     self.assertEqual(game.lives, game.most_lives, "no move shown is a trap")
 

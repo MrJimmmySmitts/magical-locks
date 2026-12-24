@@ -7,12 +7,14 @@ import unittest
 from typing import Any
 
 from arcadekit.core import Phase, replay
+from sketchkit.sketch import XY
 
 from magicallocks import coach
 from magicallocks.controls import Controls
-from magicallocks.drawing.guided import CARD_LINES, card_lines, dimmed, draw
+from magicallocks.drawing.guided import dimmed, draw
 from magicallocks.drawing.lock import GAP, charged
-from magicallocks.guided import CARD, SHOW, GuidedLock, Skill
+from magicallocks.guided import GuidedLock, Skill
+from magicallocks.lessoncard import CARD, LINES, SHOW_ME, TALL, lines_of
 from magicallocks.lessons import TUTORIAL, lesson_of
 from magicallocks.levels import make_lock
 from magicallocks.lock import Cell, Lock
@@ -24,7 +26,8 @@ FIRST = (3, 3)
 
 def show(game: GuidedLock) -> None:
     """Press Show me a move."""
-    game.point(SHOW.x + 0.2, game.size.rows + SHOW.y + 0.2)
+    button = CARD.box_of(SHOW_ME.key, game.card)
+    game.point(button.x + 0.2, button.y + 0.2)
 
 
 def hold(game: GuidedLock, cell: Cell) -> None:
@@ -125,10 +128,10 @@ class PlayedThroughTests(unittest.TestCase):
                     game.point(
                         chance.uniform(0, 8), chance.uniform(0, 8), alt=chance.random() < 0.5
                     )
-                lines = card_lines(game.said, 8)
+                lines = lines_of(game.said, 8)
                 if game.advice is not None:
-                    lines += card_lines(game.advice.words, 8)
-                self.assertLessEqual(len(lines), CARD_LINES, lines)
+                    lines += lines_of(game.advice.words, 8)
+                self.assertLessEqual(len(lines), LINES, lines)
             for _ in range(100):
                 if not game.over:
                     show(game)
@@ -147,7 +150,7 @@ class PlayedThroughTests(unittest.TestCase):
 class FirstMovesTests(unittest.TestCase):
     def test_it_waits_for_any_first_stone_and_its_button_works_before_then(self) -> None:
         game = GuidedLock(1, TUTORIAL)
-        self.assertEqual((game.width, game.height), (8.0, 8.0 + CARD))
+        self.assertEqual((game.width, game.height), (8.0, 8.0 + TALL))
         self.assertEqual(game.said, coach.WELCOME)
         show(game)
         game.point(4.0, 14.9)  # (the card, off its button)
@@ -289,7 +292,7 @@ class DrawingTests(unittest.TestCase):
         fills = {m[1][:2]: m[2].get("fill") for m in sketch.marks if m[0] == "box"}
         self.assertEqual(fills[lit[0] + GAP, lit[1] + GAP], charged(DARK)[0], "lit")
         self.assertEqual(fills[dark[0] + GAP, dark[1] + GAP], charged(dimmed(DARK))[0])
-        self.assertIn(SHOW.label, sketch.words())
+        self.assertIn(SHOW_ME.label, sketch.words())
 
     def test_a_number_has_a_box_round_the_stones_it_touches(self) -> None:
         game = position({(1, 0), (0, 1), (1, 1)}, {(0, 0)})
@@ -334,7 +337,21 @@ class DrawingTests(unittest.TestCase):
         for lock in (game, Lock(1)):
             sketch = RecorderSketch()
             draw(sketch, lock)  # type: ignore[arg-type]
-            self.assertNotIn(SHOW.label, sketch.words())
+            self.assertNotIn(SHOW_ME.label, sketch.words())
+
+    def test_only_the_button_on_the_card_answers_and_only_till_its_over(self) -> None:
+        game = begun()
+        button = CARD.box_of(SHOW_ME.key, game.card)
+        self.assertEqual(button.centre.x, game.width / 2)
+        words = XY(button.centre.x, button.y - 1)
+        self.assertIsNone(CARD.find(words, game.card, game), "the words let a press through")
+        found = CARD.find(button.centre, game.card, game)
+        assert found is not None
+        self.assertIs(found[0], SHOW_ME)
+        for cell in set(game.cells()) - game.traps:
+            hold(game, cell)
+        self.assertTrue(game.won)
+        self.assertIsNone(CARD.find(button.centre, game.card, game))
 
 
 if __name__ == "__main__":

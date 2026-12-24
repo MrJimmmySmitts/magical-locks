@@ -24,3 +24,4 @@ _.mousePressEvent  # unused method (src\magicallocks\desktop\jewelbox.py): Qt ca
 _.paintEvent  # unused method (src\magicallocks\desktop\jewelbox.py): Qt calls it
 _.disabled  # unused attribute (src\magicallocks\phone\jewelbox.py): Flet greys the button
 _.eventFilter  # unused method (src\magicallocks\desktop\tips.py): Qt calls it
+_.takes  # unused method (src\magicallocks\lessoncard.py, src\magicallocks\drawing\jewels.py): hudkit's Page calls it

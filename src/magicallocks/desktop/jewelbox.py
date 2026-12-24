@@ -36,8 +36,8 @@ FRAME_MS = 16  # between frames, while shards pour
 class BoxView(QWidget):
     """The box, drawn (the drawing is shared: :mod:`magicallocks.drawing.jewels`)."""
 
-    picked = Signal(str)
-    """An unlock's place was clicked: its key."""
+    pressed = Signal()
+    """Something in it was clicked, and answered."""
 
     def __init__(self, box: JewelBox, colours: Palette) -> None:
         """Draw ``box`` in the game's own theme for ``colours``."""
@@ -69,11 +69,10 @@ class BoxView(QWidget):
         self.update()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Pick the unlock clicked."""
+        """Hand the click to the piece it's on."""
         at = self.fit().to_game(event.position().x(), event.position().y())
-        key = jewels.unlock_at(at.x, at.y)
-        if key is not None:
-            self.picked.emit(key)
+        if jewels.BOX.press(at, jewels.WHOLE, self.box):
+            self.pressed.emit()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Draw the box."""
@@ -81,9 +80,8 @@ class BoxView(QWidget):
         painter = QPainter(self)
         try:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            jewels.draw(
-                QtSketch(painter, self.fit(), self.colours), self.box.pouring, self.box.picked.key
-            )
+            sketch = QtSketch(painter, self.fit(), self.colours)
+            jewels.BOX.draw(sketch, jewels.WHOLE, self.box)
         finally:
             painter.end()
 
@@ -104,7 +102,7 @@ class JewelDialog(QDialog):
         self.setWindowTitle(BOX_TITLE)
         self.box = JewelBox(keeper, moves=moves)
         self.view = BoxView(self.box, colours)
-        self.view.picked.connect(self.pick)
+        self.view.pressed.connect(self.show_box)
         self.shards, self.title, self.words = QLabel(), QLabel(), QLabel()
         for label in (self.shards, self.title, self.words):
             label.setTextFormat(Qt.TextFormat.PlainText)
@@ -144,11 +142,6 @@ class JewelDialog(QDialog):
         self.one.setEnabled(box.fits > 0)
         self.fill.setEnabled(box.fits > 0)
         self.view.show_box()
-
-    def pick(self, key: str) -> None:
-        """Pick the unlock ``key``."""
-        self.box.pick(key)
-        self.show_box()
 
     def pour(self, shards: int) -> None:
         """Pour ``shards`` into the picked unlock's next crystal."""

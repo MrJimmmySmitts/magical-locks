@@ -19,6 +19,7 @@ from recording import Look
 from test_drawing import Recorder
 
 from magicallocks.guided import GuidedLock
+from magicallocks.lessoncard import CARD, SHOW_ME
 from magicallocks.hourglass import Run
 from magicallocks.lock import Cell, Lock
 from magicallocks.palette import DARK, LIGHT
@@ -175,8 +176,8 @@ class Player:
                 game.point(*at, alt=chance.random() < 0.5)
                 return
             if kind == 1 and isinstance(game, GuidedLock):
-                button = game.button
-                game.point(button.x + 0.5, game.size.rows + button.y + 0.5, alt=False)
+                button = CARD.box_of(SHOW_ME.key, game.card)
+                game.point(button.x + 0.5, button.y + 0.5, alt=False)
                 return
             self.at = chance.choice(cells)
             game.point(self.at[0] + 0.5, self.at[1] + 0.5, alt=kind == 2)

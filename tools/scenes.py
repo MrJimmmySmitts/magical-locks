@@ -161,16 +161,13 @@ def jewellery(seed: int) -> Iterator[str | Look]:
     for _opened in range(4):
         box = JewelBox(GlassKeeper(SavedGlass(save, lambda: None)), moves=chance.random() < 0.8)
         for _press in range(60):
-            key = jewels.unlock_at(
-                chance.uniform(-3, jewels.WIDTH + 3), chance.uniform(-3, jewels.HEIGHT + 3)
-            )
-            if key is not None:
-                box.pick(key)
+            at = XY(chance.uniform(-3, jewels.WIDTH + 3), chance.uniform(-3, jewels.HEIGHT + 3))
+            key = box.picked.key if jewels.BOX.press(at, jewels.WHOLE, box) else None
             if chance.random() < 0.5:
                 box.pour(chance.choice((1, 1, box.fits)))
             box.pouring.tick(chance.uniform(0, 0.4))
             sketch = Recorder(DARK)
-            jewels.draw(sketch, box.pouring, box.picked.key)
+            jewels.BOX.draw(sketch, jewels.WHOLE, box)
             yield repr((key, box.picked.key, box.fits, sorted(box.glass.filled.items())))
             yield Look(repr((drawn(sketch), picked_title(box), crystal_text(box), fill_text(box))))
         yield repr((box.close(), save.to_dict()))

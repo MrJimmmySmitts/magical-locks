@@ -1,10 +1,11 @@
 """A lesson: a small lock played freely, that says what each move does and why (no toolkit).
 
-A :class:`GuidedLock` is a :class:`~magicallocks.lock.Lock` with a card below its stones. The
+A :class:`GuidedLock` is a :class:`~magicallocks.lock.Lock` with a card below its stones
+(:mod:`magicallocks.lessoncard`). The
 player may touch anything from the start. The card says what each touch did and why
 (:mod:`magicallocks.coach`), and until they've sealed a proven trap and cleared round a number
-it also lights a move to try. After that a move is shown only when they press
-:data:`SHOW`.
+it also lights a move to try. After that a move is shown only when they press the
+card's button.
 
 A trap that goes off is sealed for them and play goes on, so a lesson never ends in a loss.
 Its traps are dealt on the first touch, as any lock's, but only where one or two numbers at a
@@ -18,37 +19,20 @@ from collections.abc import Hashable
 from dataclasses import dataclass, field, replace
 from enum import Enum
 
+from hudkit.place import Box
+from sketchkit.sketch import XY
+
 from magicallocks import coach
 from magicallocks.coach import Advice
 from magicallocks.controls import Controls
+from magicallocks.lessoncard import CARD, TALL
 from magicallocks.lock import Cell, Lock
 from magicallocks.modes import Mode
 from magicallocks.reasoning import Proof, opens, proofs
 from magicallocks.setting import set_traps
 
-CARD = 7.0
-"""The card's room under the stones, in stones."""
 DEALS = 200
 """Deals to try for one that teaches each move in turn (a few do)."""
-
-
-@dataclass(frozen=True)
-class Button:
-    """A button on the card: where it is, from the card's top left, in stones."""
-
-    label: str
-    x: float
-    y: float
-    width: float
-    height: float = 0.95
-
-    def holds(self, x: float, y: float) -> bool:
-        """Return whether (``x``, ``y``), from the card's top left, is on it."""
-        return self.x <= x <= self.x + self.width and self.y <= y <= self.y + self.height
-
-
-SHOW = Button("Show me a move", 1.7, 5.5, 4.6)
-"""Lights the next move the numbers prove."""
 
 
 @dataclass(frozen=True)
@@ -89,7 +73,7 @@ class GuidedLock(Lock):
         super().__init__(seed, lesson, mode=Mode.ZEN)
         self.lesson = lesson
         self.controls = Controls.CLICK  # how the player opens and seals, for the card to say
-        self.height = float(lesson.rows) + CARD
+        self.height = float(lesson.rows) + TALL
         self.learnt: set[Skill] = set()
         self.locked: set[Cell] = set()  # traps shown (gone off, or found): sealed for good
         self._told = False  # that they know every move
@@ -117,9 +101,9 @@ class GuidedLock(Lock):
         return self._card.numbers if self.advice is None else self.advice.numbers
 
     @property
-    def button(self) -> Button:
-        """Return :data:`SHOW`, in the middle of this lesson's card."""
-        return replace(SHOW, x=(self.size.columns - SHOW.width) / 2)
+    def card(self) -> Box:
+        """Return where the card is (:data:`~magicallocks.lessoncard.CARD`): under the stones."""
+        return Box(0.0, float(self.size.rows), self.width, TALL)
 
     def shown(self) -> set[Cell]:
         """Return the traps the lock has shown the player: they're sealed for good."""
@@ -131,14 +115,14 @@ class GuidedLock(Lock):
         return super().look(), card
 
     def pointed(self, x: float, y: float, *, alt: bool) -> None:
-        """Take a touch: the card's button, or a stone, then say what it did."""
-        down = y - self.size.rows
-        if self.button.holds(x, down):
-            self._show()
-        elif 0 <= x < self.size.columns and 0 <= y < self.size.rows:
+        """Take a touch: a stone, then say what it did, or whatever's there on the card."""
+        if 0 <= x < self.size.columns and 0 <= y < self.size.rows:
             self._touch((int(x), int(y)), alt=alt)
+        else:
+            CARD.press(XY(x, y), self.card, self)
 
-    def _show(self) -> None:
+    def show_move(self) -> None:
+        """Light the next move the numbers prove."""
         if self.armed:
             self._card = Card("", self._advise(self._middle()))
 
