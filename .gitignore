@@ -17,5 +17,10 @@ mobile/src/sketchkit/
 mobile/src/arcadeshell/
 mobile/src/savekit/
 mobile/src/recordkit/
+mobile/src/menukit/
+mobile/src/settingskit/
+mobile/src/hudkit/
 # A save made while trying the game (task preview).
 .preview/
+# How every scene plays and looks, on this computer (task record).
+.record/

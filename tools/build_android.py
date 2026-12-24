@@ -25,6 +25,7 @@ PACKAGES = (
     "sketchkit",
     "settingskit",
     "menukit",
+    "hudkit",
     "arcadeshell",
     "savekit",
     "recordkit",

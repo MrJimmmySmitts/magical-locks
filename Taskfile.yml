@@ -44,6 +44,7 @@ tasks:
       - >-
         {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
         -e {{.KITS}}/settingskit -e {{.KITS}}/menukit[qt,flet] -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit -e {{.KITS}}/recordkit
+        -e {{.KITS}}/hudkit
 
   fix:
     desc: Fix what ruff can, and format
@@ -105,6 +106,16 @@ tasks:
       - task: deps
       - task: bandit
       - task: cov
+
+  record:
+    desc: Record how every scene plays and looks, before changing code that should change neither
+    cmds:
+      - "{{.PYTHON}} tools/recording.py"
+
+  record:check:
+    desc: Play the scenes again, and say which differ from the recording, and from when
+    cmds:
+      - "{{.PYTHON}} tools/recording.py check"
 
   preview:
     desc: Play Magical Locks on the desktop with a throwaway save (in .preview/)
