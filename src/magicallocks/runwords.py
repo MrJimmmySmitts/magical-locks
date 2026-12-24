@@ -10,8 +10,7 @@ from magicallocks.hourglass import Run
 from magicallocks.runcharms import (
     BONUS_SECONDS,
     BONUS_XP,
-    CHARMS,
-    WATCH_SECONDS,
+    RUN_CHARMS,
     Bonus,
     Charm,
     Gift,
@@ -20,8 +19,6 @@ from magicallocks.runcharms import (
     RunNews,
 )
 
-NAMES = {Charm.SCRY: "Scry", Charm.FORK: "Tuning fork", Charm.WATCH: "Stopwatch"}
-"""Each charm's name on its button."""
 GIVEN: dict[Gift, str] = {
     Charm.SCRY: "a scrying stone",
     Charm.FORK: "a tuning fork",
@@ -31,12 +28,6 @@ GIVEN: dict[Gift, str] = {
     Bonus.XP: f"+{BONUS_XP} XP",
 }
 """What's said as each is given."""
-TIPS = {
-    Charm.SCRY: "Finds a trap in an open sector",
-    Charm.FORK: "Finds a trap along an open edge",
-    Charm.WATCH: f"Stops the sand for {WATCH_SECONDS} seconds",
-}
-"""What each charm does."""
 
 
 def run_news_text(news: RunNews) -> str:
@@ -73,9 +64,9 @@ def run_tools(game: RunCharms) -> tuple[Tool, ...]:
     """Return the charms ``game`` carries, a button each: how many, and which can be used."""
     held, playing = game.pouch.held, game.phase is Phase.PLAYING
     return tuple(
-        Tool(charm.value, NAMES[charm], held[charm], ready=playing and held[charm] > 0,
-             held=charm is Charm.WATCH and game.still > 0, tip=TIPS[charm])
-        for charm in CHARMS
+        Tool(charm.value, does.button, held[charm], ready=playing and held[charm] > 0,
+             held=charm is Charm.WATCH and game.still > 0, tip=does.tip)
+        for charm, does in RUN_CHARMS.items()
     )  # fmt: skip
 
 

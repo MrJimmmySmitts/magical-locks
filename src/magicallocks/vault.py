@@ -242,7 +242,7 @@ class Vault(CharmsInHand):
         self.touched = cell
         self.lives = self.zones[zone].lives
         if self.hoard.scrying and not self.over:
-            self._scry(cell)
+            self._scry()
             return
         self.start()  # (any touch: a vault brought back has its zones dealt already)
         before = self.look()

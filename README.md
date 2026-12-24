@@ -127,12 +127,13 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `compendium` | What the game's words mean, a page for each mode (`tests/test_compendium.py` checks every charm, rune, upgrade and unlock is there) |
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (keys to sealed zones, relics) and where; the charms its sectors pay, and what's found and carried; the relics and lore pages |
 | `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
-| `hourglass`, `upgrades`, `runcharms`, `runwords` | A run of The Hourglass: its sectors, sand, lives and experience; the upgrades each level offers; the charms it carries; what it says |
+| `hourglass`, `upgrades`, `runcharms`, `runwords` | A run of The Hourglass: its sectors, sand, lives and experience; the upgrades each level offers; the charms it carries, each a class of its own; what it says |
 | `unlocks`, `glasskeep` | The shards runs earn and the crystals they fill; keeping them, here or in an app |
 | `jewelbox`, `pouring`, `glasswords` | The jewellery box while it's open, how shards are seen pouring into it, and what it says |
 | `handling` | What the charm buttons and the pick of three do, in a vault or a run |
 | `practice` | What's played without being noted: the lessons, and for now the runs |
-| `vaultnews`, `vaultcharms` | What a vault says just after something happens; using the charms carried (part of the vault) |
+| `charms`, `zonecharms` | What a charm is (an `Action`, AlloEngine's role for something done), and the scrying stone; the vault's charms, each a class of its own, used alike by the vault and its tutorial |
+| `vaultnews`, `vaultcharms` | What a vault says just after something happens; using the charms carried (part of the vault), and its zone as a charm sees it |
 | `vaultwords` | What a vault says over its stones, its charms' buttons under the lock, and the collection |
 | `vaultform`, `vaultkeep` | A vault as it's kept between sessions (compact, checked as it's read back), and the files each mode's is kept in |
 | `dowsing` | The traps the numbers in sight prove, one number or two at a time: what a dowsing rod seals |

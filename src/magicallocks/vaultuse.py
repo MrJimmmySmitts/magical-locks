@@ -16,7 +16,8 @@ from magicallocks.finds import Kind
 from magicallocks.lock import Size
 from magicallocks.modes import size_key
 from magicallocks.vault import Vault
-from magicallocks.vaultwords import NOT_USED, SCRYING, charm_tools
+from magicallocks.vaultwords import SCRYING, charm_tools
+from magicallocks.zonecharms import VAULT_CHARMS
 
 if TYPE_CHECKING:
     from arcadekit.core import ArcadeGame
@@ -46,10 +47,9 @@ def use_charm(game: ArcadeGame | None, kind: Kind) -> str:
     """
     if not isinstance(game, Vault) or not in_play(game):
         return ""
-    if kind is Kind.SCRY:
-        return SCRYING if game.hold_scrying() else NOT_USED[kind]
-    use = {Kind.WARD: game.raise_ward, Kind.HEART: game.mend, Kind.DOWSE: game.dowse}[kind]
-    return "" if use() else NOT_USED[kind]
+    if not game.use(kind):
+        return VAULT_CHARMS[kind].kept
+    return SCRYING if kind is Kind.SCRY else ""
 
 
 def tools(game: ArcadeGame) -> tuple[Tool, ...]:

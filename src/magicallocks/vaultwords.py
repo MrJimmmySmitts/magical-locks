@@ -12,6 +12,7 @@ from magicallocks.relics import BY_KEY, RELICS
 from magicallocks.vault import Vault
 from magicallocks.vaultlesson import PracticeVault
 from magicallocks.vaultnews import Event, ZoneNews
+from magicallocks.zonecharms import VAULT_CHARMS
 
 EVENTS = {
     Event.SOAKED: "The ward soaked up a trap",
@@ -23,22 +24,6 @@ EVENTS = {
     Event.DOWSED: "The dowsing rod found a trap · it's sealed for good",
 }
 """What's said when a charm does something."""
-CHARM_NAMES = {
-    Kind.WARD: "Ward",
-    Kind.SCRY: "Scrying stone",
-    Kind.HEART: "Heart",
-    Kind.DOWSE: "Dowsing rod",
-}
-"""Each charm's name."""
-SHORT_NAMES = {Kind.WARD: "Ward", Kind.SCRY: "Scry", Kind.HEART: "Heart", Kind.DOWSE: "Dowse"}
-"""Each charm's name on its button: four share a phone's width."""
-TIPS = {
-    Kind.WARD: "raise it in the zone you're in; it soaks up the next trap there.",
-    Kind.SCRY: "hold it up, then touch a stone; a trap in its sector is found.",
-    Kind.HEART: "a life more for the zone you're in.",
-    Kind.DOWSE: "finds a trap the numbers already prove, near where you are.",
-}
-"""What each charm does."""
 
 
 def found_text(news: ZoneNews) -> str:
@@ -47,7 +32,7 @@ def found_text(news: ZoneNews) -> str:
     With a key or a relic its charms are only counted, so it all fits in the banner.
     """
     if news.found is None:
-        return " ".join(f"+{SHORT_NAMES[kind]}" for kind in news.charms)
+        return " ".join(f"+{VAULT_CHARMS[kind].button}" for kind in news.charms)
     count = len(news.charms)
     charms = "" if not count else ", +1 charm" if count == 1 else f", +{count} charms"
     return f"found {news.found.name}{charms}"
@@ -85,11 +70,11 @@ def charm_tools(vault: Vault) -> tuple[Tool, ...]:
     return tuple(
         Tool(
             kind.value,
-            SHORT_NAMES[kind],
+            VAULT_CHARMS[kind].button,
             hoard.charms[kind],
             ready=hoard.ready(kind),
             held=kind is Kind.SCRY and hoard.scrying,
-            tip=TIPS[kind],
+            tip=VAULT_CHARMS[kind].tip,
         )
         for kind in CHARM_KINDS
         if kind in hoard.turns or hoard.charms[kind]
@@ -101,7 +86,13 @@ def practice_tools(game: PracticeVault) -> tuple[Tool, ...]:
     if game.over:
         return ()
     return tuple(
-        Tool(kind.value, SHORT_NAMES[kind], count, ready=count > 0, tip=TIPS[kind])
+        Tool(
+            kind.value,
+            VAULT_CHARMS[kind].button,
+            count,
+            ready=count > 0,
+            tip=VAULT_CHARMS[kind].tip,
+        )
         for kind, count in game.charms.items()
     )
 
@@ -109,7 +100,7 @@ def practice_tools(game: PracticeVault) -> tuple[Tool, ...]:
 def charms_text(vault: Vault) -> str:
     """Return what the charms do, and how the vault stands, for the charms' pop-up."""
     hoard = vault.hoard
-    lines = [f"{CHARM_NAMES[kind]}: {TIPS[kind]}" for kind in CHARM_KINDS]
+    lines = [f"{charm.name}: {charm.tip}" for charm in VAULT_CHARMS.values()]
     lines.append("Every sector cleared gives a charm; a Guardian's or a rune's gives three.")
     lines.append(f"Keys found: {len(hoard.keys)} of {len(hoard.layout.sealed)}.")
     if vault.here in hoard.warded:
@@ -132,12 +123,5 @@ CHARMS = "Charms"
 """The button that tells what the charms do, and shows the relics."""
 RELICS_BUTTON = "Relics"
 """The button that shows the collection."""
-NOT_USED = {
-    Kind.WARD: "No ward to raise, or one is raised in this zone already.",
-    Kind.SCRY: "The scrying stone is put down.",
-    Kind.HEART: "No heart to give, or this zone has no lives to mend.",
-    Kind.DOWSE: "The numbers in sight prove no trap yet: the dowsing rod is kept.",
-}
-"""What's said when a charm isn't used (or a scrying stone is put down)."""
 SCRYING = "Touch a stone: a trap in its sector will be found."
 """What's said as a scrying stone is held up."""
