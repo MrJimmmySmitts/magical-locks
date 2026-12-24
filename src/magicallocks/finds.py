@@ -25,7 +25,7 @@ zone's two finds: the relics and lore pages first, then charms. It has two
 Cross, Veiled, Far-sight and Timed, in turn across the vault (a rune resting,
 :data:`~magicallocks.runes.RESTING`, leaves its sector plain). The middle zone
 has no guardian, so the start stays gentle, but it has three runes
-(:data:`START_RULES`): one each of Cross, Veiled and Far-sight, never Timed, so
+(:data:`START_RUNES`): one each of Cross, Veiled and Far-sight, never Timed, so
 each way of counting is met before the first zone is cleared and no clock costs
 a life there. A vault begun before that (:attr:`Layout.version` 1) has none in
 the middle, as it was dealt: its layout is the seed's, never kept, so it's laid
@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from magicallocks.relics import BY_KEY, RELICS
-from magicallocks.runes import RESTING, RULES, Rule
+from magicallocks.runes import RESTING, RUNES, Rune
 from magicallocks.vaultmap import SIDE, START, ZONES, Sector, Zone, beside, every_zone
 
 SEALED = 6
@@ -50,7 +50,7 @@ FINDS_A_ZONE = 2
 """The sectors with something in them, in each zone (one of them its guardian)."""
 ALTERED_A_ZONE = 2
 """The sectors with a rune on them, in each zone but the middle one."""
-START_RULES = (Rule.CROSS, Rule.VEILED, Rule.FAR)
+START_RUNES = (Rune.CROSS, Rune.VEILED, Rune.FAR)
 """The runes in the middle zone (a layout of version 2 on): no clock at the start."""
 LAYOUT = 2
 """The layout new vaults are dealt (1: no runes in the middle zone)."""
@@ -106,7 +106,7 @@ class Layout:
     finds: Mapping[Sector, Find]
     sealed: frozenset[Zone]
     guardians: frozenset[Sector] = frozenset()
-    rules: Mapping[Sector, Rule] = field(default_factory=dict)
+    runes: Mapping[Sector, Rune] = field(default_factory=dict)
     version: int = LAYOUT  # (1: no runes in the middle zone, nor dowsing rods)
 
     @property
@@ -116,7 +116,7 @@ class Layout:
 
     def special(self, sector: Sector) -> bool:
         """Return whether ``sector`` is a guardian or has a rune (it pays more charms)."""
-        return sector in self.guardians or sector in self.rules
+        return sector in self.guardians or sector in self.runes
 
 
 def lay_out(seed: int, version: int = LAYOUT) -> Layout:
@@ -141,12 +141,12 @@ def lay_out(seed: int, version: int = LAYOUT) -> Layout:
         plain += [_sector(zone, at) for at in ats[1 + ALTERED_A_ZONE :]]
     chance.shuffle(guardians)
     chance.shuffle(plain)
-    turns = [RULES[turn % len(RULES)] for turn in range(len(altered))]  # (as many of each)
+    turns = [RUNES[turn % len(RUNES)] for turn in range(len(altered))]  # (as many of each)
     chance.shuffle(turns)
-    rules = dict(zip(altered, turns, strict=True))
+    runes = dict(zip(altered, turns, strict=True))
     if version >= 2:  # (by randomness of their own: the rest is laid out as before)
-        rules |= _start_rules(seed, set(plain))
-    rules = {sector: rule for sector, rule in rules.items() if rule not in RESTING}
+        runes |= _start_runes(seed, set(plain))
+    runes = {sector: rune for sector, rune in runes.items() if rune not in RESTING}
     finds: dict[Sector, Find] = {}
     reachable = [s for s in plain if _zone(s) not in sealed and _zone(s) != START]
     for zone, sector in zip(sorted(sealed), reachable, strict=False):
@@ -157,14 +157,14 @@ def lay_out(seed: int, version: int = LAYOUT) -> Layout:
     charms = CHARMS_OF[version]
     for turn, sector in enumerate(rest):
         finds[sector] = Find(charms[turn % len(charms)])
-    return Layout(finds, sealed, frozenset(guardians), rules, version)
+    return Layout(finds, sealed, frozenset(guardians), runes, version)
 
 
-def _start_rules(seed: int, finds: set[Sector]) -> dict[Sector, Rule]:
-    """Return the middle zone's runes: :data:`START_RULES`, in sectors without a find."""
+def _start_runes(seed: int, finds: set[Sector]) -> dict[Sector, Rune]:
+    """Return the middle zone's runes: :data:`START_RUNES`, in sectors without a find."""
     chance = random.Random(seed * SALT + 2)  # noqa: S311 - a game's, not a secret  # nosec B311
     free = [s for s in (_sector(START, at) for at in range(SIDE * SIDE)) if s not in finds]
-    return dict(zip(chance.sample(free, len(START_RULES)), START_RULES, strict=True))
+    return dict(zip(chance.sample(free, len(START_RUNES)), START_RUNES, strict=True))
 
 
 def _zone(sector: Sector) -> Zone:

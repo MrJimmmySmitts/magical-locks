@@ -70,7 +70,7 @@ class StoneTests(unittest.TestCase):
         locked = min(layout.sealed)
         self.assertEqual(tip(vault, (locked[0] * ZONE, locked[1] * ZONE)), tips.LOCKED)
         self.assertEqual(tip(vault, (0, 0)) in {tips.COVERED, tips.LOCKED}, True)
-        rules = {s: r for s, r in layout.rules.items() if vault.zone_of(_first(s)) == START}
+        rules = {s: r for s, r in layout.runes.items() if vault.zone_of(_first(s)) == START}
         told = {tip(vault, _first(sector)) for sector in rules}
         self.assertTrue(told - {""})
         self.assertLessEqual(told - {""}, set(TELLS.values()))

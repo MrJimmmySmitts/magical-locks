@@ -509,7 +509,7 @@ The countdown decides everything: how far out dare you go before the sand runs o
 (`magicallocks.hourglass`), its upgrades (`magicallocks.upgrades`) and its charms
 (`magicallocks.runcharms`) and its unlocks
 (`magicallocks.unlocks`) are built (0.14); the records below aren't yet. Every
-number is a first guess, to be tuned by playing: they're constants at the top of the module.
+number is a first guess, to be tuned by playing: they're constants beside what they're for.
 
 **The lock.** Walled sectors of 10 by 10, 21 each way (16 takes minutes: too slow a beat for a
 countdown), each dealt on its first touch as a vault's zone is, with a quiet first touch and
@@ -550,6 +550,10 @@ the four paths, by rarity, so a pick is a choice of what sort of run to have.
 | Lives | Spare life: one more. Mending: a lost life back every 8 sectors. Charmed life: half the time, a trap costs no life |
 | Hints | Keen eye: a trap found in each new sector. Second opening: each new sector opens a second patch |
 | Bargains | Restless heart: two lives, but the sand falls 10% faster. Deep glass: 40 seconds now, but 3 more traps in each new sector. Hungry mind: half as much experience again, but the sand falls 10% faster |
+
+Each upgrade, and each unlock below, is a `Rule` (`magicallocks.runrules`): the run tells all that
+are in force what's happening (a sector dealt, one cleared, a trap gone off, the sand run out) and
+never asks which they are. A new one is a class of its own and a line in its list.
 
 **Gifts.** Each sector cleared gives the next of these, in turn (`magicallocks.runcharms`): a
 scrying stone, a tuning fork, 10 seconds more, a stopwatch, a scrying stone, a tuning fork, a

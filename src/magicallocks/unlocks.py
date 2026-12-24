@@ -4,8 +4,8 @@ Each sector cleared in a run is a shard, kept whatever becomes of the run. Shard
 poured, as few at a time as you like, into the empty crystals of a jewellery box. An
 unlock (:data:`UNLOCKS`) has a crystal for each time it can be had, filled one after the
 other; a full one makes every later run start a little better. It's a short, capped list,
-so a run is still won by playing it. The list and its counts are arcadekit's
-(:mod:`arcadekit.upgrades`); how many shards each crystal holds is here (:data:`COSTS`).
+so a run is still won by playing it. Each is a :class:`~magicallocks.runrules.RunRule`, a class
+of its own; how many shards each crystal holds is here too (:data:`COSTS`).
 
 :class:`Glass` is what one arcanist has. All that's kept is the shards earned and those
 poured into each unlock's crystals, so a crystal may be made smaller later (what's over
@@ -17,9 +17,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from itertools import accumulate
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
-from arcadekit.upgrades import Upgrade
+from magicallocks.runcharms import CHARMS
+from magicallocks.runrules import RunRule
+
+if TYPE_CHECKING:
+    from magicallocks.hourglass import Run
 
 LONGER_SECONDS = 10
 LONGER, HEART, SIGHT, POCKET, CARD = "longer", "heart", "sight", "pocket", "card"
@@ -35,16 +39,57 @@ HOLDS = {key: sum(costs) for key, costs in COSTS.items()}
 """How many shards all of each unlock's crystals hold."""
 
 
-def _unlock(key: str, name: str, text: str) -> Upgrade:
-    return Upgrade(key, name, text, most=len(COSTS[key]))
+class LongerGlass(RunRule):
+    """More sand to start with."""
+
+    def begun(self, run: Run) -> None:
+        """Pour it."""
+        run.turn_back(LONGER_SECONDS)
 
 
-UNLOCKS: tuple[Upgrade, ...] = (
-    _unlock(LONGER, "Longer glass", f"{LONGER_SECONDS} seconds more to start with"),
-    _unlock(SIGHT, "First sight", "A trap found for you in the first sector"),
-    _unlock(POCKET, "Deep pocket", "A charm to start with"),
-    _unlock(HEART, "Stout heart", "One life more to start with"),
-    _unlock(CARD, "Fourth card", "Four upgrades to pick from at each level"),
+class FirstSight(RunRule):
+    """A trap found in the first sector."""
+
+    def finds(self, *, first: bool) -> int:
+        """Return how many: one there, and none after."""
+        return int(first)
+
+
+class DeepPocket(RunRule):
+    """A charm to start with: the first of those not carried yet."""
+
+    def begun(self, run: Run) -> None:
+        """Put it in the pouch."""
+        held = run.pouch.held
+        held[next(charm for charm in CHARMS if not held[charm])] += 1
+
+
+class StoutHeart(RunRule):
+    """A life more to start with."""
+
+    def begun(self, run: Run) -> None:
+        """Give it."""
+        run.more_lives(1)
+
+
+class FourthCard(RunRule):
+    """An upgrade more to pick from at each level."""
+
+    def begun(self, run: Run) -> None:
+        """Offer it."""
+        run.cards += 1
+
+
+def _unlock(kind: type[RunRule], key: str, name: str, text: str) -> RunRule:
+    return kind(key, name, text, most=len(COSTS[key]))
+
+
+UNLOCKS: tuple[RunRule, ...] = (
+    _unlock(LongerGlass, LONGER, "Longer glass", f"{LONGER_SECONDS} seconds more to start with"),
+    _unlock(FirstSight, SIGHT, "First sight", "A trap found for you in the first sector"),
+    _unlock(DeepPocket, POCKET, "Deep pocket", "A charm to start with"),
+    _unlock(StoutHeart, HEART, "Stout heart", "One life more to start with"),
+    _unlock(FourthCard, CARD, "Fourth card", "Four upgrades to pick from at each level"),
 )
 """The unlocks, in the order they're shown."""
 
@@ -90,6 +135,11 @@ class Glass:
     def times(self, key: str) -> int:
         """Return how many of the unlock ``key``'s crystals are full."""
         return sum(total <= self.filled.get(key, 0) for total in accumulate(COSTS[key]))
+
+    @property
+    def rules(self) -> tuple[RunRule, ...]:
+        """Return the unlocks in force in every run from now: one for each full crystal."""
+        return tuple(each for each in UNLOCKS for _ in range(self.times(each.key)))
 
     def crystals(self, key: str) -> tuple[Crystal, ...]:
         """Return the unlock ``key``'s crystals, in the order they fill."""

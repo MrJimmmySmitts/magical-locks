@@ -135,7 +135,7 @@ def rune(name: str, seed: int, pace: int) -> Iterator[str | Look]:
     """Play a vault from a sector with the rune ``name``, every zone uncovered."""
     game = Vault(seed)
     game.uncovered.update(game.zones)
-    marked = sorted(game.hoard.layout.rules.items())
+    marked = sorted(game.hoard.layout.runes.items())
     player = Player(seed)
     player.sector = next(
         at for at, mark in marked

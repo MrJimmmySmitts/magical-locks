@@ -15,7 +15,7 @@ from magicallocks.finds import CHARMS, Kind
 from magicallocks.hourglass import HOURGLASS
 from magicallocks.lessons import HOURGLASS_LESSON, VAULT_LESSON
 from magicallocks.modes import size_key
-from magicallocks.runes import DEALT, NAMES, TIMED_SECONDS, Rule
+from magicallocks.runes import DEALT, NAMES, TIMED_SECONDS, Rune
 from magicallocks.unlocks import UNLOCKS
 from magicallocks.upgrades import PATHS, Path
 from magicallocks.vaultuse import picked
@@ -57,11 +57,11 @@ CHARM_TEXTS = {
 }
 """What each of the vault's charms does."""
 RUNE_TEXTS = {
-    Rule.CROSS: "Its numbers count only the four stones straight beside them: up, down, left and"
+    Rune.CROSS: "Its numbers count only the four stones straight beside them: up, down, left and"
     " right. Corners don't count.",
-    Rule.VEILED: "A stone with a dot shows no number.",
-    Rule.FAR: "Its numbers count every stone within two steps, 24 in all.",
-    Rule.TIMED: f"Open a stone in it and a clock starts. Clear it within {TIMED_SECONDS} seconds"
+    Rune.VEILED: "A stone with a dot shows no number.",
+    Rune.FAR: "Its numbers count every stone within two steps, 24 in all.",
+    Rune.TIMED: f"Open a stone in it and a clock starts. Clear it within {TIMED_SECONDS} seconds"
     " for charms, or its zone loses a life. Zen has no clock.",
 }
 """What each rune does to its sector."""
@@ -114,7 +114,7 @@ VAULT = Page("The Vault", (
     Section("Runes", (
         Term("Rune", "Changes how one sector's numbers count. The sector is outlined in violet,"
              " with the rune's name. Clear it for three charms."),
-        *(Term(NAMES[rule], RUNE_TEXTS[rule]) for rule in DEALT),
+        *(Term(NAMES[rune], RUNE_TEXTS[rune]) for rune in DEALT),
     )),
 ))  # fmt: skip
 """The Vault's own."""

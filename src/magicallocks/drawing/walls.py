@@ -14,7 +14,7 @@ from sketchkit.sketch import Sketch
 
 from magicallocks.drawing import lock as plain
 from magicallocks.drawing.glow import glowing_frame
-from magicallocks.runes import NAMES, Rule
+from magicallocks.runes import NAMES, Rune
 from magicallocks.runlesson import PracticeRun
 from magicallocks.vaultlesson import MARKED, PracticeVault
 from magicallocks.walled import Part, WalledLesson
@@ -79,7 +79,7 @@ def _draw_rune(sketch: Sketch, game: PracticeVault) -> None:
     across, down = NAME_PLATE
     sketch.box(middle - across / 2, foot - down / 2, across, down, fill=colours.raised,
                line=colours.purple, radius=0.2)  # fmt: skip
-    sketch.text(middle, foot, NAMES[Rule.CROSS], colour=colours.purple,
+    sketch.text(middle, foot, NAMES[Rune.CROSS], colour=colours.purple,
                 points=sketch.points(TEXT), bold=True)  # fmt: skip
 
 

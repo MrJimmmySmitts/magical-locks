@@ -31,7 +31,7 @@ from savekit.check import DamagedError
 from magicallocks.finds import CHARMS, LAYOUT, Kind
 from magicallocks.hoard import SPECIAL_PAYS
 from magicallocks.modes import Mode
-from magicallocks.runes import Rule
+from magicallocks.runes import Rune
 from magicallocks.vault import (
     OLD_ZONE_TRAPS,
     START,
@@ -241,12 +241,12 @@ def _restore_clocks(vault: Vault, data: Mapping[str, Any]) -> None:
 
     Each must be a timed sector not solved, with no more time left than a clock gives.
     """
-    rules = vault.hoard.layout.rules
-    for item in check.items(data, "clocks", len(rules)):
+    runes = vault.hoard.layout.runes
+    for item in check.items(data, "clocks", len(runes)):
         if not isinstance(item, list) or len(item) != 3:  # (across, down, steps left)
             raise DamagedError("a clock isn't a sector and its time")
         sector = _sector(item[:2])
-        if rules.get(sector) is not Rule.TIMED or sector in vault.solved:
+        if runes.get(sector) is not Rune.TIMED or sector in vault.solved:
             raise DamagedError("a clock runs where there's no timed sector to solve")
         steps = check.whole(item[2], "a clock's time", TIMED_STEPS)
         vault.clocks.start(sector, vault.ticks, steps)

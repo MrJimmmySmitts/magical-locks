@@ -75,7 +75,7 @@ class ZoneTests(unittest.TestCase):
             left, top = START[0] * ZONE, START[1] * ZONE
             local = [x - left + (y - top) * ZONE for x, y in vault.traps]
             start = MIDDLE[0] - left + (MIDDLE[1] - top) * ZONE
-            rules = vault.hoard.layout.rules
+            rules = vault.hoard.layout.runes
             side = ZONE // vault.sectors.side
             table = counts_table({(s[0] % side, s[1] % side): rules[s]
                                   for s in vault.zone_sectors(START) if s in rules})  # fmt: skip

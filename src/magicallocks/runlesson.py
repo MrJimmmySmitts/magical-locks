@@ -9,7 +9,6 @@ something new, and neither sand nor lives running out ends it.
 from __future__ import annotations
 
 from arcadekit.core import STEPS_A_SECOND
-from arcadekit.upgrades import Upgrade
 
 from magicallocks import coachmodes as words
 from magicallocks import upgrades as up
@@ -18,6 +17,7 @@ from magicallocks.guided import Lesson
 from magicallocks.hourglass import LIVES, START_SECONDS, sand_for
 from magicallocks.lock import Cell
 from magicallocks.runcharms import RUN_CHARMS, Charm, Gift, Moment, Pouch, RunCharms
+from magicallocks.runrules import RunRule
 from magicallocks.runwords import GIVEN as GIVEN_WORDS
 from magicallocks.walled import Part, WalledLesson
 
@@ -27,9 +27,7 @@ FEWEST = 3  # traps in the first sector; one more for each step from it
 LEVEL_AT = 2  # the sectors cleared when the upgrade is offered
 GIVEN = (Charm.SCRY, Charm.FORK, Charm.WATCH)
 """The charm each sector gives as it's cleared (the last opens the lock)."""
-PICKS: tuple[Upgrade, ...] = tuple(
-    each for path in up.PATHS.values() for each in path if each.key in {up.FULL, up.SPARE, up.EYE}
-)
+PICKS = (up.BY_KEY[up.FULL], up.BY_KEY[up.SPARE], up.BY_KEY[up.EYE])
 """The upgrades offered: more sand, more lives, or a hint."""
 
 
@@ -46,8 +44,8 @@ class PracticeRun(WalledLesson, RunCharms):
         self.reading = 0  # and steps it waits while the card's read
         self.pouch = Pouch()
         self.dealt: dict[Part, int] = {}
-        self.offered: tuple[Upgrade, ...] = ()
-        self.taken = ""  # the upgrade picked
+        self.offered: tuple[RunRule, ...] = ()
+        self.taken = up.Taken()
 
     @property
     def seconds_left(self) -> int:
@@ -87,13 +85,18 @@ class PracticeRun(WalledLesson, RunCharms):
         """Take the upgrade ``key``, if it's offered."""
         if all(each.key != key for each in self.offered):
             return
-        self.offered, self.taken = (), key
-        if key == up.FULL:
-            self.sand += up.FULL_SECONDS * STEPS_A_SECOND
-        elif key == up.SPARE:
-            self.lives += 1
-            self.full += 1
+        self.offered = ()
+        self.taken.take(key).taken(self)
         self._tell(words.PICKED, self._charm_text())
+
+    def turn_back(self, seconds: int) -> None:
+        """Turn back ``seconds`` of sand."""
+        self.sand += seconds * STEPS_A_SECOND
+
+    def more_lives(self, lives: int) -> None:
+        """Give ``lives`` more, and room for them."""
+        self.lives += lives
+        self.full += lives
 
     def _tell(
         self, said: str, next_move: str = "", advice: Advice | None = None,
@@ -111,10 +114,10 @@ class PracticeRun(WalledLesson, RunCharms):
             self._tell(words.RUN_FIRST)
 
     def _deal(self, first: Cell) -> None:
-        """Deal ``first``'s sector; with Keen eye taken, a trap in it is found."""
+        """Deal ``first``'s sector; what's in force may find a trap in it."""
         super()._deal(first)
         self.dealt[self.part_of(first)] = self.traps_in(self.part_of(first))
-        if self.taken == up.EYE:
+        for _ in range(sum(self.taken.rules.ask(RunRule.finds, first=False))):
             self.find(self.random.choice(self.hidden_in(first)))
 
     def _trap(self) -> None:

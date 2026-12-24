@@ -76,5 +76,5 @@ def _vault_tip(vault: Vault, cell: Cell) -> str:
         return ""
     if sector in vault.hoard.layout.guardians:
         return GUARDIAN
-    rule = vault.rule_at(cell)
-    return "" if rule is None else TELLS[rule]
+    rune = vault.rune_at(cell)
+    return "" if rune is None else TELLS[rune]

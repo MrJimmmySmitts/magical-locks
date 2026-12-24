@@ -248,7 +248,7 @@ class FindsKeptTests(unittest.TestCase):
         back = from_form(kept, Mode.STANDARD)
         layout = back.hoard.layout
         self.assertEqual(layout.version, 1)
-        middle = [s for s in layout.rules if (s[0] // 4, s[1] // 4) == START]
+        middle = [s for s in layout.runes if (s[0] // 4, s[1] // 4) == START]
         self.assertFalse(middle, "no runes in the middle, as it was dealt")
         self.assertNotIn(Kind.DOWSE, {find.kind for find in layout.finds.values()})
         self.assertEqual(back.hoard.found, {(18, 18), (19, 17)})
