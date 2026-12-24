@@ -29,7 +29,7 @@ from collections.abc import Callable, Hashable, Iterator
 from dataclasses import dataclass
 
 from arcadekit.core import STEPS_A_SECOND
-from arcadekit.upgrades import OFFERED, Climb, Upgrade
+from arcadekit.upgrades import OFFERED, Climb
 
 from magicallocks import upgrades as up
 from magicallocks.lock import NEWS_STEPS, Cell
@@ -37,7 +37,6 @@ from magicallocks.modes import Mode
 from magicallocks.runcharms import (
     BONUS_SECONDS,
     BONUS_XP,
-    CHARMS,
     GIFTS,
     Bonus,
     Gift,
@@ -46,9 +45,10 @@ from magicallocks.runcharms import (
     RunCharms,
     RunNews,
 )
+from magicallocks.runrules import RunRule
 from magicallocks.sectors import Sector
 from magicallocks.setting import set_traps
-from magicallocks.unlocks import CARD, HEART, LONGER, LONGER_SECONDS, POCKET, SIGHT, Glass
+from magicallocks.unlocks import Glass
 
 SIDE = 10  # a sector's side, in stones
 ACROSS = 21  # sectors each way: ten out from the middle, past where the traps are thickest
@@ -106,13 +106,10 @@ class Run(RunCharms):
         ``glass`` is what the arcanist has unlocked (``None``: nothing).
         """
         super().__init__(seed, HOURGLASS, Mode.STANDARD)
-        glass = glass or Glass()
-        self.lives: int = LIVES + glass.times(HEART)
+        self.lives: int = LIVES
         self.most = self.lives  # the lives a mending can bring it back to
-        seconds = START_SECONDS + LONGER_SECONDS * glass.times(LONGER)
-        self.sand = seconds * STEPS_A_SECOND  # left, in steps
-        self.first_sight = glass.times(SIGHT)  # traps found in the first sector
-        self.cards = OFFERED + glass.times(CARD)  # upgrades to pick from
+        self.sand = START_SECONDS * STEPS_A_SECOND  # left, in steps
+        self.cards = OFFERED  # upgrades to pick from
         self.climb = Climb(up.RUN_LEVELS)
         self.level_ups = 0  # not yet picked for
         self.uncovered: set[Sector] = {MIDDLE}
@@ -122,15 +119,14 @@ class Run(RunCharms):
         self.here = MIDDLE  # the sector last touched: its traps left show
         self.touched: Cell = (0, 0)  # the stone
         self.pouch = Pouch()
-        for charm in CHARMS[: glass.times(POCKET)]:
-            self.pouch.held[charm] += 1
-        self.taken = up.Taken()
-        self.offered: tuple[Upgrade, ...] = ()  # to pick from: the run waits for it
+        self.taken = up.Taken((glass or Glass()).rules)  # and all that's in force
+        self.offered: tuple[RunRule, ...] = ()  # to pick from: the run waits for it
         self.still = 0  # steps the sand stands still for
         self.saved = 0  # the last grains used
         self.cleared_one: Callable[[], None] = lambda: None  # told of each sector cleared
         self._haste = 0  # hundredths of a step the sand is owed, falling faster
         self._said: tuple[RunNews, int] | None = None  # what happened, and when
+        self.taken.rules.tell(RunRule.begun, self)
 
     # ----- what the UI reads -----
 
@@ -168,7 +164,7 @@ class Run(RunCharms):
         """Return all the drawing shows (not the sand: that's the time figure's)."""
         return (
             super().look(), len(self.uncovered), len(self.dealt), len(self.locked),
-            self.taken.more_traps,
+            sum(self.taken.rules.ask(RunRule.more_traps)),
         )  # fmt: skip
 
     def traps_at(self, sector: Sector) -> int:
@@ -176,7 +172,8 @@ class Run(RunCharms):
         dealt = self.dealt.get(sector)
         if dealt is not None:
             return dealt
-        return min(traps_in(sector) + self.taken.more_traps, THICKEST)
+        more = sum(self.taken.rules.ask(RunRule.more_traps))
+        return min(traps_in(sector) + more, THICKEST)
 
     def armed_at(self, cell: Cell) -> bool:
         """Return whether the traps of ``cell``'s sector are dealt."""
@@ -225,13 +222,8 @@ class Run(RunCharms):
         """Take the upgrade ``key``, if it's offered, and carry on (or offer the next)."""
         if all(upgrade.key != key for upgrade in self.offered):
             return
-        self.taken.upgrades.take(key)
+        self.taken.take(key).taken(self)
         self.level_ups -= 1
-        more = {up.FULL: up.FULL_SECONDS, up.DEEP: up.DEEP_SECONDS}.get(key, 0)
-        self.sand += more * STEPS_A_SECOND
-        lives = {up.SPARE: 1, up.RESTLESS: 2}.get(key, 0)
-        self.lives += lives
-        self.most += lives
         self.offered = ()
         self._offer()
 
@@ -240,7 +232,7 @@ class Run(RunCharms):
         if self.still > 0:
             self.still -= 1
             return
-        self._haste += self.taken.haste
+        self._haste += sum(self.taken.rules.ask(RunRule.haste))
         fallen, self._haste = 1 + self._haste // 100, self._haste % 100
         before, self.sand = self.sand, self.sand - fallen
         low = LOW_SECONDS * STEPS_A_SECOND
@@ -250,14 +242,35 @@ class Run(RunCharms):
             self._say(self.touched, Moment.LOW)
 
     def _run_out(self) -> None:
-        """The sand is out: turn back the last grains, if any are left, or end the run."""
+        """The sand is out: the run is over, unless something in force keeps it going."""
         self.sand = 0
-        if self.saved >= self.taken.times(up.LAST):
+        if not any(self.taken.rules.ask(RunRule.saves, self)):
             self.end()
-            return
+
+    # ----- what a rule in force can ask for -----
+
+    def turn_back(self, seconds: int) -> None:
+        """Turn back ``seconds`` of sand."""
+        self.sand += seconds * STEPS_A_SECOND
+
+    def hold_sand(self, seconds: int) -> None:
+        """Have the sand stand still for ``seconds`` more."""
+        self.still += seconds * STEPS_A_SECOND
+
+    def use_last_grains(self, seconds: int) -> None:
+        """Turn back the last ``seconds`` of sand, and say so."""
         self.saved += 1
-        self.sand = up.LAST_SECONDS * STEPS_A_SECOND
-        self._say(self.touched, Moment.LAST, up.LAST_SECONDS)
+        self.turn_back(seconds)
+        self._say(self.touched, Moment.LAST, seconds)
+
+    def more_lives(self, lives: int) -> None:
+        """Give ``lives`` more, and room for them."""
+        self.lives += lives
+        self.most += lives
+
+    def mend(self) -> None:
+        """Give back a life, if one's been lost."""
+        self.lives = min(self.lives + 1, self.most)
 
     def seal(self, cell: Cell) -> None:
         """Put a seal on a stone, or take it off; a trap that went off stays sealed."""
@@ -280,16 +293,14 @@ class Run(RunCharms):
             for beside in self.neighbours(trap):
                 self._counts[beside] = self._counts.get(beside, 0) + 1
         self.dealt[sector] = count
-        self.still += up.STILL_SECONDS * STEPS_A_SECOND * self.taken.times(up.STILL)
         self.start()
         hidden = self.hidden_in(first)
-        found = self.taken.times(up.EYE) + (self.first_sight if sector == MIDDLE else 0)
+        found = sum(self.taken.rules.ask(RunRule.finds, first=sector == MIDDLE))
         for trap in chance.sample(hidden, min(found, len(hidden))):
             self.find(trap)
-        if self.taken.times(up.WIDE):
-            self._open_second(first, chance)
+        self.taken.rules.tell(RunRule.dealt, self, first, chance)
 
-    def _open_second(self, first: Cell, chance: random.Random) -> None:
+    def open_second(self, first: Cell, chance: random.Random) -> None:
         """Open a second quiet patch in ``first``'s sector, if there's one ``first`` won't."""
         self._spread(first)
         quiet = [
@@ -316,12 +327,12 @@ class Run(RunCharms):
             (nx, ny) for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
             if 0 <= nx < ACROSS and 0 <= ny < ACROSS
         }  # fmt: skip
-        traps, taken = self.traps_at(sector), self.taken
-        seconds = sand_for(traps, len(self.solved) - 1) * (100 + taken.richer) // 100
-        self.sand += seconds * STEPS_A_SECOND
-        self.level_ups += self.climb.gain(traps * (100 + taken.hunger) // 100)
-        if taken.times(up.MEND) and len(self.solved) % up.MENDED_EVERY == 0:
-            self.lives = min(self.lives + 1, self.most)
+        traps, rules = self.traps_at(sector), self.taken.rules
+        more_sand, more_xp = sum(rules.ask(RunRule.more_sand)), sum(rules.ask(RunRule.more_xp))
+        seconds = sand_for(traps, len(self.solved) - 1) * (100 + more_sand) // 100
+        self.turn_back(seconds)
+        self.level_ups += self.climb.gain(traps * (100 + more_xp) // 100)
+        rules.tell(RunRule.cleared, self)
         self._say(cell, Moment.CLEARED, seconds, self._give())
         self._offer()
         self.cleared_one()
@@ -351,9 +362,9 @@ class Run(RunCharms):
     def _spring(self, cell: Cell) -> None:
         """A trap went off: seal it for good, and take a life (the last ends the run).
 
-        With Charmed life taken, it may cost nothing: that's up to chance.
+        Something in force may spare it.
         """
-        if self.taken.times(up.LUCK) and self._spared():
+        if any(self.taken.rules.ask(RunRule.spares, self)):
             moment = Moment.SPARED
         else:
             self.lives -= 1
@@ -364,11 +375,6 @@ class Run(RunCharms):
             return
         self.find(cell)
         self._say(cell, moment)
-
-    def _spared(self) -> bool:
-        """Return whether this trap costs no life (from the run's seed: it replays)."""
-        chance = random.Random(f"{self.seed}:luck:{len(self.locked)}")  # noqa: S311 - a game
-        return chance.randrange(100) < up.LUCK_CHANCE
 
     def _say(
         self, where: Cell, moment: Moment, seconds: int = 0, gift: Gift | None = None

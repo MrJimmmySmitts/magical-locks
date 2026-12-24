@@ -48,7 +48,7 @@ from magicallocks.finds import GUARDIAN_TRAPS, LAYOUT, lay_out
 from magicallocks.hoard import Hoard
 from magicallocks.lock import NEWS_STEPS, Cell, Size
 from magicallocks.modes import Mode
-from magicallocks.runes import Rule, counted, counts_table
+from magicallocks.runes import Rune, counted, counts_table
 from magicallocks.sectors import Sector
 from magicallocks.setting import quiet_patch, set_traps
 from magicallocks.vaultcharms import CharmsInHand
@@ -190,13 +190,13 @@ class Vault(CharmsInHand):
                 if (nx, ny) != cell:
                     yield nx, ny
 
-    def rule_at(self, cell: Cell) -> Rule | None:
+    def rune_at(self, cell: Cell) -> Rune | None:
         """Return the rune on ``cell``'s sector (``None``: a plain sector)."""
-        return self.hoard.layout.rules.get(self.sectors.of(cell))
+        return self.hoard.layout.runes.get(self.sectors.of(cell))
 
     def counted(self, cell: Cell) -> Iterator[Cell]:
         """Yield the stones ``cell``'s number counts, by its sector's rune, in its zone."""
-        return counted(cell, self.rule_at(cell))
+        return counted(cell, self.rune_at(cell))
 
     def zone_cells(self, zone: Zone) -> Iterator[Cell]:
         """Yield every stone in ``zone``, row by row."""
@@ -284,10 +284,10 @@ class Vault(CharmsInHand):
         known_traps = [(x - left, y - top) for x, y in cells if (x, y) in self.traps]
         local = (first[0] - left, first[1] - top)
         side = ZONE // self.sectors.side
-        rules = self.hoard.layout.rules
+        runes = self.hoard.layout.runes
         runes = {
-            (sector[0] % side, sector[1] % side): rules[sector]
-            for sector in self.zone_sectors(zone) if sector in rules
+            (sector[0] % side, sector[1] % side): runes[sector]
+            for sector in self.zone_sectors(zone) if sector in runes
         }  # fmt: skip
         counts = counts_table(runes) if runes else None
         guardians = [s for s in self.zone_sectors(zone) if s in self.hoard.layout.guardians]
@@ -354,9 +354,9 @@ class Vault(CharmsInHand):
         """Start the clock of each timed sector in ``zone`` with a stone newly dissipated."""
         if self.mode is Mode.ZEN or self.over:
             return
-        rules = self.hoard.layout.rules
+        runes = self.hoard.layout.runes
         for sector in self.zone_sectors(zone):
-            if rules.get(sector) is not Rule.TIMED or sector in self.solved:
+            if runes.get(sector) is not Rune.TIMED or sector in self.solved:
                 continue
             if sector not in self.clocks.due and any(
                 stone in self.dissipated for stone in self.sectors.cells(sector)

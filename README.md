@@ -128,6 +128,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `vaultmap`, `finds`, `hoard`, `relics` | The vault's zones and sectors; what the seed hides in it (keys to sealed zones, relics) and where; the charms its sectors pay, and what's found and carried; the relics and lore pages |
 | `runes`, `vaultclocks` | The altered sectors' rules (what a number counts there) and the table the dealer reasons with; the timed sectors' clocks |
 | `hourglass`, `upgrades`, `runcharms`, `runwords` | A run of The Hourglass: its sectors, sand, lives and experience; the upgrades each level offers; the charms it carries, each a class of its own; what it says |
+| `runrules` | What an upgrade or an unlock in force can do in a run (a `Rule`, AlloEngine's role for what's told of each moment): each is a class of its own |
 | `unlocks`, `glasskeep` | The shards runs earn and the crystals they fill; keeping them, here or in an app |
 | `jewelbox`, `pouring`, `glasswords` | The jewellery box while it's open, how shards are seen pouring into it, and what it says |
 | `handling` | What the charm buttons and the pick of three do, in a vault or a run |

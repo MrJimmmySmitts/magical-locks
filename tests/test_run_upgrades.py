@@ -73,7 +73,7 @@ class OfferTests(unittest.TestCase):
             self.assertTrue(cards)
             for card in cards:
                 self.assertLess(taken.times(card.key), card.most)
-            taken.upgrades.take(cards[0].key)
+            taken.take(cards[0].key)
         self.assertEqual([card.key for card in taken.offer(chance)], [up.FULL], "all that's left")
 
     def test_two_levels_at_once_are_two_picks(self) -> None:
@@ -163,7 +163,7 @@ class LifeTests(unittest.TestCase):
         spared = 0
         for seed in range(200):
             run = Run(seed)
-            run.taken.upgrades.take(up.LUCK)
+            run.taken.take(up.LUCK)
             touch(run)
             before, hit = run.sand, trap(run)
             run.dissipate(hit)
@@ -197,7 +197,7 @@ class HintTests(unittest.TestCase):
         more = 0
         for seed in range(20):
             plain, wide = Run(seed), Run(seed)
-            wide.taken.upgrades.take(up.WIDE)
+            wide.taken.take(up.WIDE)
             for run in (plain, wide):
                 touch(run, at=(0, 0))
             self.assertLessEqual(plain.dissipated, wide.dissipated)
@@ -211,7 +211,7 @@ class BargainTests(unittest.TestCase):
         run = Run(7)
         clear(run)
         before = run.look()
-        run.taken.upgrades.take(up.DEEP)
+        run.taken.take(up.DEEP)
         self.assertNotEqual(run.look(), before, "the counts are drawn again")
         self.assertEqual((run.traps_at(MIDDLE), run.traps_at(RIGHT)), (10, 12 + up.DEEP_TRAPS))
         far = (MIDDLE[0] + 9, MIDDLE[1])
@@ -223,7 +223,7 @@ class BargainTests(unittest.TestCase):
     def test_the_thickest_sector_still_needs_no_guess(self) -> None:
         for seed in range(8):
             run = Run(seed)
-            run.taken.upgrades.take(up.DEEP)
+            run.taken.take(up.DEEP)
             far = (MIDDLE[0] + 9, MIDDLE[1])
             run.uncovered.add(far)
             touch(run, far, (0, 0))

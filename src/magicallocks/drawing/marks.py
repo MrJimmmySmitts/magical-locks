@@ -14,7 +14,7 @@ from __future__ import annotations
 from sketchkit.sketch import Sketch
 
 from magicallocks.drawing.glow import glowing_frame
-from magicallocks.runes import NAMES, Rule, veiled
+from magicallocks.runes import NAMES, Rune, veiled
 from magicallocks.vault import ZONE, Vault
 from magicallocks.vaultmap import SECTOR, Sector
 
@@ -43,22 +43,22 @@ def draw_marks(
         for across in range(zone[0] * side, (zone[0] + 1) * side):
             for down in range(zone[1] * side, (zone[1] + 1) * side):
                 sector = (across, down)
-                rule = layout.rules.get(sector)
+                rune = layout.runes.get(sector)
                 guardian = sector in layout.guardians
-                if (rule is None and not guardian) or sector in game.solved:
+                if (rune is None and not guardian) or sector in game.solved:
                     continue
                 left, top = across * SECTOR, down * SECTOR
                 colour = colours.red if guardian else colours.purple
                 glowing_frame(sketch, (left + INSET, top + INSET, SECTOR - 2 * INSET,
                                        SECTOR - 2 * INSET), colour, width=GLOW)  # fmt: skip
                 if words and label >= READABLE:
-                    name = "Guardian" if guardian else NAMES[rule] if rule else ""
+                    name = "Guardian" if guardian else NAMES[rune] if rune else ""
                     if sector in clocks:
                         seconds = clocks[sector]
                         name = f"{name} · {seconds // 60}:{seconds % 60:02d}"
                     sketch.text(left + SECTOR / 2, top + LABEL, name, colour=colour,
                                 points=label, bold=True)  # fmt: skip
-                if rule is Rule.VEILED and words and dots:
+                if rune is Rune.VEILED and words and dots:
                     _veiled_dots(sketch, game, sector)
 
 
