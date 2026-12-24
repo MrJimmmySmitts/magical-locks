@@ -99,6 +99,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Once | `task setup` (the game editable, the libraries at their tag, the tools) |
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save in `.preview/`), `task preview:charms` (the same, with one more of each charm in every mode's vault), `task phone` (the phone's screen in a window) |
+| Changing code that should change nothing in play | `task record` before (every size, mode, tutorial, run, vault and menu, played from fixed seeds: `tools/scenes.py`), `task record:check` after: it says which scenes play or look different, and from what second |
 | Before every commit | `task check` |
 | Builds | `task build:desktop` (on Windows it needs [Inno Setup 6](https://jrsoftware.org/isdl.php) for the installer: `winget install JRSoftware.InnoSetup`), `task build:android` (on Windows, an administrator's PowerShell) |
 
@@ -155,7 +156,7 @@ takes a kits fix without waiting for this game) and pinned by tag in
 `requirements/libs.txt`, the one tested here: `arcadekit` (the game
 core), `sketchkit` (drawing), `arcadeshell` (the game's screens on the desktop and
 the phone, the app's frame, and the records popped up after a win), `menukit` (the
-title menu), `settingskit` (the settings), `savekit` (the save: where it's
+title menu, made of `hudkit`'s pieces), `settingskit` (the settings), `savekit` (the save: where it's
 kept, written whole, checked when read) and `recordkit` (the records: a top 10 of the
 fastest openings of each size in each mode).
 
