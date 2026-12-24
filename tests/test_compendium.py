@@ -30,7 +30,7 @@ from magicallocks.save import NAME, Save, store
 from magicallocks.settings import CONTROLS, HOLD_TO_OPEN
 from magicallocks.unlocks import UNLOCKS
 from magicallocks.upgrades import PATHS
-from magicallocks.vaultwords import CHARM_NAMES
+from magicallocks.zonecharms import VAULT_CHARMS
 
 
 def names(page: Page) -> list[str]:
@@ -44,7 +44,13 @@ class PagesTests(unittest.TestCase):
         runs += [each.name for each in UNLOCKS]
         runs += ["Scry", "Tuning fork", "Stopwatch"]
         for page, wanted in (
-            (VAULT, [*CHARM_NAMES.values(), *(runes.NAMES[rule] for rule in runes.DEALT)]),
+            (
+                VAULT,
+                [
+                    *(charm.name for charm in VAULT_CHARMS.values()),
+                    *(runes.NAMES[rule] for rule in runes.DEALT),
+                ],
+            ),
             (RUN, runs),
         ):
             for name in wanted:

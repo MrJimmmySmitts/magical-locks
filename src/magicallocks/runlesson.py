@@ -17,9 +17,8 @@ from magicallocks.coach import Advice
 from magicallocks.guided import Lesson
 from magicallocks.hourglass import LIVES, START_SECONDS, sand_for
 from magicallocks.lock import Cell
-from magicallocks.runcharms import Charm, Gift, Moment, Pouch, RunCharms
+from magicallocks.runcharms import RUN_CHARMS, Charm, Gift, Moment, Pouch, RunCharms
 from magicallocks.runwords import GIVEN as GIVEN_WORDS
-from magicallocks.runwords import NAMES, TIPS
 from magicallocks.walled import Part, WalledLesson
 
 READING = 10
@@ -144,8 +143,8 @@ class PracticeRun(WalledLesson, RunCharms):
 
     def _charm_text(self) -> str:
         """Return how to use the charm last given."""
-        charm = GIVEN[len(self.solved) - 1]
-        return words.charm_text(NAMES[charm], TIPS[charm])
+        charm = RUN_CHARMS[GIVEN[len(self.solved) - 1]]
+        return words.charm_text(charm.button, charm.tip)
 
     def _say(
         self, where: Cell, moment: Moment, seconds: int = 0, gift: Gift | None = None

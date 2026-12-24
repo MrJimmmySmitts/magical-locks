@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 dependencies = [
     # The libraries from alloworld-kits: any release in these ranges, so an app needn't wait
     # for this game to take a fix (requirements/libs.txt pins the tag it's tested on).
-    "arcadekit>=0.4.6,<0.5",
+    "arcadekit>=0.4.26,<0.5",
     "sketchkit>=0.4.9,<0.5",
     "settingskit>=0.2.0,<0.3",
     "menukit>=0.5.0,<0.6",

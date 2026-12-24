@@ -201,7 +201,7 @@ class FindsKeptTests(unittest.TestCase):
         hoard = vault.hoard
         self.assertGreaterEqual(hoard.charms[Kind.HEART], 2, "paid by the sectors solved")
         before = vault.zones[vault.here].lives or 0
-        self.assertTrue(vault.mend() and vault.mend(), "two hearts given")
+        self.assertTrue(vault.use(Kind.HEART) and vault.use(Kind.HEART), "two hearts given")
         lives = vault.zones[vault.here].lives
         self.assertEqual(lives, before + 2)
         self.assertGreater(before + 2, 5, "past the first five")
@@ -221,7 +221,7 @@ class FindsKeptTests(unittest.TestCase):
                      if c not in vault.dissipated and c not in vault.seals)  # fmt: skip
         vault.point(start[0] + 0.5, start[1] + 0.5, alt=False)  # (the zone dealt again)
         hidden = next(c for c in sorted(vault.traps) if not vault.revealed(c))
-        self.assertTrue(vault.hold_scrying())
+        self.assertTrue(vault.use(Kind.SCRY))
         vault.point(hidden[0] + 0.5, hidden[1] + 0.5, alt=False)
         self.assertEqual(len(vault.locked), 1)
         back = from_form(through_json(to_form(vault)), Mode.STANDARD)

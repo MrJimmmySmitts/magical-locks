@@ -160,10 +160,10 @@ class FindingTests(unittest.TestCase):
 class CharmTests(unittest.TestCase):
     def test_a_raised_ward_soaks_up_the_next_trap_in_its_zone(self) -> None:
         vault = touched()
-        self.assertFalse(vault.raise_ward(), "none carried")
+        self.assertFalse(vault.use(Kind.WARD), "none carried")
         vault.hoard.charms[Kind.WARD] = 2
-        self.assertTrue(vault.raise_ward())
-        self.assertFalse(vault.raise_ward(), "one at a time in a zone")
+        self.assertTrue(vault.use(Kind.WARD))
+        self.assertFalse(vault.use(Kind.WARD), "one at a time in a zone")
         self.assertEqual(vault.hoard.charms[Kind.WARD], 1)
         opened = set(vault.dissipated)
         trap = a_trap(vault)
@@ -180,12 +180,12 @@ class CharmTests(unittest.TestCase):
 
     def test_a_scrying_stone_finds_one_trap_of_the_sector_for_good(self) -> None:
         vault = touched()
-        self.assertFalse(vault.hold_scrying(), "none carried")
+        self.assertFalse(vault.use(Kind.SCRY), "none carried")
         vault.hoard.charms[Kind.SCRY] = 1
-        self.assertTrue(vault.hold_scrying())
-        self.assertFalse(vault.hold_scrying(), "put down")
+        self.assertTrue(vault.use(Kind.SCRY))
+        self.assertFalse(vault.use(Kind.SCRY), "put down")
         self.assertEqual(vault.hoard.charms[Kind.SCRY], 1, "putting it down spends nothing")
-        vault.hold_scrying()
+        vault.use(Kind.SCRY)
         far = (START[0] * ZONE + 60, START[1] * ZONE + 60)
         sector = vault.sectors.of(far)
         before = set(vault.seals)
@@ -211,14 +211,14 @@ class CharmTests(unittest.TestCase):
         for trap in traps[1:]:
             vault.seal(trap)  # (the arcanist's own seals, on all but one)
         vault.hoard.charms[Kind.SCRY] = len(traps) + 1
-        vault.hold_scrying()
+        vault.use(Kind.SCRY)
         vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
         self.assertEqual(vault.locked, {traps[0]}, "the one not sealed")
         for _ in traps[1:]:
-            vault.hold_scrying()
+            vault.use(Kind.SCRY)
             vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
         self.assertEqual(vault.locked, set(traps), "then those sealed by hand")
-        vault.hold_scrying()
+        vault.use(Kind.SCRY)
         vault.point(far[0] + 0.5, far[1] + 0.5, alt=False)
         news = vault.news
         assert isinstance(news, ZoneNews)
@@ -248,7 +248,7 @@ class CharmTests(unittest.TestCase):
         vault = touched()
         vault.uncovered.add((START[0] + 1, START[1]))
         vault.hoard.charms[Kind.SCRY] = 1
-        vault.hold_scrying()
+        vault.use(Kind.SCRY)
         vault.point((START[0] + 1) * ZONE + 3.5, START[1] * ZONE + 3.5, alt=False)
         news = vault.news
         assert isinstance(news, ZoneNews)
@@ -258,19 +258,19 @@ class CharmTests(unittest.TestCase):
     def test_a_heart_gives_a_life_even_past_the_first_five_but_not_in_zen(self) -> None:
         vault = touched()
         vault.hoard.charms[Kind.HEART] = 1
-        self.assertTrue(vault.mend())
+        self.assertTrue(vault.use(Kind.HEART))
         self.assertEqual((vault.lives, vault.zones[START].lives), (6, 6))
-        self.assertFalse(vault.mend(), "none left")
+        self.assertFalse(vault.use(Kind.HEART), "none left")
         zen = touched(Mode.ZEN)
         zen.hoard.charms[Kind.HEART] = 1
-        self.assertFalse(zen.mend())
+        self.assertFalse(zen.use(Kind.HEART))
         self.assertEqual(zen.hoard.charms[Kind.HEART], 1, "kept")
 
     def test_no_charm_works_on_a_vault_not_open_or_over(self) -> None:
         vault = touched()
         vault.hoard.charms = dict.fromkeys(CHARMS, 1)
         vault.end()
-        self.assertEqual((vault.raise_ward(), vault.hold_scrying(), vault.mend()),
+        self.assertEqual((vault.use(Kind.WARD), vault.use(Kind.SCRY), vault.use(Kind.HEART)),
                          (False, False, False))  # fmt: skip
 
 

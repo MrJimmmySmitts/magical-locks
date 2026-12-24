@@ -116,20 +116,6 @@ class Hoard:
         """Return whether a charm of ``kind`` can be used (or, a scrying stone, put down)."""
         return self.charms[kind] > 0 or (kind is Kind.SCRY and self.scrying)
 
-    def spend(self, kind: Kind) -> bool:
-        """Use a charm of ``kind``, if there's one; return whether there was."""
-        if self.charms.get(kind, 0) <= 0:
-            return False
-        self.charms[kind] -= 1
-        return True
-
-    def raise_ward(self, zone: Zone) -> bool:
-        """Raise a ward in ``zone``, if there's one to raise and none is raised there."""
-        if zone in self.warded or not self.spend(Kind.WARD):
-            return False
-        self.warded.add(zone)
-        return True
-
     def soak(self, zone: Zone) -> bool:
         """Let ``zone``'s ward soak up a trap, if one is raised there; return whether it did."""
         if zone not in self.warded:

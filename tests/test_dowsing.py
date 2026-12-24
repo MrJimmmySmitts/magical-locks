@@ -11,7 +11,8 @@ from magicallocks.modes import Mode
 from magicallocks.vault import START, ZONE, Vault
 from magicallocks.vaultnews import Event
 from magicallocks.vaultuse import use_charm
-from magicallocks.vaultwords import NOT_USED, zone_news_text
+from magicallocks.vaultwords import zone_news_text
+from magicallocks.zonecharms import VAULT_CHARMS
 
 MIDDLE = (START[0] * ZONE + 30, START[1] * ZONE + 30)
 
@@ -86,12 +87,12 @@ class VaultTests(unittest.TestCase):
         self.assertEqual((news.event, news.where), (Event.DOWSED, trap))
         said = "The dowsing rod found a trap · it's sealed for good"
         self.assertEqual(zone_news_text(news), said)
-        self.assertEqual(use_charm(vault, Kind.DOWSE), NOT_USED[Kind.DOWSE], "none left")
+        self.assertEqual(use_charm(vault, Kind.DOWSE), VAULT_CHARMS[Kind.DOWSE].kept, "none left")
 
     def test_a_rod_with_nothing_to_find_is_kept(self) -> None:
         vault = Vault(1)  # (not touched: nothing dissipated, nothing proven)
         vault.hoard.charms[Kind.DOWSE] = 1
-        self.assertFalse(vault.dowse())
+        self.assertFalse(vault.use(Kind.DOWSE))
         self.assertEqual(vault.hoard.charms[Kind.DOWSE], 1)
         self.assertEqual(vault.seals, set())
 

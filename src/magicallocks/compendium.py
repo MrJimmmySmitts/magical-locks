@@ -19,7 +19,7 @@ from magicallocks.runes import DEALT, NAMES, TIMED_SECONDS, Rule
 from magicallocks.unlocks import UNLOCKS
 from magicallocks.upgrades import PATHS, Path
 from magicallocks.vaultuse import picked
-from magicallocks.vaultwords import CHARM_NAMES
+from magicallocks.zonecharms import VAULT_CHARMS
 
 COMPENDIUM = "Compendium"
 COMPENDIUM_TIP = "What the words, charms and runes mean"
@@ -110,7 +110,7 @@ VAULT = Page("The Vault", (
         Term("Relics and lore pages", "Held by Guardians, twelve of each. They're yours for good,"
              " whatever becomes of the vault."),
     )),
-    Section("Charms", tuple(Term(CHARM_NAMES[kind], CHARM_TEXTS[kind]) for kind in CHARMS)),
+    Section("Charms", tuple(Term(VAULT_CHARMS[kind].name, CHARM_TEXTS[kind]) for kind in CHARMS)),
     Section("Runes", (
         Term("Rune", "Changes how one sector's numbers count. The sector is outlined in violet,"
              " with the rune's name. Clear it for three charms."),

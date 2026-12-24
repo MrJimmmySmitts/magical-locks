@@ -563,6 +563,10 @@ buttons under the lock, or the keys 1 to 3:
 * **Tuning fork** finds the nearest trap along an open edge, beside a stone dissipated.
 * **Stopwatch** stops the sand for 12 seconds.
 
+Each charm, here and in the vault, is an `Action` (`magicallocks.charms`): it asks only what it
+needs of the lock it's used on, so the tutorials use the very same ones, and the scrying stone
+is one class in both modes.
+
 The two that find look in the sector last touched, then in the nearest open one, and take
 traps the player hasn't sealed first. With nothing to find, they're kept.
 
