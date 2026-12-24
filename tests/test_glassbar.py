@@ -13,10 +13,13 @@ from unittest import mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from arcadekit.core import Phase
+from sketchkit.sketch import XY
 from test_hourglass import clear
 
 from magicallocks.drawing import jewels
+from magicallocks.glasskeep import GlassKeeper, SavedGlass
 from magicallocks.hourglass import START_SECONDS, Run
+from magicallocks.jewelbox import JewelBox
 from magicallocks.keeper import Keeper
 from magicallocks.palette import DARK, LIGHT
 from magicallocks.pouring import POUR_SECONDS, SHINE_SECONDS, Pouring
@@ -90,8 +93,9 @@ class DesktopTests(unittest.TestCase):
 
         dialog = self.bar.make()
         dialog.show()
-        for place in jewels.PLACES:
-            x, y = dialog.view.fit().to_screen(place.x + 5, place.y + 5)
+        for place in jewels.CRYSTALS:
+            box = jewels.BOX.box_of(place.key, jewels.WHOLE)
+            x, y = dialog.view.fit().to_screen(box.x + 5, box.y + 5)
             QTest.mouseClick(dialog.view, Qt.MouseButton.LeftButton, pos=QPoint(int(x), int(y)))
             self.assertEqual(dialog.box.picked.key, place.key)
         dialog.pour(5)
@@ -188,8 +192,9 @@ class PhoneTests(unittest.TestCase):
     def test_a_tap_picks_the_crystals_it_is_on(self) -> None:
         view = self.opened()
         shapes = view.canvas.shapes
-        for place in jewels.PLACES:
-            view.tap(*view.fit.to_screen(place.x + 5, place.y + 5))
+        for place in jewels.CRYSTALS:
+            box = jewels.BOX.box_of(place.key, jewels.WHOLE)
+            view.tap(*view.fit.to_screen(box.x + 5, box.y + 5))
             self.assertEqual(view.box.picked.key, place.key)
         self.assertIsNot(view.canvas.shapes, shapes, "it's ringed")
         view.tap(1.0, 1.0)
@@ -255,13 +260,15 @@ class PouringTests(unittest.TestCase):
         from sketchkit.fit import Fit
 
         for colours in (DARK, LIGHT):
-            pouring = Pouring({})
+            box = JewelBox(GlassKeeper(SavedGlass(Save(shards=500), lambda: None)))
             for key, costs in COSTS.items():
-                pouring.to(key, costs[0])
+                box.pick(key)
+                box.pour(costs[0])
+            pouring = box.pouring
             drawn = set()
             while not pouring.still:
                 sketch = CanvasSketch(Fit(3.0, 0.0, 0.0), colours)
-                jewels.draw(sketch, pouring, "longer")
+                jewels.BOX.draw(sketch, jewels.WHOLE, box)
                 drawn.add(len(sketch.marks))
                 pouring.tick(1 / 30)
             self.assertGreater(len(drawn), 2)
@@ -269,7 +276,7 @@ class PouringTests(unittest.TestCase):
 
 class DrawingTests(unittest.TestCase):
     def test_a_crystal_fills_from_the_bottom(self) -> None:
-        for key, cut in jewels.CUTS.items():
+        for key, cut in ((place.key, place.cut) for place in jewels.CRYSTALS):
             low = jewels.below(cut, 0.5)
             self.assertTrue(low, key)
             self.assertAlmostEqual(min(corner.y for corner in low), 0.5)
@@ -277,10 +284,21 @@ class DrawingTests(unittest.TestCase):
             self.assertEqual(jewels.below(cut, -2.0), list(cut), "a full one's all of it")
 
     def test_every_unlock_has_a_place_in_the_box(self) -> None:
-        self.assertEqual({place.key for place in jewels.PLACES}, set(COSTS))
-        for place in jewels.PLACES:
-            self.assertLessEqual(place.x + place.width, jewels.WIDTH)
-            self.assertLessEqual(place.y + place.height, jewels.HEIGHT)
+        self.assertEqual({place.key for place in jewels.CRYSTALS}, set(COSTS))
+        for place in jewels.CRYSTALS:
+            box = jewels.BOX.box_of(place.key, jewels.WHOLE)
+            self.assertLessEqual(box.right, jewels.WIDTH)
+            self.assertLessEqual(box.bottom, jewels.HEIGHT)
+
+    def test_a_press_finds_the_crystals_drawn_there_and_never_the_case(self) -> None:
+        box = JewelBox(GlassKeeper(SavedGlass(Save(shards=5), lambda: None)))
+        for place in jewels.CRYSTALS:
+            its = jewels.BOX.box_of(place.key, jewels.WHOLE)
+            self.assertIs(jewels.BOX.press(its.centre, jewels.WHOLE, box), True)
+            self.assertEqual(box.picked.key, place.key)
+        for at in (XY(60, 10), XY(2, 50), XY(60, 52.5), XY(-4, 30)):
+            self.assertIsNone(jewels.BOX.press(at, jewels.WHOLE, box))
+        self.assertEqual(box.picked.key, "card")
 
 
 if __name__ == "__main__":

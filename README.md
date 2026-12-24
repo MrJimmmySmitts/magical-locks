@@ -118,6 +118,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `sectors` | The big locks' sectors, solved one at a time |
 | `vault` | The Vault of the Ancients: zones walled apart, dealt one at a time, uncovered as they're cleared, each with its own lives |
 | `guided`, `lessons` | A lesson: a small lock played freely, each move explained; the lessons listed before the sizes |
+| `lessoncard` | The card under a lesson's stones: a page of two pieces, its words and its button |
 | `walled`, `vaultlesson`, `runlesson`, `coachmodes` | The tutorials of The Vault and The Hourglass: a lesson walled into parts, what each mode adds to it, and what they say |
 | `modemenu` | The menu of modes after Play, the tutorials' menu, and offering a mode's tutorial the first time |
 | `reasoning`, `coach` | What the numbers in sight prove, a step at a time; what a lesson says of each move, and the move it shows |
@@ -141,7 +142,7 @@ Checks, Run workflow): `task check` on your own computer is the real gate.
 | `vaultuse` | Using a charm and abandoning a vault, the rules every Charms and Abandon vault button follows (the game's or an app's) |
 | `progress` | Experience from locks opened, and the arcanist's level (a measure; it opens nothing) |
 | `palette` | The light and dark themes: a purple-black dark lit by deep arcane purple, a plain light; which one a lock is drawn in inside another app |
-| `drawing/` | Drawn through sketchkit's `Sketch`: `jewels` (the jewellery box), `done` (what's finished with, faded), `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight, card and button), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
+| `drawing/` | Drawn through sketchkit's `Sketch`: `jewels` (the jewellery box, a page of pieces that draw themselves and are picked by a press), `done` (what's finished with, faded), `lock` (the stones in sight, the map screen, the counter, the lives), `zones` (the vault's walls and covered zones, and its map, drawn by sector), `marks` (its guardians and runes), `guided` (a lesson's spotlight, card and button), `glow` (the dark theme's glows and sparkles), `menus` (the title menu's look: drifting light, glitter, glowing buttons), `dress` (a lock drawn in the game's own colours, whatever the host's) |
 | `save`, `ledger` | The save file (checked as it's read), and noting a finished lock in it |
 | `words` | What's said: a finished lock, the arcanist, the locks opened |
 | `spec`, `keeper` | The game as arcadeshell's screens show it, and the host they're given over the save and the settings |

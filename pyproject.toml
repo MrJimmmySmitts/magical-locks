@@ -108,6 +108,6 @@ extend_exclude = ["tools", "packaging", "mobile", "tests"]
 PySide6-Essentials = "PySide6"
 
 [tool.deptry.per_rule_ignores]
-# arcadeshell's title menu needs menukit and settingskit, and menukit hudkit; they're on no
+# arcadeshell's title menu needs menukit and settingskit; they're on no
 # index: declared so the tag in requirements/libs.txt installs them (and the APK's build copies them).
-DEP002 = ["menukit", "settingskit", "hudkit"]
+DEP002 = ["menukit", "settingskit"]

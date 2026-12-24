@@ -603,7 +603,8 @@ for the 35-second one. It helps those who need it: the 45-second player goes fro
 run to 7, while the quick ones hardly change. Only the shards poured are kept, so a crystal
 may be made smaller later but never bigger: that would empty a full one.
 
-The box (`magicallocks.drawing.jewels`) is one drawing for both screens: a lined case with a
+The box (`magicallocks.drawing.jewels`) is one page of pieces for both screens, each drawing
+itself and answering a press on it: a lined case with a
 place for each unlock, its crystals in a cut and colour of their own. An empty crystal is an
 outline, shards fill it from the bottom, and a full one shines. A press picks a place, and two
 buttons pour: one shard, or all that fits. What's poured is kept as the box closes

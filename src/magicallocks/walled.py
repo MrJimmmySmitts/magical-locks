@@ -118,7 +118,7 @@ class WalledLesson(GuidedLock):
 
     # ----- the rules -----
 
-    def _show(self) -> None:
+    def show_move(self) -> None:
         """Show a move; with none in the parts begun, the one to begin next."""
         self._card = Card("", self._advise(self.touched) or Advice(coach.NEW_PART, self._next()))
 

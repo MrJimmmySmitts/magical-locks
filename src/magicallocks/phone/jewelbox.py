@@ -73,11 +73,8 @@ class JewelView:
             self.tap(event.local_position.x, event.local_position.y)
 
     def tap(self, x: float, y: float) -> None:
-        """Pick the unlock drawn at the pixel (``x``, ``y``), if there's one."""
-        at = self.fit.to_game(x, y)
-        key = jewels.unlock_at(at.x, at.y)
-        if key is not None:
-            self.box.pick(key)
+        """Hand a tap at the pixel (``x``, ``y``) to the piece it's on."""
+        if jewels.BOX.press(self.fit.to_game(x, y), jewels.WHOLE, self.box):
             self.show_box()
 
     def pour(self, shards: int) -> None:
@@ -115,7 +112,7 @@ class JewelView:
 
     def _draw(self) -> None:
         sketch = CanvasSketch(self.fit, self.colours)
-        jewels.draw(sketch, self.box.pouring, self.box.picked.key)
+        jewels.BOX.draw(sketch, jewels.WHOLE, self.box)
         shapes = self._shapes.shapes(sketch.marks)
         if shapes is not None:
             self.canvas.shapes = shapes
