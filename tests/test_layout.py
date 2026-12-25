@@ -70,7 +70,9 @@ class LayoutTests(unittest.TestCase):
         # tag needn't wait for this game's; requirements/libs.txt pins the tag it's tested on.
         lines = (ROOT / "requirements" / "libs.txt").read_text(encoding="utf-8").splitlines()
         pinned = [line for line in lines if "alloworld-kits@" in line]
-        tags = {line.split("@")[2].split("#")[0] for line in pinned}
+        dev = (ROOT / "requirements" / "dev.txt").read_text(encoding="utf-8").splitlines()
+        tools = [line for line in dev if "alloworld-kits@" in line]
+        tags = {line.split("@")[2].split("#")[0] for line in pinned + tools}
         self.assertEqual(len(tags), 1, tags)
         with (ROOT / "pyproject.toml").open("rb") as stream:
             declared = tomllib.load(stream)["project"]["dependencies"]

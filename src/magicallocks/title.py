@@ -67,7 +67,7 @@ def title(keeper: Keeper, frame: Frame) -> Flow:
         menu: Menu = TitleMenu(TITLE, items, lambda: _tour(keeper), subtitle=level, leave=Quit())
     else:
         menu = Menu(TITLE, items, subtitle=level, leave=Quit())
-    return Flow(menu, look=ArcaneLook())
+    return Flow(menu, look=ArcaneLook(), turns=frame.touch)
 
 
 def kept_vault(keeper: Keeper) -> str | None:

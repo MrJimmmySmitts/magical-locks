@@ -44,7 +44,7 @@ tasks:
       - >-
         {{.VENV_PYTHON}} -m pip install -e {{.KITS}}/arcadekit -e {{.KITS}}/sketchkit[qt,flet]
         -e {{.KITS}}/settingskit -e {{.KITS}}/menukit[qt,flet] -e {{.KITS}}/arcadeshell[qt,flet] -e {{.KITS}}/savekit -e {{.KITS}}/recordkit
-        -e {{.KITS}}/hudkit
+        -e {{.KITS}}/hudkit -e {{.KITS}}/alloengine
 
   fix:
     desc: Fix what ruff can, and format
@@ -98,13 +98,14 @@ tasks:
       - "{{.PYTHON}} -m coverage report"
 
   check:
-    desc: Before every commit - lint, types, dead code, dependencies, bandit, then the tests
+    desc: Before every commit - lint, types, dead code, dependencies, bandit, the design document, then the tests
     cmds:
       - task: lint
       - task: types
       - task: dead
       - task: deps
       - task: bandit
+      - task: design:check
       - task: cov
 
   record:
@@ -142,6 +143,16 @@ tasks:
     cmds:
       - "{{.PYTHON}} tools/build_android.py --copy-only"
       - "{{.PYTHON}} mobile/src/main.py"  # (Flet 1 has no python -m flet; ft.run opens a window)
+
+  design:
+    desc: Renew the design document from the code (`task design -- --page design.html` makes a page too)
+    cmds:
+      - "{{.PYTHON}} -m alloengine.design magicallocks {{.CLI_ARGS}}"
+
+  design:check:
+    desc: The design document says what the code does
+    cmds:
+      - "{{.PYTHON}} -m alloengine.design magicallocks --check"
 
   build:desktop:
     desc: The desktop download for this machine (PyInstaller), in dist/

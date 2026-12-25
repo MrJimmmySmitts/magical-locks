@@ -1,4 +1,8 @@
-# Magical Locks: the design
+# Magical Locks
+
+Minesweeper, as a magical lock, and no lock needs a guess.
+
+## What it is
 
 Minesweeper, as a magical lock. The game began as Minesweeper in
 [Number Go Up](https://github.com/MrJimmmySmitts/number-go-up), and became a game of its
@@ -8,13 +12,44 @@ modes in which a trap costs a life rather than the lock.
 
 How it began, inside Number Go Up, is in [origins.md](origins.md).
 
-## The lock
+It's free and offline: no accounts, servers or tracking. It runs on Windows, Linux and
+Android, with a test build for Macs.
+
+## The world
+
+You're an arcanist, and each lock is a face of rune stones holding arcane energy, some hiding a
+trap. There's no story yet: the world is in the words, and in the Vault of the Ancients, whose
+relics and lore pages are still to be written.
+
+### The words
+
+The game shouldn't need a glossary to be played: **what a player does is in plain words**: *open*
+a stone, *seal* a trap, *touch* a number to open the rest round it. The theme keeps the names of
+places, things and people (the vault, the charms, the arcanist), each of which says what it does
+where it's met. Until 0.15 a stone was *charged*, was *dissipated* and opened a *quiet* patch.
+The code keeps those names, and so does the rest of this document: they're what its rules are
+written in. A trap is **active** until it's **sealed** (0.15.0 said *marked*, which left what a
+mark did unsaid).
+
+**The compendium** (since 0.16) is there for the names all the same: what a dowsing rod, a Cross
+or a shard is, looked up when it's wanted rather than remembered from a tutorial. A **Compendium**
+button is beside the title in every mode; it pauses the play and opens at the page of the mode
+being played (Basics, The Vault or The Hourglass). It's what everything *is*; the Charms button
+stays, for what's carried in this vault and the relics found.
+
+## How it plays
+
+Pick a mode, touch a stone, read the numbers, seal the traps and open the rest. Three modes share
+those rules: The Vault, played over many evenings; The Hourglass, a run against the clock; and
+Classic, one lock at a time. What's in each is under [What's in it](#whats-in-it).
+
+### The lock
 
 A lock's face is a field of rune stones, each holding arcane energy, some hiding a
 trap. Touch a stone to **dissipate** it:
 
 - A trap goes off. In Hardcore the lock stays shut: the game is over. In Standard and
-  Zen the lock resets (see [Modes](#modes)).
+  Zen the lock resets (see [Modes and difficulties](#modes-and-difficulties)).
 - Otherwise the stone shows the **energy** round it: how many of its eight neighbours
   hide traps. A stone with none spreads the dissipation to its neighbours, across the
   whole quiet patch, to its numbered edge.
@@ -51,7 +86,7 @@ As in the original:
   boards). Opening a lock pops them up, the new opening marked and any other size's or
   mode's a pick away.
 
-## Modes and difficulties
+### Modes and difficulties
 
 What to play is picked first: **The Vault** (the Vault of the Ancients), [The
 Hourglass](#the-hourglass-a-run-against-the-clock), which has no difficulties, or **Classic**
@@ -95,38 +130,30 @@ The records are kept for each size in each mode. Hardcore keeps the keys every l
 counted under before there were modes (`beginner`), so records from before carry on
 as Hardcore's; Standard and Zen add theirs (`beginner.standard`, `beginner.zen`). Zen earns half the experience (at least 1).
 
-## Twelve sizes, all open
+### Sectors
 
-| Size | Key | Stones | Traps |
-| --- | --- | --- | --- |
-| Trinket | `trinket` | 6 by 6 | 4 |
-| Padlock | `beginner` | 9 by 9 | 10 |
-| Coffer | `coffer` | 12 by 12 | 18 |
-| Chest | `intermediate` | 16 by 16 | 35 |
-| Strongbox | `strongbox` | 22 by 16 | 56 |
-| Door | `expert` | 30 by 16 | 85 |
-| Vault | `vault` | 30 by 24 | 130 |
-| Reliquary | `reliquary` | 36 by 28 | 182 |
-| Sanctum | `sanctum` | 48 by 32 | 275 |
-| Citadel | `citadel` | 64 by 48 | 550 |
-| Labyrinth | `labyrinth` | 96 by 64 | 1,100 |
-| Archive | `archive` | 128 by 96 | 2,200 |
-| Vault of the Ancients | `ancients` | 576 by 576 | 59,940 |
+The sanctum and the bigger locks are split into **sectors** of 16 by 16 stones (six in
+a sanctum, 48 in an archive), each a chest's size, so each is a puzzle of its own (smaller ones would make it trivial), as in the endless
+versions of the game. Faint lines show where they meet. Once every stone in a sector
+that isn't a trap is dissipated, the sector is **solved**: it's ringed in green (on the
+map too), its traps are sealed by the lock, each with a dimmer star than the player's
+own seals (so the two are told apart at a glance), and for a second and a half a note
+says how many sectors are left. That tells the player nothing they
+couldn't have worked out, so it saves sealing by hand without making a guess of any
+lock. Solved sectors are what a reset keeps.
 
-Every size is open from the start. Until 0.16 each opened once the one before it had been opened
-enough times (51 locks from the trinket to the archive), but Classic is now the side dish, to
-dip into at any size, so there's nothing to earn first. The trap density climbs with the size,
-from one stone in nine to the door's 18 in a hundred, and stays about there beyond. Until 0.13 it
-climbed to one in five; that was a little too hard, so every size from the coffer up has about a
-tenth fewer traps (the trinket and the padlock, already the gentlest, are as they were).
-The records made before are kept beside the new ones.
+### The arcanist
 
-The padlock, the chest and the door are the original's difficulties, and keep their
-keys, so records kept under them carry on; no size's key ever changes. An archive is
-twelve thousand stones: an evening's play, made of 48 sectors, each a puzzle of its own.
-Classic opens at the trinket until another size is picked.
+Each lock opened earns experience by its size: 1 for a trinket or a padlock, 2 for a
+coffer, 3 for a chest, 5 for a strongbox, 8 for a door, 15 for a vault, 22 for a
+reliquary, 30 for a sanctum, 60 for a citadel, 120 for a labyrinth and 240 for an
+archive, half that in Zen; a lock that stays shut earns nothing. Level 2 takes 3
+experience and each level 3 more than the last (3, 9, 18, 30, ...), up to level 20
+(570). The level is a measure of how far the arcanist has come; it opens nothing.
 
-## The controls
+Locks shows every size's count and fastest times.
+
+### The controls
 
 Two ways to play (`controls`), picked in the settings since 0.16:
 
@@ -144,23 +171,7 @@ What a lesson, a tooltip or the compendium says to do has a mark in it for each 
 (`{open}`, `{seal}`, `{touch}`), filled in for the controls and the screen in use, so the words
 always match what the player's hand does. A test looks for any that name a way themselves.
 
-## The words
-
-The game shouldn't need a glossary to be played: **what a player does is in plain words**: *open*
-a stone, *seal* a trap, *touch* a number to open the rest round it. The theme keeps the names of
-places, things and people (the vault, the charms, the arcanist), each of which says what it does
-where it's met. Until 0.15 a stone was *charged*, was *dissipated* and opened a *quiet* patch.
-The code keeps those names, and so does the rest of this document: they're what its rules are
-written in. A trap is **active** until it's **sealed** (0.15.0 said *marked*, which left what a
-mark did unsaid).
-
-**The compendium** (since 0.16) is there for the names all the same: what a dowsing rod, a Cross
-or a shard is, looked up when it's wanted rather than remembered from a tutorial. A **Compendium**
-button is beside the title in every mode; it pauses the play and opens at the page of the mode
-being played (Basics, The Vault or The Hourglass). It's what everything *is*; the Charms button
-stays, for what's carried in this vault and the relics found.
-
-## The tutorial
+### The tutorial
 
 The first tester (December 2026) found the guided steps hard to follow, worked the words out
 from context, and asked to play while small pop-ups said what each choice did. So the
@@ -212,7 +223,7 @@ Neither ends in a loss: the last life, or the last of the sand, is given back, a
 what it would have meant. They're small versions of the modes' rules, not the modes themselves:
 a trap in The Vault's costs a life but doesn't deal the zone again, which the card says.
 
-## The tour of the modes
+### The tour of the modes
 
 A spotlight on the mode list, The Vault, The Hourglass, Classic and the difficulty list in
 turn, with a card beside each. It opened the first Play until 0.15; now it's for an app that
@@ -225,19 +236,110 @@ part is on the screen, everything but the lit part fades instead.
 To see it in the game itself, press T in the settings (on a phone, tap the title five times)
 and **Replay modes tour** shows.
 
-## Sectors
+### The title menu
 
-The sanctum and the bigger locks are split into **sectors** of 16 by 16 stones (six in
-a sanctum, 48 in an archive), each a chest's size, so each is a puzzle of its own (smaller ones would make it trivial), as in the endless
-versions of the game. Faint lines show where they meet. Once every stone in a sector
-that isn't a trap is dissipated, the sector is **solved**: it's ringed in green (on the
-map too), its traps are sealed by the lock, each with a dimmer star than the player's
-own seals (so the two are told apart at a glance), and for a second and a half a note
-says how many sectors are left. That tells the player nothing they
-couldn't have worked out, so it saves sealing by hand without making a guess of any
-lock. Solved sectors are what a reset keeps.
+On its own, the game opens on a title menu (menukit's, in the game's own look: see
+"The look"), and Esc
+or Menu goes back to it from a lock:
 
-## The Vault of the Ancients
+- **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
+  can't be pressed while there's none.
+- **Play**: the menu of modes; each opens where it was left (at first, it asks whether to be
+  shown how instead).
+- **Tutorials**: a practice lock for each mode (they aren't remembered as the size picked).
+- **Locks** and **Relics**: pages to read, the locks opened and the fastest times, and
+  the relics and lore pages found.
+- **Tester form** (the computer's): opens the testers' questions (how it looks and plays,
+  balance, replayability, open comments) in the browser. It's one offline page, copied beside
+  the save with the version and system filled in; nothing in it has to be answered, and
+  nothing is sent: the tester saves their answers as a file and emails it.
+- **Settings**: the controls, saying what those picked do, and on the computer the theme and full
+  screen, kept in `settings.json` beside the save. A phone follows its own light or dark and
+  fills its screen, so it has neither of those, nor the form or **Quit**.
+
+**On a phone held upright** every menu is laid out for it (menukit's upright stage): a narrow,
+tall page the shape of the screen, its buttons most of the way across and words too long for a
+line going on to another. **Locks** and **Relics** have a **Next page** button when there's more
+than fits. Before 0.16.1 a phone drew the computer's wide page, shrunk to its width, and
+everything on it was too small.
+
+Inside Number Go Up the game has no title menu: the app's Side Quests card is its menu,
+and it takes only `magicallocks.embed` (the game, its vault and the vault's buttons),
+never the title, the settings or the save.
+
+### The save
+
+`save.json`: the arcanist's experience, the size and mode last picked, the one last picked in
+Classic (`classic`), and for each
+size in each mode the locks played and opened and the records: its top 10 of the
+fastest openings, each with its time (to the millisecond) and the day (a recordkit
+`RecordBook` under `records`). An older save reads as Hardcore's, and one from before
+the records, which kept only the fastest opening of each, as a board with that opening
+on it (no date: "earlier"). It's checked as it's
+read; a damaged one is put aside as `save.json.damaged`, never deleted. Each mode's
+Vault of the Ancients is kept in a file of its own beside it, and the relics and lore
+pages found in vaults are in the save itself (`relics`), each checked to be a real one, as are the shards earned and
+poured into each crystal (`shards`, `crystals`) (see
+[The Vault of the Ancients](#the-vault-of-the-ancients)).
+
+<!-- engine: controls -->
+### Controls
+
+- Click to open a stone
+- Right-click to seal a trap
+- Click a number to open the rest round it
+- Drag to move, scroll to zoom
+- M: the map
+
+| Control | Keys |
+| --- | --- |
+| Left | Left, A |
+| Right | Right, D |
+| Up | Up, W |
+| Down | Down, S |
+| Action | Enter |
+| Alt | X |
+| Pause | Space |
+
+Variants: Tutorial, Vault tutorial, Hourglass tutorial, Trinket, Padlock, Coffer, Chest, Strongbox, Door, Vault, Reliquary, Sanctum, Citadel, Labyrinth, Archive, Vault of the Ancients, The Hourglass.
+
+Modes: Standard, Zen, Hardcore.
+<!-- engine: end -->
+
+## What's in it
+
+### Twelve sizes, all open
+
+| Size | Key | Stones | Traps |
+| --- | --- | --- | --- |
+| Trinket | `trinket` | 6 by 6 | 4 |
+| Padlock | `beginner` | 9 by 9 | 10 |
+| Coffer | `coffer` | 12 by 12 | 18 |
+| Chest | `intermediate` | 16 by 16 | 35 |
+| Strongbox | `strongbox` | 22 by 16 | 56 |
+| Door | `expert` | 30 by 16 | 85 |
+| Vault | `vault` | 30 by 24 | 130 |
+| Reliquary | `reliquary` | 36 by 28 | 182 |
+| Sanctum | `sanctum` | 48 by 32 | 275 |
+| Citadel | `citadel` | 64 by 48 | 550 |
+| Labyrinth | `labyrinth` | 96 by 64 | 1,100 |
+| Archive | `archive` | 128 by 96 | 2,200 |
+| Vault of the Ancients | `ancients` | 576 by 576 | 59,940 |
+
+Every size is open from the start. Until 0.16 each opened once the one before it had been opened
+enough times (51 locks from the trinket to the archive), but Classic is now the side dish, to
+dip into at any size, so there's nothing to earn first. The trap density climbs with the size,
+from one stone in nine to the door's 18 in a hundred, and stays about there beyond. Until 0.13 it
+climbed to one in five; that was a little too hard, so every size from the coffer up has about a
+tenth fewer traps (the trinket and the padlock, already the gentlest, are as they were).
+The records made before are kept beside the new ones.
+
+The padlock, the chest and the door are the original's difficulties, and keep their
+keys, so records kept under them carry on; no size's key ever changes. An archive is
+twelve thousand stones: an evening's play, made of 48 sectors, each a puzzle of its own.
+Classic opens at the trinket until another size is picked.
+
+### The Vault of the Ancients
 
 A long game, played over many evenings: 576 by 576 stones (331,776, twenty-seven
 archives), in 9 by 9 **zones** of 64 by 64, each in sixteen sectors of 16. The trap
@@ -291,7 +393,7 @@ and that it can't be undone, with No (Keep playing, on the phone) the default. Y
 the vault's file go, stops the vault in play being kept (so its clock can't write it
 back), and begins a new game, which deals a new vault.
 
-### Finds, charms and sealed zones
+#### Finds, charms and sealed zones
 
 The vault's seed also lays out what's hidden in it (`finds`), the same every time, so
 only what's been found is kept. Six sectors hide a key and 24 a relic or a lore page,
@@ -363,7 +465,7 @@ laid out as it was
 (`tests/fixtures/vault_v2.json`, written by 0.8.1, and `vault_v3.json`, by 0.12.0). Abandon it, or open it, and the
 next is laid out anew.
 
-### Guardians and runes
+#### Guardians and runes
 
 Every zone but the middle one has three special sectors, laid out by the seed with
 the finds (`finds`), and outlined over the stones while they're unsolved, named at the
@@ -405,105 +507,7 @@ The vault's form keeps the charms earned by beating clocks before 0.13 (`earned`
 with the finds when the charms are checked) and each running clock's steps left (`clocks`), refused for a
 sector that isn't timed, is solved, or has more time than a clock gives.
 
-## The arcanist
-
-Each lock opened earns experience by its size: 1 for a trinket or a padlock, 2 for a
-coffer, 3 for a chest, 5 for a strongbox, 8 for a door, 15 for a vault, 22 for a
-reliquary, 30 for a sanctum, 60 for a citadel, 120 for a labyrinth and 240 for an
-archive, half that in Zen; a lock that stays shut earns nothing. Level 2 takes 3
-experience and each level 3 more than the last (3, 9, 18, 30, ...), up to level 20
-(570). The level is a measure of how far the arcanist has come; it opens nothing.
-
-Locks shows every size's count and fastest times.
-
-## The title menu
-
-On its own, the game opens on a title menu (menukit's, in the game's own look: see
-"The look"), and Esc
-or Menu goes back to it from a lock:
-
-- **Carry on the vault**: the Vault of the Ancients kept in the mode last played; it
-  can't be pressed while there's none.
-- **Play**: the menu of modes; each opens where it was left (at first, it asks whether to be
-  shown how instead).
-- **Tutorials**: a practice lock for each mode (they aren't remembered as the size picked).
-- **Locks** and **Relics**: pages to read, the locks opened and the fastest times, and
-  the relics and lore pages found.
-- **Tester form** (the computer's): opens the testers' questions (how it looks and plays,
-  balance, replayability, open comments) in the browser. It's one offline page, copied beside
-  the save with the version and system filled in; nothing in it has to be answered, and
-  nothing is sent: the tester saves their answers as a file and emails it.
-- **Settings**: the controls, saying what those picked do, and on the computer the theme and full
-  screen, kept in `settings.json` beside the save. A phone follows its own light or dark and
-  fills its screen, so it has neither of those, nor the form or **Quit**.
-
-Inside Number Go Up the game has no title menu: the app's Side Quests card is its menu,
-and it takes only `magicallocks.embed` (the game, its vault and the vault's buttons),
-never the title, the settings or the save.
-
-## The look
-
-Shapes and colours, no art: magic, in a deep purple. The **dark theme** (the first) is
-a purple-black world: the lock glows deep purple out past its gold rim, a trap that
-went off glows red, and solved sectors, rune and guardian sectors and a raised ward
-are ringed in glowing light. The title menu's clouds of purple light drift and
-sparkles glitter over them; the title glows with a sparkle either side, and the
-button picked out glows, sparkles twinkling on its corners. In play nothing moves: a
-lock is drawn again only when it changes, so a big one stays quick, on the phone too.
-The **light theme** is plain, with the same deep purple for its accent, and nothing
-glows (`drawing/glow`, `drawing/menus`).
-
-Stones still charged are violet; a dissipated stone is flat, its number in its own
-colour (as in the original: 1 in the theme's main colour, 2 green, 3 red, ...; each
-differs in both themes). A seal is an amber star (✦); a trap is a violet dot, and the
-one that went off a red stone with a flare round it.
-
-What's finished with fades into the ground (`drawing/done`): the numbers and starred traps of
-a solved sector, so the eye goes to what's still to do. A number along its edge that counts
-stones in a sector not solved yet stays bright, as it's still a clue, and so does a trap a
-charm found or that went off, until its sector is solved. A lock of one sector never fades.
-
-**What can be pressed looks like it.** Anything that does something is a real control, a
-button with its fill or outline as Pause and New game are, so it's plain it can be pressed.
-Words alone are only for a reason of their own, such as a pop-up's Close beside the button
-that matters more. The Shards button was bare words on the phone, and read as a figure.
-
-Inside another app (Number Go Up) the screens round the lock are the app's, but the
-lock is drawn in the game's own colours (`drawing/dress`): the dark theme if the app's
-screens are dark, else the light.
-
-**Notes** (a sector solved, a trap, a find, a charm used) show for a second and a half,
-in the banner in the middle of the screen, wherever the view is and at any zoom (a trap's in a run of The Hourglass, half that: it's in the way)
-(arcadeshell's `centred_notes`: `words.says`). They were
-drawn over the stone where it happened, for three seconds: lingering, and missed
-whenever that stone was out of sight.
-
-Big locks don't fit on a screen: drag to move round (on the computer, a press that
-moves 12 pixels; at 6 a click that slipped moved the view), and pinch to zoom (on the phone)
-or turn the wheel (on the computer). **The edge** has to be plain: on the phone, a
-player only found it by finding they couldn't drag any further. So the lock is set in
-a rim of tarnished gold, unlike any stone and the screen behind, and the view moves
-past the edge until it's in the middle of the screen, so the stones along it can be
-brought to the middle as any others can (a lock that fits the screen one way stays
-in the middle that way). A lock that fits whole at a size to tap (the trinket and the
-tutorial on a phone) doesn't zoom or move at all: there's nothing better to zoom to. Only the stones in sight are drawn, and with
-more than a whole sanctum's worth in sight they're drawn as the map draws them: each
-run of alike stones in a row as one box, the gaps as lines, the numbers and seals
-only while they're big enough to read. An archive's opening view on the computer
-went from 28 ms a paint to 3, and a phone pinched out to a whole archive sends a
-kilobyte, not a megabyte and a half. **The map** is
-a screen of its own, behind the Map button (or M): the whole lock, solved sectors
-ringed in green, the part in view outlined. Tap or click a place to go there; Back
-(or Esc) goes back to where you were. The clock runs on. It used to sit in a corner
-of the play, but on the phone it took about two thirds of each frame's work, and
-it was too small to steer by on an archive.
-
-Lives left show beside the time: `3/5`, `∞` in Zen, `1/1` in Hardcore.
-
-**Paused**, the lock is hidden and the banner says "Click to resume" (or "tap"): pressing
-the lock anywhere carries on, as Pause's button does, and does nothing else.
-
-## The Hourglass: a run against the clock
+### The Hourglass: a run against the clock
 
 The countdown decides everything: how far out dare you go before the sand runs out? The run
 (`magicallocks.hourglass`), its upgrades (`magicallocks.upgrades`) and its charms
@@ -620,17 +624,221 @@ first). A day's run, seeded the same for everyone and without unlocks, could fol
 **The order to build it**: a bare run (the lock, the clock, lives, experience; done), to find
 out whether it's fun; then upgrades and charms (done); then the unlocks (done); then its records, in Number Go Up too.
 
-## The save
+## What it's made of
 
-`save.json`: the arcanist's experience, the size and mode last picked, the one last picked in
-Classic (`classic`), and for each
-size in each mode the locks played and opened and the records: its top 10 of the
-fastest openings, each with its time (to the millisecond) and the day (a recordkit
-`RecordBook` under `records`). An older save reads as Hardcore's, and one from before
-the records, which kept only the fastest opening of each, as a board with that opening
-on it (no date: "earlier"). It's checked as it's
-read; a damaged one is put aside as `save.json.damaged`, never deleted. Each mode's
-Vault of the Ancients is kept in a file of its own beside it, and the relics and lore
-pages found in vaults are in the save itself (`relics`), each checked to be a real one, as are the shards earned and
-poured into each crystal (`shards`, `crystals`) (see
-[The Vault of the Ancients](#the-vault-of-the-ancients)).
+<!-- engine: roles -->
+### Entity: what's there
+
+None of its own.
+
+### Behaviour: where they go next
+
+None of its own.
+
+### Action: what's done
+
+- **Charm**: Something used on a lock.
+  - **Scry**: A scrying stone: finds a trap, any of those there.
+  - **Fork**: A tuning fork: finds a trap beside a dissipated stone, the nearest.
+  - **Watch**: A stopwatch: the sand stands still.
+  - **Ward**: Soaks up the next trap in its zone.
+  - **Heart**: Gives its zone a life, even past those it started with.
+  - **Rod**: Finds a trap the numbers already prove (dowsing).
+
+Each a `Ward`: Ward.
+
+Each a `Scry`: Scrying stone.
+
+Each a `Heart`: Heart.
+
+Each a `Rod`: Dowsing rod.
+
+Each a `Fork`: Tuning fork.
+
+Each a `Watch`: Stopwatch.
+
+### Effect: what's on someone for a while
+
+None of its own.
+
+### Rule: what's in force, told of each moment
+
+- **RunRule**: Something in force in a run, told of its moments; here, it does nothing at any.
+  - **LongerGlass**: More sand to start with.
+  - **FirstSight**: A trap found in the first sector.
+  - **DeepPocket**: A charm to start with: the first of those not carried yet.
+  - **StoutHeart**: A life more to start with.
+  - **FourthCard**: An upgrade more to pick from at each level.
+  - **FullGlass**: More sand, at once.
+  - **GoldenSand**: More sand from every sector.
+  - **HeldBreath**: The sand stands still in each new sector.
+  - **LastGrains**: Sand turned back as it runs out, once for each taken.
+  - **SpareLife**: A life more.
+  - **Mending**: A lost life back, every so many sectors.
+  - **CharmedLife**: A trap may cost nothing.
+  - **KeenEye**: A trap found in each new sector.
+  - **SecondOpening**: A second patch opened in each new sector.
+  - **RestlessHeart**: More lives, but faster sand.
+  - **DeepGlass**: More sand at once, but more traps in each new sector.
+  - **HungryMind**: More experience, but faster sand.
+
+Each a `LongerGlass`: Longer glass.
+
+Each a `FirstSight`: First sight.
+
+Each a `DeepPocket`: Deep pocket.
+
+Each a `StoutHeart`: Stout heart.
+
+Each a `FourthCard`: Fourth card.
+
+Each a `FullGlass`: Full glass.
+
+Each a `SpareLife`: Spare life.
+
+Each a `KeenEye`: Keen eye.
+
+Each a `GoldenSand`: Golden sand.
+
+Each a `HeldBreath`: Held breath.
+
+Each a `LastGrains`: Last grains.
+
+Each a `Mending`: Mending.
+
+Each a `CharmedLife`: Charmed life.
+
+Each a `SecondOpening`: Second opening.
+
+Each a `RestlessHeart`: Restless heart.
+
+Each a `DeepGlass`: Deep glass.
+
+Each a `HungryMind`: Hungry mind.
+
+### Piece: what's on the screen
+
+- **Case**: The case itself, its lid open: nothing on it to press.
+- **Crystals**: An unlock's place in the box: its crystals side by side, and its name under them.
+- **Words**: The card itself, and on it what the last touch did and the move to try.
+- **ShowMe**: The button that lights the next move the numbers prove, till the lesson's over.
+
+Each a `Words`: words.
+
+Each a `ShowMe`: show me.
+
+Each a `Crystals`: Longer glass, First sight, Deep pocket, Stout heart, Fourth card.
+
+Each a `Case`: case.
+<!-- engine: end -->
+
+## How it looks and sounds
+
+There's no sound yet.
+
+### The look
+
+Shapes and colours, no art: magic, in a deep purple. The **dark theme** (the first) is
+a purple-black world: the lock glows deep purple out past its gold rim, a trap that
+went off glows red, and solved sectors, rune and guardian sectors and a raised ward
+are ringed in glowing light. The title menu's clouds of purple light drift and
+sparkles glitter over them; the title glows with a sparkle either side, and the
+button picked out glows, sparkles twinkling on its corners. In play nothing moves: a
+lock is drawn again only when it changes, so a big one stays quick, on the phone too.
+The **light theme** is plain, with the same deep purple for its accent, and nothing
+glows (`drawing/glow`, `drawing/menus`).
+
+Stones still charged are violet; a dissipated stone is flat, its number in its own
+colour (as in the original: 1 in the theme's main colour, 2 green, 3 red, ...; each
+differs in both themes). A seal is an amber star (✦); a trap is a violet dot, and the
+one that went off a red stone with a flare round it.
+
+What's finished with fades into the ground (`drawing/done`): the numbers and starred traps of
+a solved sector, so the eye goes to what's still to do. A number along its edge that counts
+stones in a sector not solved yet stays bright, as it's still a clue, and so does a trap a
+charm found or that went off, until its sector is solved. A lock of one sector never fades.
+
+**What can be pressed looks like it.** Anything that does something is a real control, a
+button with its fill or outline as Pause and New game are, so it's plain it can be pressed.
+Words alone are only for a reason of their own, such as a pop-up's Close beside the button
+that matters more. The Shards button was bare words on the phone, and read as a figure.
+
+Inside another app (Number Go Up) the screens round the lock are the app's, but the
+lock is drawn in the game's own colours (`drawing/dress`): the dark theme if the app's
+screens are dark, else the light.
+
+**Notes** (a sector solved, a trap, a find, a charm used) show for a second and a half,
+in the banner in the middle of the screen, wherever the view is and at any zoom (a trap's in a run of The Hourglass, half that: it's in the way)
+(arcadeshell's `centred_notes`: `words.says`). They were
+drawn over the stone where it happened, for three seconds: lingering, and missed
+whenever that stone was out of sight.
+
+Big locks don't fit on a screen: drag to move round (on the computer, a press that
+moves 12 pixels; at 6 a click that slipped moved the view), and pinch to zoom (on the phone)
+or turn the wheel (on the computer). **The edge** has to be plain: on the phone, a
+player only found it by finding they couldn't drag any further. So the lock is set in
+a rim of tarnished gold, unlike any stone and the screen behind, and the view moves
+past the edge until it's in the middle of the screen, so the stones along it can be
+brought to the middle as any others can (a lock that fits the screen one way stays
+in the middle that way). A lock that fits whole at a size to tap (the trinket and the
+tutorial on a phone) doesn't zoom or move at all: there's nothing better to zoom to. Only the stones in sight are drawn, and with
+more than a whole sanctum's worth in sight they're drawn as the map draws them: each
+run of alike stones in a row as one box, the gaps as lines, the numbers and seals
+only while they're big enough to read. An archive's opening view on the computer
+went from 28 ms a paint to 3, and a phone pinched out to a whole archive sends a
+kilobyte, not a megabyte and a half. **The map** is
+a screen of its own, behind the Map button (or M): the whole lock, solved sectors
+ringed in green, the part in view outlined. Tap or click a place to go there; Back
+(or Esc) goes back to where you were. The clock runs on. It used to sit in a corner
+of the play, but on the phone it took about two thirds of each frame's work, and
+it was too small to steer by on an archive.
+
+Lives left show beside the time: `3/5`, `∞` in Zen, `1/1` in Hardcore.
+
+**Paused**, the lock is hidden and the banner says "Click to resume" (or "tap"): pressing
+the lock anywhere carries on, as Pause's button does, and does nothing else.
+
+## What was decided
+
+The reasons are where each thing is described. The ones that shape the rest:
+
+- **No lock needs a guess**, whatever it costs to deal. The hints keep to it too: a dowsing rod
+  seals only what the numbers in sight already prove.
+- **A mistake costs a life, not the lock**, outside Hardcore, and it's shown before the reset.
+- **The Vault is first** (0.16), with Classic beside it and every size open.
+- **Standard controls are the default** (0.16), so anyone who knows Minesweeper can play at once.
+- **Plain words for what a player does**, themed names for places, things and people.
+- **What's kept stays kept.** No size's key changes, a vault keeps the layout it was begun with,
+  and a damaged file is put aside, never deleted.
+- **Three of the engine's roles, not six** (December 2026). Charms are actions, upgrades and
+  unlocks are rules, and the jewellery box and a lesson's card are pieces. The stones aren't
+  entities: a vault has 331,776, too many to make an object of each. Nothing in a lock moves, so
+  there are no behaviours, and the one thing that lasts a while, the sand standing still, is a
+  single countdown, so there are no effects.
+
+## Where it stands
+
+All three modes are built, with their tutorials, on the computer and the phone. Testers are playing
+0.16.0. Since then the game has moved onto AlloEngine's roles, with nothing new to play and nothing
+meant to feel different. Not finished:
+
+- The relics' and lore pages' names and words are placeholders.
+- Veiled sectors are resting while a fault with them is found.
+- The Hourglass keeps no records until its numbers settle.
+
+<!-- engine: kits -->
+Made with: arcadekit, sketchkit, hudkit, arcadeshell, recordkit, savekit, menukit, settingskit.
+<!-- engine: end -->
+
+## What's next
+
+- Write the twelve relics and the twelve lore pages.
+- Find the fault with Veiled, and bring it back.
+- The Hourglass's records, in Number Go Up too, once its numbers settle.
+- The elders' keys: Plop's story has a green slime version of this game, with the Vault of the
+  Ancients as the elders' vault. Nothing is built for it.
+
+Still undecided:
+
+- Whether The Hourglass gets a day's run, dealt the same for everyone.
+- When Number Go Up takes the version on AlloEngine's roles. It has 0.16.0.

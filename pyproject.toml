@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "magicallocks"
-version = "0.16.0"
+version = "0.16.1"
 description = "Magical Locks: dissipate a lock's arcane energies without setting off its traps, on the desktop and Android."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -16,7 +16,7 @@ dependencies = [
     "arcadekit>=0.4.27,<0.5",
     "sketchkit>=0.4.9,<0.5",
     "settingskit>=0.2.0,<0.3",
-    "menukit>=0.5.0,<0.6",
+    "menukit>=0.5.4,<0.6",
     "arcadeshell>=0.9.8,<0.10",
     "hudkit>=0.1.1,<0.2",
     "savekit>=0.1.1,<0.2",
