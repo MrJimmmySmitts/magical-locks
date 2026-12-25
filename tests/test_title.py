@@ -20,7 +20,7 @@ from magicallocks.keeper import Keeper
 from magicallocks.lock import Size
 from magicallocks.modemenu import ALONE, BACK, SHOW_ME, WAYS
 from magicallocks.modes import Mode
-from magicallocks.palette import DARK
+from magicallocks.palette import DARK, LIGHT
 from magicallocks.relics import RELICS
 from magicallocks.save import NAME, Save, read, store
 from magicallocks.settings import (
@@ -155,6 +155,40 @@ class TitleTests(unittest.TestCase):
         modes.draw(sketch, stage)
         for way in WAYS:
             self.assertIn(way.hint, said)
+
+    def test_on_a_phone_every_menu_is_upright_with_its_words_big_enough_to_read(self) -> None:
+        width, height, least = 360.0, 640.0, 12.0  # a small phone, in its own units
+        keeper = self.keeper(Save(taught=True, toured=True, relics=[RELICS[0].key]))
+        for path in ((), ("Play",), ("Tutorials",), ("Play", "The Vault"), ("Locks",),
+                     ("Relics",), ("Settings",)):  # fmt: skip
+            for colours in (DARK, LIGHT):
+                with self.subTest(path, light=colours is LIGHT):
+                    flow = title(keeper, Window().frame(touch=True))
+                    flow.fit_to(width, height)
+                    for label in path:
+                        assert isinstance(flow.screen, Menu)
+                        flow.apply(self.press(flow.screen, label))  # type: ignore[arg-type]
+                    stage, sizes = flow.stage, []
+                    dp = min(width / stage.width, height / stage.height)
+                    sketch = mock.MagicMock()
+                    sketch.colours = colours
+                    sketch.points.side_effect = lambda size: size
+                    flow.draw(sketch)
+                    for call in sketch.text.call_args_list:
+                        x, y, words = call.args
+                        size = call.kwargs["points"]
+                        sizes.append(size * dp)
+                        half = len(words) * size * 0.5 / 2
+                        self.assertGreaterEqual(x - half, 0, words)
+                        self.assertLessEqual(x + half, stage.width, words)
+                        self.assertLess(y, stage.height, words)
+                    self.assertEqual(flow.fault_count, 0)
+                    self.assertGreaterEqual(min(sizes), least)
+
+    def test_the_computer_s_menus_keep_their_wide_stage(self) -> None:
+        flow = title(self.keeper(), Window().frame())
+        flow.fit_to(600.0, 900.0)
+        self.assertEqual(flow.stage, Stage())
 
     def test_the_desktop_has_every_item_and_a_phone_no_form_or_quit(self) -> None:
         keeper = self.keeper()

@@ -1,7 +1,7 @@
 # Working on Magical Locks
 
 For anyone, person or coding agent, changing this repository. README.md describes the
-game and its layout; docs/design.md, its design. The tasks are in `Taskfile.yml`.
+game and its layout; docs/design.md, its design (`task design` renews the parts AlloEngine writes). The tasks are in `Taskfile.yml`.
 
 ## The project
 

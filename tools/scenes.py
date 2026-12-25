@@ -189,6 +189,8 @@ def menus(seed: int) -> Iterator[str | Look]:
                 touch=seed % 4 == 0, full_screen=lambda _on: None, light=lambda _on: None
             )
             flow = title(keeper, frame)
+            if frame.touch:
+                flow.fit_to(448.0, 960.0)  # (a phone's screen, upright)
             stage = flow.stage
             assert isinstance(stage, Stage)
             for _turn in range(60):

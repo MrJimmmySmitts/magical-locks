@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING
 
 from arcadeshell.app import PLAY
 from arcadeshell.spec import join_variant
-from menukit.menu import BUTTON_WIDTH, Item, Menu
+from menukit import look
+from menukit.menu import Item, Menu, button_size
 from menukit.screen import Back, Box, Move, Push, Quit, Stage
 
 from magicallocks.hourglass import HOURGLASS
@@ -40,6 +41,8 @@ TOP = 0.38  # where the buttons start, as a share of the stage's height
 BUTTON = 76.0  # a button's height, in the stage's units
 HINT = 28.0  # a hint's
 STEP = 142.0  # from one button to the next: the button, its hint and a gap
+UPRIGHT_STEP = 220.0  # on a phone held upright, where a hint may take two lines
+BOTTOM = 0.95  # where the last button ends there, at the most
 
 
 @dataclass(frozen=True)
@@ -79,19 +82,28 @@ class HintedMenu(Menu):
 
     def boxes(self, stage: Stage) -> list[Box]:
         """Return where each button is: a column, with room under each for its hint."""
-        left = stage.middle - BUTTON_WIDTH / 2
-        top = stage.height * TOP
-        return [
-            Box(left, top + index * STEP, BUTTON_WIDTH, BUTTON) for index in range(len(self.items))
-        ]
+        width, height, _gap = button_size(stage)
+        top, count = stage.height * TOP, len(self.items)
+        step = STEP
+        if stage.upright:
+            step = min(UPRIGHT_STEP, (stage.height * BOTTOM - top - height) / max(count - 1, 1))
+        else:
+            height = BUTTON
+        left = stage.middle - width / 2
+        return [Box(left, top + index * step, width, height) for index in range(count)]
 
     def draw(self, sketch: Sketch, stage: Stage) -> None:
         """Draw the menu, then each hint under its button."""
         super().draw(sketch, stage)
         points = sketch.points(HINT)
+        under = 1.1 if stage.upright else 0.75  # (its middle, below the button)
         for hint, box in zip(self.hints, self.boxes(stage), strict=False):
-            sketch.text(stage.middle, box.y + box.height + HINT * 0.75, hint,
-                        colour=sketch.colours.muted, points=points)  # fmt: skip
+            room = stage.width * look.ROOM
+            lines = look.wrapped(hint, HINT, room) if stage.upright else (hint,)
+            for index, line in enumerate(lines):
+                y = box.y + box.height + HINT * (under + index * look.LINES_APART)
+                sketch.text(stage.middle, y, line, colour=sketch.colours.muted,
+                            points=points)  # fmt: skip
 
 
 def modes_menu(keeper: Keeper) -> Menu:

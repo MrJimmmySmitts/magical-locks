@@ -66,8 +66,19 @@ class ArcaneLook(Look):
             super().heading(sketch, stage, title, subtitle, top)
             return
         colours = sketch.colours
+        over, under = plain.set_heading(stage, title, subtitle, top)
+        for line, y in over.lines:
+            self._title(sketch, stage, line, over.size, y)
+        if under is None:
+            return
+        for line, y in under.lines:
+            sketch.text(stage.middle, y, line, colour=colours.muted,
+                        points=sketch.points(under.size))  # fmt: skip
+
+    def _title(self, sketch: Sketch, stage: Stage, title: str, size: float, top: float) -> None:
+        """Write a line of a title, glowing, with a sparkle either side."""
+        colours = sketch.colours
         deep = arcane(colours)
-        size = plain.fitted(title, plain.TITLE, stage.width * 0.9)
         points = sketch.points(size)
         wide = min(len(title) * size * plain.CHARACTER_WIDTH * 0.95, stage.width * 0.8)
         haze = size * TITLE_HAZE
@@ -84,11 +95,6 @@ class ArcaneLook(Look):
             beat = 0.75 + 0.25 * math.sin(self.clock * TWINKLE + phase)
             glow.sparkle(sketch, (stage.middle + side * (wide / 2 + TITLE_SPARKLE * 1.6), top),
                          TITLE_SPARKLE * beat, sparkle(colours), glow=deep)  # fmt: skip
-        if subtitle:
-            small = plain.fitted(subtitle, plain.SUBTITLE, stage.width * 0.9)
-            below = top + plain.TITLE * 0.75 + plain.SUBTITLE
-            sketch.text(stage.middle, below, subtitle, colour=colours.muted,
-                        points=sketch.points(small))  # fmt: skip
 
     def _panel(self, sketch: Sketch, box: Box, *, focused: bool, enabled: bool = True) -> None:
         """Draw a button's or row's panel: ringed in purple and glowing while it's picked."""

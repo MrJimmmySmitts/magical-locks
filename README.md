@@ -100,6 +100,7 @@ The tasks are in `Taskfile.yml` ([taskfile.dev](https://taskfile.dev)): `task --
 | Changing a library too | `task setup:kits` (alloworld-kits beside this repository, editable) |
 | While working | `task fix`, `task test -- -k name`, `task preview` (a throwaway save in `.preview/`), `task preview:charms` (the same, with one more of each charm in every mode's vault), `task phone` (the phone's screen in a window) |
 | Changing code that should change nothing in play | `task record` before (every size, mode, tutorial, run, vault and menu, played from fixed seeds: `tools/scenes.py`), `task record:check` after: it says which scenes play or look different, and from what second |
+| After changing the controls, or adding a charm, an upgrade or a piece | `task design` (AlloEngine renews its parts of [docs/design.md](docs/design.md); the rest is written by hand, in the same nine sections as every game's) |
 | Before every commit | `task check` |
 | Builds | `task build:desktop` (on Windows it needs [Inno Setup 6](https://jrsoftware.org/isdl.php) for the installer: `winget install JRSoftware.InnoSetup`), `task build:android` (on Windows, an administrator's PowerShell) |
 
